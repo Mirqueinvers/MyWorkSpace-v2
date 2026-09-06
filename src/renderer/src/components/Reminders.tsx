@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import ReminderDatePicker from './ReminderDatePicker'
 import ReminderRepeatPicker from './ReminderRepeatPicker'
+import ReminderTextArea from './ReminderTextArea'
 import ReminderTimePicker from './ReminderTimePicker'
 import { startOfDayLocal, toISODateString } from '../lib/calendar'
 
@@ -47,10 +48,6 @@ const nextAtFormatter = new Intl.DateTimeFormat('ru-RU', {
 function formatNextAt(iso: string): string {
   return nextAtFormatter.format(new Date(iso))
 }
-
-const fieldInputClassName =
-  'w-full rounded-md border border-neutral-300 bg-white px-2 py-1 text-xs text-neutral-900 ' +
-  'outline-none transition-colors placeholder:text-neutral-400 focus:border-neutral-500'
 
 const iconButtonClassName =
   'relative flex h-5 w-5 items-center justify-center rounded-md text-neutral-600 ' +
@@ -122,6 +119,7 @@ export default function Reminders(): React.JSX.Element {
   const [repeat, setRepeat] = useState<ReminderRepeat>('NONE')
   const [submitting, setSubmitting] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const formRef = useRef<HTMLFormElement | null>(null)
 
   const refresh = useCallback((): void => {
     window.api.reminders
@@ -223,16 +221,16 @@ export default function Reminders(): React.JSX.Element {
         <div className="min-h-0 flex-1 overflow-y-auto">
           {expanded && (
             <form
+              ref={formRef}
               onSubmit={(event) => void handleSubmit(event)}
               className="mx-3 mt-1 mb-3 flex flex-col gap-2.5 rounded-lg border border-neutral-200 bg-neutral-50 p-2.5"
             >
-              <input
-                type="text"
+              <ReminderTextArea
                 value={text}
-                onChange={(event) => setText(event.target.value)}
+                onChange={setText}
                 placeholder="Текст напоминания…"
                 maxLength={200}
-                className={fieldInputClassName}
+                onSubmit={() => formRef.current?.requestSubmit()}
               />
 
               <ReminderDatePicker value={date} minDate={today} onSelect={setDate} />
@@ -263,7 +261,7 @@ export default function Reminders(): React.JSX.Element {
               {active.map((reminder) => (
                 <li key={reminder.id} className="group px-3 py-2">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="min-w-0 text-xs leading-snug wrap-break-word text-neutral-800">
+                    <p className="min-w-0 text-xs leading-snug wrap-break-word whitespace-pre-line text-neutral-800">
                       {reminder.text}
                     </p>
                     <button
@@ -329,7 +327,7 @@ export default function Reminders(): React.JSX.Element {
                       <li key={reminder.id} className="group px-4 py-2.5">
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <p className="text-sm leading-snug wrap-break-word text-neutral-800">
+                            <p className="text-sm leading-snug wrap-break-word whitespace-pre-line text-neutral-800">
                               {reminder.text}
                             </p>
                             <p className="mt-0.5 text-xs leading-snug text-neutral-400">
