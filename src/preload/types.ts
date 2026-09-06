@@ -10,6 +10,8 @@ export interface ReminderDto {
   repeat: ReminderRepeat
   /** Следующая дата+время срабатывания (ISO). */
   nextAt: string
+  /** Когда напоминание реально сработало (уведомление показано), ISO или null. */
+  firedAt: string | null
   createdAt: string
 }
 

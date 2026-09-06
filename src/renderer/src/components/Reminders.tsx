@@ -12,6 +12,8 @@ interface ReminderItem {
   time: string
   repeat: ReminderRepeat
   nextAt: string
+  /** Когда напоминание реально сработало (уведомление показано), ISO или null. */
+  firedAt: string | null
   createdAt: string
 }
 
@@ -70,9 +72,11 @@ function ScheduledIcon(): React.JSX.Element {
 
 /**
  * Делит напоминания на группы:
- * - активные — день срабатывания уже наступил (появились в указанное время),
- * - запланированные — ещё впереди (видны только в модальном окне),
- * - старые просроченные (приложение было выключено) игнорируются: их чистит планировщик.
+ * - активные — уже сработавшие (уведомление показано) и те, чьё время только что наступило:
+ *   сработавшие остаются в списке, пока их не удалит пользователь;
+ * - запланированные — ещё не сработавшие, время впереди (видны только в модальном окне);
+ * - старые просроченные, которые так и не сработали (приложение было выключено),
+ *   игнорируются: их чистит планировщик.
  */
 function splitItems(
   items: ReminderItem[],
@@ -82,14 +86,27 @@ function splitItems(
   const active: ReminderItem[] = []
   const upcoming: ReminderItem[] = []
   for (const item of items) {
+    // IPC не всегда может прийти от уже обновлённого main-процесса: поле считается null.
+    const firedAt = item.firedAt ?? null
     const dueAt = new Date(item.nextAt)
-    if (dueAt > now) {
+    if (firedAt === null && dueAt > now) {
       upcoming.push(item)
-    } else if (dueAt >= todayStart) {
+    } else if (firedAt !== null || dueAt >= todayStart) {
       active.push(item)
     }
   }
   return { active, upcoming }
+}
+
+/** Подпись под активным напоминанием: что за повтор и когда сработало/сработает. */
+function activeCaption(reminder: ReminderItem, now: Date): string {
+  const firedAt = reminder.firedAt ?? null
+  const label = REPEAT_SHORT_LABELS[reminder.repeat]
+  const hasNextOccurrence = firedAt !== null && new Date(reminder.nextAt) > now
+  if (hasNextOccurrence) {
+    return `${label} · следующее: ${formatNextAt(reminder.nextAt)}`
+  }
+  return `${label} · ${formatNextAt(reminder.nextAt)}`
 }
 
 /** Блок «Напоминания»: сворачиваемая форма добавления + список напоминаний. */
@@ -161,8 +178,9 @@ export default function Reminders(): React.JSX.Element {
     }
   }
 
-  const today = startOfDayLocal(new Date())
-  const { active, upcoming } = splitItems(items, new Date())
+  const now = new Date()
+  const today = startOfDayLocal(now)
+  const { active, upcoming } = splitItems(items, now)
 
   return (
     <>
@@ -281,7 +299,7 @@ export default function Reminders(): React.JSX.Element {
                     </button>
                   </div>
                   <p className="mt-0.5 text-[0.65rem] leading-snug text-neutral-400">
-                    {REPEAT_SHORT_LABELS[reminder.repeat]} · {formatNextAt(reminder.nextAt)}
+                    {activeCaption(reminder, now)}
                   </p>
                 </li>
               ))}

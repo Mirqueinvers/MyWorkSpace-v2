@@ -18,6 +18,8 @@ export interface ReminderDto {
   repeat: ReminderRepeat
   /** Следующая дата+время срабатывания (ISO). */
   nextAt: string
+  /** Когда напоминание реально сработало (уведомление показано), ISO или null. */
+  firedAt: string | null
   createdAt: string
 }
 
@@ -65,6 +67,14 @@ function daysInMonth(year: number, monthIndex: number): number {
 
 function startOfDayLocal(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0)
+}
+
+function isSameLocalDay(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  )
 }
 
 function isWorkingDay(date: Date): boolean {
@@ -165,6 +175,7 @@ async function toDto(row: {
   time: string
   repeat: string
   nextAt: Date
+  firedAt: Date | null
   createdAt: Date
 }): Promise<ReminderDto> {
   return {
@@ -174,6 +185,7 @@ async function toDto(row: {
     time: row.time,
     repeat: row.repeat as ReminderRepeat,
     nextAt: row.nextAt.toISOString(),
+    firedAt: row.firedAt === null ? null : row.firedAt.toISOString(),
     createdAt: row.createdAt.toISOString()
   }
 }
@@ -261,10 +273,22 @@ function showNotification(reminder: { text: string; nextAt: Date }): void {
 }
 
 /**
+ * Сработало ли напоминание уже для текущего срабатывания (nextAt).
+ * firedAt хранит дату последнего реально показанного уведомления и не сбрасывается,
+ * поэтому «один раз на срабатывание» определяется сравнением локальных дней.
+ */
+function hasFiredForOccurrence(firedAt: Date | null, nextAt: Date): boolean {
+  return firedAt !== null && isSameLocalDay(firedAt, nextAt)
+}
+
+/**
  * Обрабатывает «созревшие» напоминания (nextAt ≤ now):
- * - если день срабатывания наступил сегодня — показывает системное уведомление
- *   один раз (по firedAt) и оставляет напоминание в списке до конца дня;
- * - если день срабатывания уже прошёл (приложение было выключено) — не навёрстывает:
+ * - если срабатывание приходится на сегодня и ещё не было показано уведомление —
+ *   показывает системное уведомление (один раз на одно срабатывание);
+ * - сработавшее напоминание НЕ удаляется и НЕ прячется планировщиком: оно остаётся
+ *   в списке, пока пользователь не удалит его вручную. Повторяющиеся при этом
+ *   продолжают молча сдвигаться на следующие даты и снова уведомляют;
+ * - если приложение было выключено и напоминание так и не сработало — не навёрстывает:
  *   одноразовые удаляются, повторяющиеся молча сдвигаются на следующую дату.
  */
 export async function runReminderCheck(): Promise<boolean> {
@@ -283,8 +307,9 @@ export async function runReminderCheck(): Promise<boolean> {
     const dueToday = row.nextAt >= todayStart
 
     if (dueToday) {
-      // Напоминание «пришло»: уведомляем один раз и оставляем в списке на весь день.
-      if (row.firedAt === null) {
+      // Срабатывание «пришло» сегодня. Уведомляем один раз для этого срабатывания
+      // и оставляем напоминание в списке до ручного удаления.
+      if (!hasFiredForOccurrence(row.firedAt, row.nextAt)) {
         showNotification({ text: row.text, nextAt: row.nextAt })
         await prisma.reminder.update({ where: { id: row.id }, data: { firedAt: now } })
         changed = true
@@ -294,8 +319,15 @@ export async function runReminderCheck(): Promise<boolean> {
 
     // День срабатывания уже прошёл.
     if (repeat === 'NONE') {
-      await prisma.reminder.delete({ where: { id: row.id } })
+      // Одноразовое, которое так и не сработало (приложение было выключено), — молча убираем.
+      // Уже сработавшие не удаляем: их убирает только пользователь.
+      if (row.firedAt === null) {
+        await prisma.reminder.delete({ where: { id: row.id } })
+        changed = true
+      }
     } else {
+      // Повторяющееся: сдвигаем на следующую дату. firedAt не сбрасываем —
+      // он больше не отвечает за видимость, а только за «одно уведомление на срабатывание».
       const rule: ReminderRule = { date: row.date, time: row.time, repeat }
       const next = nextOccurrence(rule, now)
       if (next === null) {
@@ -303,11 +335,11 @@ export async function runReminderCheck(): Promise<boolean> {
       } else {
         await prisma.reminder.update({
           where: { id: row.id },
-          data: { nextAt: next, firedAt: null }
+          data: { nextAt: next }
         })
       }
+      changed = true
     }
-    changed = true
   }
   return changed
 }
