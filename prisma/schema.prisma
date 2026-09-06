@@ -32,5 +32,7 @@ model Reminder {
   repeat    String
   // Вычисленная следующая дата+время срабатывания.
   nextAt    DateTime
+  // Когда сработало сегодня (показываем уведомление один раз в день).
+  firedAt   DateTime?
   createdAt DateTime @default(now())
 }

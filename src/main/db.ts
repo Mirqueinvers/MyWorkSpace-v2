@@ -50,7 +50,25 @@ export async function ensureDatabaseSchema(): Promise<void> {
       "time" TEXT NOT NULL,
       "repeat" TEXT NOT NULL,
       "nextAt" DATETIME NOT NULL,
+      "firedAt" DATETIME,
       "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
   `)
+  await ensureReminderColumn('firedAt', 'DATETIME')
+}
+
+/**
+ * SQLite не поддерживает «ALTER TABLE ... ADD COLUMN IF NOT EXISTS»,
+ * поэтому проверяем состав колонок через PRAGMA и добавляем недостающие.
+ * Нужно для рантайм-БД, созданной до добавления колонки в схему.
+ */
+async function ensureReminderColumn(column: string, definition: string): Promise<void> {
+  const prisma = getPrisma()
+  const rows = (await prisma.$queryRawUnsafe(`PRAGMA table_info("Reminder")`)) as Array<{
+    name: string
+  }>
+  const hasColumn = rows.some((row) => row.name === column)
+  if (!hasColumn) {
+    await prisma.$executeRawUnsafe(`ALTER TABLE "Reminder" ADD COLUMN "${column}" ${definition}`)
+  }
 }

@@ -261,10 +261,11 @@ function showNotification(reminder: { text: string; nextAt: Date }): void {
 }
 
 /**
- * Обрабатывает созревшие напоминания:
- * - если срабатывание было «сегодня» — показывает системное уведомление;
- * - сработавшие ранее (при выключенном приложении) не «навёрстываются», а молча
- *   сдвигаются на следующую дату (одноразовые при этом удаляются).
+ * Обрабатывает «созревшие» напоминания (nextAt ≤ now):
+ * - если день срабатывания наступил сегодня — показывает системное уведомление
+ *   один раз (по firedAt) и оставляет напоминание в списке до конца дня;
+ * - если день срабатывания уже прошёл (приложение было выключено) — не навёрстывает:
+ *   одноразовые удаляются, повторяющиеся молча сдвигаются на следующую дату.
  */
 export async function runReminderCheck(): Promise<boolean> {
   const prisma = getPrisma()
@@ -278,22 +279,33 @@ export async function runReminderCheck(): Promise<boolean> {
 
   let changed = false
   for (const row of dueRows) {
-    const rule: ReminderRule = {
-      date: row.date,
-      time: row.time,
-      repeat: row.repeat as ReminderRepeat
-    }
+    const repeat = row.repeat as ReminderRepeat
     const dueToday = row.nextAt >= todayStart
 
     if (dueToday) {
-      showNotification({ text: row.text, nextAt: row.nextAt })
+      // Напоминание «пришло»: уведомляем один раз и оставляем в списке на весь день.
+      if (row.firedAt === null) {
+        showNotification({ text: row.text, nextAt: row.nextAt })
+        await prisma.reminder.update({ where: { id: row.id }, data: { firedAt: now } })
+        changed = true
+      }
+      continue
     }
 
-    const next = nextOccurrence(rule, now)
-    if (next === null) {
+    // День срабатывания уже прошёл.
+    if (repeat === 'NONE') {
       await prisma.reminder.delete({ where: { id: row.id } })
     } else {
-      await prisma.reminder.update({ where: { id: row.id }, data: { nextAt: next } })
+      const rule: ReminderRule = { date: row.date, time: row.time, repeat }
+      const next = nextOccurrence(rule, now)
+      if (next === null) {
+        await prisma.reminder.delete({ where: { id: row.id } })
+      } else {
+        await prisma.reminder.update({
+          where: { id: row.id },
+          data: { nextAt: next, firedAt: null }
+        })
+      }
     }
     changed = true
   }
