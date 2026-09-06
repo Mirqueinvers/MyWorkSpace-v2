@@ -56,7 +56,7 @@ const iconButtonClassName =
 
 function ScheduledIcon(): React.JSX.Element {
   return (
-    <svg aria-hidden="true" className="h-[11px] w-[11px]" viewBox="0 0 12 12">
+    <svg aria-hidden="true" className="h-2.75 w-2.75" viewBox="0 0 12 12">
       <path
         d="M2.25 1.5v1.5M9.75 1.5v1.5M1.75 4.5h8.5M2.75 1.5h6.5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-6.5a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1Z"
         fill="none"
