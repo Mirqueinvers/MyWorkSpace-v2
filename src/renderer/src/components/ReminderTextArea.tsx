@@ -161,7 +161,7 @@ export default function ReminderTextArea({
       rows={MIN_ROWS}
       aria-label="Текст напоминания"
       style={{ height: heightForRows(MIN_ROWS) }}
-      className="no-scrollbar w-full resize-none overflow-y-auto rounded-md border border-neutral-300 bg-white px-2 py-1 text-xs leading-4 break-words text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-neutral-500"
+      className="no-scrollbar w-full resize-none overflow-y-auto rounded-md border border-neutral-300 bg-white px-2 py-1 text-xs leading-4 wrap-break-word text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-neutral-500"
     />
   )
 }
