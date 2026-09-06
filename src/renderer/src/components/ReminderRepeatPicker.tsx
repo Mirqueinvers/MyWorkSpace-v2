@@ -160,7 +160,7 @@ export default function ReminderRepeatPicker<T extends string>({
             ref={panelRef}
             role="group"
             aria-label="Повторение напоминания"
-            className="fixed top-0 left-0 z-50 overflow-hidden rounded-xl border border-neutral-200 bg-white py-1 shadow-[0_16px_40px_-16px_rgb(0_0_0_/_0.3)]"
+            className="fixed top-0 left-0 z-50 overflow-hidden rounded-xl border border-neutral-200 bg-white py-1 shadow-[0_16px_40px_-16px_rgb(0_0_0/0.3)]"
           >
             <div
               ref={listRef}

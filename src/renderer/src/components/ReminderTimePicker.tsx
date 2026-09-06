@@ -108,7 +108,7 @@ function WheelColumn({
   }
 
   return (
-    <div className="relative h-[130px] w-[56px] overflow-hidden rounded-lg">
+    <div className="relative h-32.5 w-14 overflow-hidden rounded-lg">
       <div
         ref={scrollRef}
         role="listbox"
@@ -118,7 +118,7 @@ function WheelColumn({
         onKeyDown={handleKeyDown}
         className="no-scrollbar h-full w-full overflow-y-auto overscroll-contain outline-none"
       >
-        <div className="h-[52px] w-full shrink-0" aria-hidden="true" />
+        <div className="h-13 w-full shrink-0" aria-hidden="true" />
         {values.map((value, index) => {
           const isSelected = value === selected
           return (
@@ -129,7 +129,7 @@ function WheelColumn({
               aria-selected={isSelected}
               tabIndex={-1}
               onClick={() => selectIndex(index)}
-              className="group flex h-[26px] w-full shrink-0 cursor-pointer items-center justify-center focus-visible:outline-none"
+              className="group flex h-6.5 w-full shrink-0 cursor-pointer items-center justify-center focus-visible:outline-none"
             >
               <span
                 className={
@@ -143,12 +143,12 @@ function WheelColumn({
             </button>
           )
         })}
-        <div className="h-[52px] w-full shrink-0" aria-hidden="true" />
+        <div className="h-13 w-full shrink-0" aria-hidden="true" />
       </div>
 
       {/* Мягкие градиентные «шторки» сверху и снизу, чтобы колесо выглядело объёмным. */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-6 bg-gradient-to-b from-neutral-50 to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-neutral-50 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-6 bg-linear-to-b from-neutral-50 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-linear-to-t from-neutral-50 to-transparent" />
     </div>
   )
 }
@@ -294,7 +294,7 @@ export default function ReminderTimePicker({
             ref={panelRef}
             role="group"
             aria-label="Выбор времени уведомления"
-            className="fixed top-0 left-0 z-50 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-[0_16px_40px_-16px_rgb(0_0_0_/_0.3)]"
+            className="fixed top-0 left-0 z-50 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-[0_16px_40px_-16px_rgb(0_0_0/0.3)]"
           >
             <div className="flex items-center justify-between border-b border-neutral-100 px-3 py-2">
               <span className="text-[0.62rem] font-medium tracking-wide text-neutral-400 uppercase">
