@@ -150,9 +150,7 @@ export default function Reminders(): React.JSX.Element {
             <ReminderDatePicker value={date} minDate={today} onSelect={setDate} />
 
             <label className="flex flex-col gap-1">
-              <span className={fieldLabelClassName}>
-                Время уведомления (пусто — {window.api.reminders.defaultTime})
-              </span>
+              <span className={fieldLabelClassName}>Время уведомления</span>
               <input
                 type="time"
                 value={time}
@@ -189,8 +187,6 @@ export default function Reminders(): React.JSX.Element {
         {items.length === 0 ? (
           <p className="px-3 py-4 text-center text-[0.65rem] leading-relaxed text-neutral-400">
             Напоминаний пока нет.
-            <br />
-            Нажмите «+», чтобы добавить.
           </p>
         ) : (
           <ul className="divide-y divide-neutral-100">
