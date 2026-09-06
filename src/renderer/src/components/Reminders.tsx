@@ -197,7 +197,7 @@ export default function Reminders(): React.JSX.Element {
             {items.map((reminder) => (
               <li key={reminder.id} className="group px-3 py-2">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="min-w-0 text-xs leading-snug break-words text-neutral-800">
+                  <p className="min-w-0 text-xs leading-snug wrap-break-word text-neutral-800">
                     {reminder.text}
                   </p>
                   <button
