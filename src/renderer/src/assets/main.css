@@ -13,3 +13,14 @@ body,
 body {
   background-color: #ffffff;
 }
+
+/* Область кастомного titlebar: можно перетаскивать окно за эту зону. */
+.app-region-drag {
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+/* Интерактивные элементы внутри titlebar (кнопки) не должны перетаскивать окно. */
+.app-region-no-drag {
+  -webkit-app-region: no-drag;
+}
