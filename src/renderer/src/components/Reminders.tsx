@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import ReminderDatePicker from './ReminderDatePicker'
+import ReminderTimePicker from './ReminderTimePicker'
 import { startOfDayLocal, toISODateString } from '../lib/calendar'
 
 type ReminderRepeat = 'NONE' | 'DAILY' | 'MONTHLY' | 'YEARLY' | 'FIRST_WORKDAY'
@@ -236,16 +237,7 @@ export default function Reminders(): React.JSX.Element {
 
               <ReminderDatePicker value={date} minDate={today} onSelect={setDate} />
 
-              <label className="flex flex-col gap-1">
-                <span className={fieldLabelClassName}>Время уведомления</span>
-                <input
-                  type="time"
-                  value={time}
-                  onChange={(event) => setTime(event.target.value)}
-                  step={60}
-                  className={fieldInputClassName}
-                />
-              </label>
+              <ReminderTimePicker value={time} onChange={setTime} />
 
               <label className="flex flex-col gap-1">
                 <span className={fieldLabelClassName}>Повторять</span>
