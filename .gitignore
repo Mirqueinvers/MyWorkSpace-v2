@@ -1,0 +1,16 @@
+node_modules
+dist
+out
+.DS_Store
+.eslintcache
+*.log*
+
+# environment
+.env
+.env.*
+
+# local sqlite database (Prisma)
+*.db
+*.db-journal
+
+/src/main/generated/prisma
