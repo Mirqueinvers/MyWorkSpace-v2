@@ -115,7 +115,7 @@ export default function ClockBlock(): React.JSX.Element {
         {dateLabel}
       </p>
 
-      <section aria-label={monthTitle} className="mt-10 w-full max-w-[15rem]">
+      <section aria-label={monthTitle} className="mt-10 w-full max-w-60">
         <h2 className="text-xs font-medium text-neutral-500">{monthTitle}</h2>
 
         <div className="mt-3 grid grid-cols-7">
