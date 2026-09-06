@@ -218,7 +218,7 @@ export default function Reminders(): React.JSX.Element {
           </div>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
           {expanded && (
             <form
               ref={formRef}
@@ -312,7 +312,7 @@ export default function Reminders(): React.JSX.Element {
                 </button>
               </header>
 
-              <div className="min-h-0 flex-1 overflow-y-auto">
+              <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
                 {upcoming.length === 0 ? (
                   <p className="px-4 py-6 text-center text-xs leading-relaxed text-neutral-400">
                     Запланированных напоминаний нет.
