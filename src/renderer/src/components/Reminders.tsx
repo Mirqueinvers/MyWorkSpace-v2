@@ -312,10 +312,6 @@ export default function Reminders(): React.JSX.Element {
                 {upcoming.length === 0 ? (
                   <p className="px-4 py-6 text-center text-xs leading-relaxed text-neutral-400">
                     Запланированных напоминаний нет.
-                    <br />
-                    Добавленные напоминания появятся здесь, а в список — только
-                    <br />
-                    когда наступит их время.
                   </p>
                 ) : (
                   <ul className="divide-y divide-neutral-100">
