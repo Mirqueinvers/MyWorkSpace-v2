@@ -9,7 +9,14 @@ import {
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
-import { pingDatabase } from './db'
+import { ensureDatabaseSchema, pingDatabase } from './db'
+import {
+  addReminder,
+  deleteReminder,
+  listReminders,
+  startReminderScheduler,
+  type ReminderInput
+} from './reminders'
 
 function getWindowFromEvent(event: IpcMainEvent | IpcMainInvokeEvent): BrowserWindow | null {
   return BrowserWindow.fromWebContents(event.sender)
@@ -37,6 +44,33 @@ function registerWindowControls(): void {
 
   ipcMain.handle('window:is-maximized', (event) => {
     return getWindowFromEvent(event)?.isMaximized() ?? false
+  })
+}
+
+/** Сообщает всем окнам, что набор напоминаний изменился (renderer обновляет список). */
+function broadcastRemindersChanged(): void {
+  for (const window of BrowserWindow.getAllWindows()) {
+    if (!window.isDestroyed()) {
+      window.webContents.send('reminders:changed')
+    }
+  }
+}
+
+// Напоминания: renderer работает с ними только через main process (там БД и планировщик).
+function registerReminderIpc(): void {
+  ipcMain.handle('reminders:list', async () => {
+    return listReminders()
+  })
+
+  ipcMain.handle('reminders:add', async (_event, input: ReminderInput) => {
+    const reminder = await addReminder(input)
+    broadcastRemindersChanged()
+    return reminder
+  })
+
+  ipcMain.handle('reminders:delete', async (_event, id: string) => {
+    await deleteReminder(id)
+    broadcastRemindersChanged()
   })
 }
 
@@ -89,11 +123,90 @@ function createWindow(): void {
 // Headless Prisma/SQLite check, used for local/CI verification:
 //   npm run build && $env:SMOKE_TEST='1'; npx electron .
 async function smokeTest(): Promise<void> {
+  const createdIds: string[] = []
+  const assertNextAt = async (
+    input: ReminderInput,
+    expected: Date,
+    label: string
+  ): Promise<void> => {
+    const created = await addReminder(input)
+    createdIds.push(created.id)
+    const nextAt = new Date(created.nextAt)
+    const matches = Math.abs(nextAt.getTime() - expected.getTime()) < 1000
+    if (!matches) {
+      throw new Error(
+        `[smoke] ${label}: expected ${expected.toISOString()}, got ${nextAt.toISOString()}`
+      )
+    }
+    console.log(`[smoke] ${label} ok`)
+  }
+
   try {
+    await ensureDatabaseSchema()
     await pingDatabase()
-    console.log('[smoke] prisma/sqlite ok')
+
+    // Одноразовое напоминание в будущем: сработает в выбранную дату и время.
+    await assertNextAt(
+      { text: 'once', date: '2031-06-15', time: '08:00', repeat: 'NONE' },
+      new Date(2031, 5, 15, 8, 0),
+      'once future date'
+    )
+
+    // Пустое время → по умолчанию 08:00.
+    const defaultTime = await addReminder({
+      text: 'default-time',
+      date: '2031-06-15',
+      repeat: 'NONE'
+    })
+    createdIds.push(defaultTime.id)
+    if (defaultTime.time !== '08:00') {
+      throw new Error(`[smoke] default time: expected 08:00, got ${defaultTime.time}`)
+    }
+    console.log('[smoke] default time 08:00 ok')
+
+    // Ежедневно: следующее срабатывание — в выбранный день (если он ещё впереди).
+    await assertNextAt(
+      { text: 'daily', date: '2031-06-15', time: '08:00', repeat: 'DAILY' },
+      new Date(2031, 5, 15, 8, 0),
+      'daily start'
+    )
+
+    // Ежемесячно 31-го числа: в коротком месяце срабатывает в последний день.
+    await assertNextAt(
+      { text: 'monthly-31', date: '2030-01-31', time: '08:00', repeat: 'MONTHLY' },
+      new Date(2030, 0, 31, 8, 0),
+      'monthly same month'
+    )
+
+    // Ежегодно 29 февраля: високосный год.
+    await assertNextAt(
+      { text: 'yearly-leap', date: '2032-02-29', time: '08:00', repeat: 'YEARLY' },
+      new Date(2032, 1, 29, 8, 0),
+      'yearly leap day'
+    )
+
+    // Первый рабочий день месяца: 1 октября 2030 — вторник (рабочий день).
+    await assertNextAt(
+      { text: 'first-workday', date: '2030-10-20', time: '08:00', repeat: 'FIRST_WORKDAY' },
+      new Date(2030, 9, 1, 8, 0),
+      'first working day'
+    )
+
+    // Список и удаление.
+    for (const id of createdIds) {
+      await deleteReminder(id)
+    }
+    const reminders = await listReminders()
+    console.log(`[smoke] prisma/sqlite ok; reminders roundtrip ok (${reminders.length} in list)`)
     app.exit(0)
   } catch (error) {
+    for (const id of createdIds) {
+      try {
+        await deleteReminder(id)
+      } catch {
+        // Уже удалено — не критично для smoke-теста.
+      }
+    }
     console.error('[smoke] prisma/sqlite failed:', error)
     app.exit(1)
   }
@@ -102,7 +215,7 @@ async function smokeTest(): Promise<void> {
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   // Set app user model id for windows
   electronApp.setAppUserModelId('com.electron')
 
@@ -119,7 +232,10 @@ app.whenReady().then(() => {
   }
 
   registerWindowControls()
+  await ensureDatabaseSchema()
+  registerReminderIpc()
   createWindow()
+  startReminderScheduler(broadcastRemindersChanged)
 
   app.on('activate', function () {
     // On macOS it's common to re-create a window in the app when the

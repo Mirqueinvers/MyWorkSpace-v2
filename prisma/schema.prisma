@@ -18,3 +18,19 @@ model AppSetting {
   value     String
   createdAt DateTime @default(now())
 }
+
+// Пользовательское напоминание.
+// repeat хранится строкой: 'NONE' | 'DAILY' | 'MONTHLY' | 'YEARLY' | 'FIRST_WORKDAY'
+// (SQLite не имеет нативных enum — тип повторения описан в TS-коде).
+model Reminder {
+  id        String   @id @default(cuid())
+  text      String
+  // Выбранная пользователем дата (начало дня, по местному времени).
+  date      DateTime
+  // Время уведомления 'HH:MM' по местному времени ('08:00', если пользователь не заполнил).
+  time      String
+  repeat    String
+  // Вычисленная следующая дата+время срабатывания.
+  nextAt    DateTime
+  createdAt DateTime @default(now())
+}

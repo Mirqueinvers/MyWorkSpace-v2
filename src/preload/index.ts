@@ -1,31 +1,58 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
+import type { ReminderDto, ReminderInput } from './types'
 
 // Кастомный titlebar: методы управления окном и подписка на смену состояния.
-const api = {
-  windowControls: {
-    minimize: (): void => {
-      ipcRenderer.send('window:minimize')
-    },
-    toggleMaximize: (): void => {
-      ipcRenderer.send('window:toggle-maximize')
-    },
-    close: (): void => {
-      ipcRenderer.send('window:close')
-    },
-    isMaximized: (): Promise<boolean> => {
-      return ipcRenderer.invoke('window:is-maximized') as Promise<boolean>
-    },
-    onMaximizedChange: (listener: (isMaximized: boolean) => void): (() => void) => {
-      const wrapped = (_event: Electron.IpcRendererEvent, isMaximized: boolean): void => {
-        listener(isMaximized)
-      }
-      ipcRenderer.on('window:maximized-changed', wrapped)
-      return () => {
-        ipcRenderer.removeListener('window:maximized-changed', wrapped)
-      }
+const windowControls = {
+  minimize: (): void => {
+    ipcRenderer.send('window:minimize')
+  },
+  toggleMaximize: (): void => {
+    ipcRenderer.send('window:toggle-maximize')
+  },
+  close: (): void => {
+    ipcRenderer.send('window:close')
+  },
+  isMaximized: (): Promise<boolean> => {
+    return ipcRenderer.invoke('window:is-maximized') as Promise<boolean>
+  },
+  onMaximizedChange: (listener: (isMaximized: boolean) => void): (() => void) => {
+    const wrapped = (_event: Electron.IpcRendererEvent, isMaximized: boolean): void => {
+      listener(isMaximized)
+    }
+    ipcRenderer.on('window:maximized-changed', wrapped)
+    return () => {
+      ipcRenderer.removeListener('window:maximized-changed', wrapped)
     }
   }
+}
+
+// Напоминания: чтение/запись идут в main process (там БД и планировщик уведомлений).
+const reminders = {
+  defaultTime: '08:00' as const,
+  list: (): Promise<ReminderDto[]> => {
+    return ipcRenderer.invoke('reminders:list') as Promise<ReminderDto[]>
+  },
+  add: (input: ReminderInput): Promise<ReminderDto> => {
+    return ipcRenderer.invoke('reminders:add', input) as Promise<ReminderDto>
+  },
+  delete: (id: string): Promise<void> => {
+    return ipcRenderer.invoke('reminders:delete', id) as Promise<void>
+  },
+  onChanged: (listener: () => void): (() => void) => {
+    const wrapped = (): void => {
+      listener()
+    }
+    ipcRenderer.on('reminders:changed', wrapped)
+    return () => {
+      ipcRenderer.removeListener('reminders:changed', wrapped)
+    }
+  }
+}
+
+const api = {
+  windowControls,
+  reminders
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to

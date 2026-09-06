@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
+import Reminders from './Reminders'
+import { WEEKDAY_LABELS, buildCalendarCells, pad2 } from '../lib/calendar'
 
 const MOSCOW_TIME_ZONE = 'Europe/Moscow'
-
-const WEEKDAY_LABELS = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс']
 
 interface MoscowDateTime {
   year: number
@@ -48,32 +48,8 @@ function getMoscowDateTime(date: Date): MoscowDateTime {
   }
 }
 
-function pad2(value: number): string {
-  return String(value).padStart(2, '0')
-}
-
 function normalizeSpaces(value: string): string {
   return value.replace(/[\u00a0\u202f\u2009]/g, ' ')
-}
-
-function getDaysInMonth(year: number, month: number): number {
-  // День 0 следующего месяца — это последний день текущего месяца.
-  return new Date(Date.UTC(year, month, 0)).getUTCDate()
-}
-
-function getFirstWeekdayOffset(year: number, month: number): number {
-  // 0 = понедельник … 6 = воскресенье.
-  return (new Date(Date.UTC(year, month - 1, 1, 12)).getUTCDay() + 6) % 7
-}
-
-function buildCalendarCells(year: number, month: number): Array<number | null> {
-  const firstWeekdayOffset = getFirstWeekdayOffset(year, month)
-  const totalDays = getDaysInMonth(year, month)
-
-  const cells: Array<number | null> = Array.from({ length: firstWeekdayOffset }, () => null)
-  for (let day = 1; day <= totalDays; day += 1) cells.push(day)
-  while (cells.length % 7 !== 0) cells.push(null)
-  return cells
 }
 
 export default function ClockBlock(): React.JSX.Element {
@@ -101,51 +77,58 @@ export default function ClockBlock(): React.JSX.Element {
 
   return (
     <aside
-      aria-label="Московское время и календарь"
-      className="@container flex w-1/6 shrink-0 flex-col items-center border-l border-neutral-200 bg-white px-4 py-10 text-center text-neutral-900"
+      aria-label="Московское время, календарь и напоминания"
+      className="@container flex w-1/6 shrink-0 flex-col overflow-hidden border-l border-neutral-200 bg-white text-neutral-900"
     >
-      <time
-        dateTime={now.toISOString()}
-        className="text-[clamp(2.25rem,32cqw,4rem)] font-extralight leading-none tabular-nums tracking-tight"
-      >
-        {timeLabel}
-      </time>
+      <div className="flex shrink-0 flex-col items-center px-4 pt-10 pb-8 text-center">
+        <time
+          dateTime={now.toISOString()}
+          className="text-[clamp(2.25rem,32cqw,4rem)] font-extralight leading-none tabular-nums tracking-tight"
+        >
+          {timeLabel}
+        </time>
 
-      <p className="mt-3 text-[clamp(0.8rem,8cqw,1rem)] leading-snug text-neutral-500">
-        {dateLabel}
-      </p>
+        <p className="mt-3 text-[clamp(0.8rem,8cqw,1rem)] leading-snug text-neutral-500">
+          {dateLabel}
+        </p>
 
-      <section aria-label={monthTitle} className="mt-10 w-full max-w-60">
-        <h2 className="text-xs font-medium text-neutral-500">{monthTitle}</h2>
+        <section aria-label={monthTitle} className="mt-8 w-full max-w-60">
+          <h2 className="text-xs font-medium text-neutral-500">{monthTitle}</h2>
 
-        <div className="mt-3 grid grid-cols-7">
-          {WEEKDAY_LABELS.map((label) => (
-            <div key={label} className="pb-1 text-[0.65rem] text-neutral-400">
-              {label}
-            </div>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-7 gap-y-0.5">
-          {calendarCells.map((day, index) =>
-            day === null ? (
-              <span key={index} className="aspect-square" />
-            ) : (
-              <div
-                key={index}
-                aria-current={day === moscow.day ? 'date' : undefined}
-                className={
-                  day === moscow.day
-                    ? 'flex aspect-square w-full items-center justify-center rounded-md bg-neutral-900 text-xs font-medium text-white tabular-nums'
-                    : 'flex aspect-square w-full items-center justify-center rounded-md text-xs text-neutral-700 tabular-nums'
-                }
-              >
-                {day}
+          <div className="mt-3 grid grid-cols-7">
+            {WEEKDAY_LABELS.map((label) => (
+              <div key={label} className="pb-1 text-[0.65rem] text-neutral-400">
+                {label}
               </div>
-            )
-          )}
-        </div>
-      </section>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-7 gap-y-0.5">
+            {calendarCells.map((day, index) =>
+              day === null ? (
+                <span key={index} className="aspect-square" />
+              ) : (
+                <div
+                  key={index}
+                  aria-current={day === moscow.day ? 'date' : undefined}
+                  className={
+                    day === moscow.day
+                      ? 'flex aspect-square w-full items-center justify-center rounded-md bg-neutral-900 text-xs font-medium text-white tabular-nums'
+                      : 'flex aspect-square w-full items-center justify-center rounded-md text-xs text-neutral-700 tabular-nums'
+                  }
+                >
+                  {day}
+                </div>
+              )
+            )}
+          </div>
+        </section>
+      </div>
+
+      {/* Напоминания располагаются ниже блока часов и календаря. */}
+      <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden border-t border-neutral-200">
+        <Reminders />
+      </div>
     </aside>
   )
 }

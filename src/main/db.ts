@@ -22,3 +22,35 @@ export function getPrisma(): PrismaClient {
 export async function pingDatabase(): Promise<void> {
   await getPrisma().$queryRaw`SELECT 1`
 }
+
+/**
+ * Создаёт таблицы приложения в рантайм-базе (userData/myworkspace.db).
+ * Prisma-клиент не запускает миграции сам, а сама база создаётся «с нуля»,
+ * поэтому схема дублируется в виде идемпотентных CREATE TABLE IF NOT EXISTS,
+ * синхронных с prisma/schema.prisma.
+ */
+export async function ensureDatabaseSchema(): Promise<void> {
+  const prisma = getPrisma()
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "AppSetting" (
+      "id" TEXT NOT NULL PRIMARY KEY,
+      "key" TEXT NOT NULL,
+      "value" TEXT NOT NULL,
+      "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `)
+  await prisma.$executeRawUnsafe(
+    `CREATE UNIQUE INDEX IF NOT EXISTS "AppSetting_key_key" ON "AppSetting"("key")`
+  )
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "Reminder" (
+      "id" TEXT NOT NULL PRIMARY KEY,
+      "text" TEXT NOT NULL,
+      "date" DATETIME NOT NULL,
+      "time" TEXT NOT NULL,
+      "repeat" TEXT NOT NULL,
+      "nextAt" DATETIME NOT NULL,
+      "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `)
+}

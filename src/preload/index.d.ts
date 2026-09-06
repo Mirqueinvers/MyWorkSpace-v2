@@ -1,16 +1,14 @@
 import { ElectronAPI } from '@electron-toolkit/preload'
+import type { Api } from './types'
 
-export interface WindowControlsApi {
-  minimize: () => void
-  toggleMaximize: () => void
-  close: () => void
-  isMaximized: () => Promise<boolean>
-  onMaximizedChange: (listener: (isMaximized: boolean) => void) => () => void
-}
-
-export interface Api {
-  windowControls: WindowControlsApi
-}
+export type {
+  ReminderRepeat,
+  ReminderDto,
+  ReminderInput,
+  RemindersApi,
+  WindowControlsApi,
+  Api
+} from './types'
 
 declare global {
   interface Window {
