@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import ReminderDatePicker from './ReminderDatePicker'
+import ReminderRepeatPicker from './ReminderRepeatPicker'
 import ReminderTimePicker from './ReminderTimePicker'
 import { startOfDayLocal, toISODateString } from '../lib/calendar'
 
@@ -47,7 +48,6 @@ function formatNextAt(iso: string): string {
   return nextAtFormatter.format(new Date(iso))
 }
 
-const fieldLabelClassName = 'text-[0.62rem] leading-none text-neutral-500'
 const fieldInputClassName =
   'w-full rounded-md border border-neutral-300 bg-white px-2 py-1 text-xs text-neutral-900 ' +
   'outline-none transition-colors placeholder:text-neutral-400 focus:border-neutral-500'
@@ -239,20 +239,7 @@ export default function Reminders(): React.JSX.Element {
 
               <ReminderTimePicker value={time} onChange={setTime} />
 
-              <label className="flex flex-col gap-1">
-                <span className={fieldLabelClassName}>Повторять</span>
-                <select
-                  value={repeat}
-                  onChange={(event) => setRepeat(event.target.value as ReminderRepeat)}
-                  className={fieldInputClassName}
-                >
-                  {REPEAT_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <ReminderRepeatPicker value={repeat} options={REPEAT_OPTIONS} onChange={setRepeat} />
 
               <button
                 type="submit"
