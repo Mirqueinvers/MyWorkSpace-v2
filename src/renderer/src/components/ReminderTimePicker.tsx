@@ -134,7 +134,7 @@ function WheelColumn({
               <span
                 className={
                   isSelected
-                    ? 'flex h-5 w-11 items-center justify-center rounded-md bg-neutral-900 text-[0.7rem] font-semibold text-white tabular-nums shadow-sm'
+                    ? 'flex h-5 w-11 items-center justify-center rounded-md bg-sky-700 text-[0.7rem] font-semibold text-white tabular-nums shadow-sm'
                     : 'flex h-5 w-11 items-center justify-center rounded-md text-[0.7rem] text-neutral-500 tabular-nums transition-colors duration-75 group-hover:bg-neutral-200/70 group-hover:text-neutral-900'
                 }
               >
@@ -316,7 +316,7 @@ export default function ReminderTimePicker({
                     aria-pressed={isSelected}
                     className={
                       isSelected
-                        ? 'min-w-0 flex-1 cursor-pointer rounded-md border border-transparent bg-neutral-900 px-0.5 py-1 text-[0.6rem] leading-none font-medium whitespace-nowrap text-white transition-colors duration-100 tabular-nums focus-visible:outline-none'
+                        ? 'min-w-0 flex-1 cursor-pointer rounded-md border border-transparent bg-sky-700 px-0.5 py-1 text-[0.6rem] leading-none font-medium whitespace-nowrap text-white transition-colors duration-100 tabular-nums focus-visible:outline-none'
                         : 'min-w-0 flex-1 cursor-pointer rounded-md border border-neutral-200 bg-white px-0.5 py-1 text-[0.6rem] leading-none whitespace-nowrap text-neutral-600 transition-colors duration-100 tabular-nums hover:border-neutral-400 hover:text-neutral-900 focus-visible:border-neutral-500 focus-visible:outline-none'
                     }
                   >

@@ -123,11 +123,11 @@ export default function ReminderDatePicker({
               aria-label={`${pad2(day)}.${pad2(viewMonth)}.${viewYear}`}
               className={
                 isSelected
-                  ? 'flex aspect-square w-full items-center justify-center rounded-md bg-neutral-900 text-[0.68rem] leading-none font-medium text-white tabular-nums'
+                  ? 'flex aspect-square w-full items-center justify-center rounded-md bg-sky-700 text-[0.68rem] leading-none font-medium text-white tabular-nums'
                   : isDisabled
                     ? 'flex aspect-square w-full cursor-default items-center justify-center rounded-md text-[0.68rem] leading-none text-neutral-300 tabular-nums'
                     : isToday
-                      ? 'flex aspect-square w-full items-center justify-center rounded-md text-[0.68rem] leading-none font-medium text-neutral-900 ring-1 ring-neutral-300 ring-inset tabular-nums transition-colors duration-100 hover:bg-neutral-100 focus-visible:bg-neutral-100 focus-visible:outline-none'
+                      ? 'flex aspect-square w-full items-center justify-center rounded-md text-[0.68rem] leading-none font-medium text-sky-700 ring-1 ring-sky-500 ring-inset tabular-nums transition-colors duration-100 hover:bg-sky-50 focus-visible:bg-sky-50 focus-visible:outline-none'
                       : 'flex aspect-square w-full items-center justify-center rounded-md text-[0.68rem] leading-none text-neutral-700 tabular-nums transition-colors duration-100 hover:bg-neutral-100 focus-visible:bg-neutral-100 focus-visible:outline-none'
               }
             >

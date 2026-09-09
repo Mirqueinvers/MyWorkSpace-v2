@@ -113,7 +113,7 @@ export default function ClockBlock(): React.JSX.Element {
                   aria-current={day === moscow.day ? 'date' : undefined}
                   className={
                     day === moscow.day
-                      ? 'flex aspect-square w-full items-center justify-center rounded-md bg-neutral-900 text-xs font-medium text-white tabular-nums'
+                      ? 'flex aspect-square w-full items-center justify-center rounded-md bg-sky-700 text-xs font-medium text-white tabular-nums'
                       : 'flex aspect-square w-full items-center justify-center rounded-md text-xs text-neutral-700 tabular-nums'
                   }
                 >

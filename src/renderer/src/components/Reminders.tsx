@@ -242,7 +242,7 @@ export default function Reminders(): React.JSX.Element {
               <button
                 type="submit"
                 disabled={!canSubmit}
-                className="rounded-md bg-neutral-900 px-2 py-1.5 text-xs font-medium text-white transition-colors duration-100 hover:bg-neutral-700 focus-visible:bg-neutral-700 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-md bg-sky-700 px-2 py-1.5 text-xs font-medium text-white transition-colors duration-100 hover:bg-sky-600 focus-visible:bg-sky-600 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Добавить
               </button>
