@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import PatientCard from './PatientCard'
 
 interface PatientItem {
   id: number
@@ -42,6 +43,7 @@ export default function PatientsView(): React.JSX.Element {
   const [result, setResult] = useState<PatientSearchResult | null>(null)
   const [isSearching, setIsSearching] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [selectedPatient, setSelectedPatient] = useState<PatientItem | null>(null)
 
   const runSearch = useCallback(async (): Promise<void> => {
     const value = query.trim()
@@ -89,20 +91,43 @@ export default function PatientsView(): React.JSX.Element {
         </div>
         <ul className="min-h-0 flex-1 overflow-y-auto">
           {result.items.map((patient) => (
-            <li key={patient.id} className="border-b border-neutral-100 py-2.5 last:border-b-0">
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="text-sm font-medium">{fullName(patient)}</span>
-                <span className="shrink-0 text-xs tabular-nums text-neutral-500">
-                  {patient.birthDate}
+            <li key={patient.id} className="border-b border-neutral-100 last:border-b-0">
+              <button
+                type="button"
+                onClick={() => setSelectedPatient(patient)}
+                className={
+                  '-mx-2 flex w-full flex-col gap-0.5 rounded-md px-2 py-2.5 text-left outline-none ' +
+                  'transition-colors duration-100 hover:bg-neutral-100 ' +
+                  'focus-visible:ring-2 focus-visible:ring-sky-300'
+                }
+              >
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className="text-sm font-medium">{fullName(patient)}</span>
+                  <span className="shrink-0 text-xs tabular-nums text-neutral-500">
+                    {patient.birthDate}
+                  </span>
                 </span>
-              </div>
-              {patient.address && (
-                <p className="mt-0.5 text-xs text-neutral-500">{patient.address}</p>
-              )}
+                {patient.address && (
+                  <span className="text-xs text-neutral-500">{patient.address}</span>
+                )}
+              </button>
             </li>
           ))}
         </ul>
       </>
+    )
+  }
+
+  if (selectedPatient !== null) {
+    return (
+      <PatientCard
+        lastName={selectedPatient.lastName}
+        firstName={selectedPatient.firstName}
+        patronymic={selectedPatient.patronymic}
+        birthDate={selectedPatient.birthDate}
+        address={selectedPatient.address}
+        onBack={() => setSelectedPatient(null)}
+      />
     )
   }
 
