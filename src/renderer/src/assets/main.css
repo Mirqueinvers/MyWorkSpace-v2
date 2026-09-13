@@ -14,6 +14,18 @@ body {
   background-color: #ffffff;
 }
 
+/*
+ * Стандартное поведение кликабельных элементов: Tailwind v4 в preflight не задаёт
+ * курсор для кнопок, поэтому браузерный `default` (стрелка) перебиваем на указатель.
+ * Утилиты `cursor-*` из utilities-слоя остаются сильнее и переопределяют его.
+ */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+}
+
 /* Область кастомного titlebar: можно перетаскивать окно за эту зону. */
 .app-region-drag {
   -webkit-app-region: drag;

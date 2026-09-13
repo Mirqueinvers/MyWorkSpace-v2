@@ -97,7 +97,7 @@ export default function PatientsView(): React.JSX.Element {
                 onClick={() => setSelectedPatient(patient)}
                 className={
                   '-mx-2 flex w-full flex-col gap-0.5 rounded-md px-2 py-2.5 text-left outline-none ' +
-                  'transition-colors duration-100 hover:bg-neutral-100 ' +
+                  'transition-colors duration-100 hover:bg-neutral-100 focus-visible:bg-neutral-100 ' +
                   'focus-visible:ring-2 focus-visible:ring-sky-300'
                 }
               >
@@ -160,7 +160,7 @@ export default function PatientsView(): React.JSX.Element {
               className={
                 'shrink-0 rounded-full bg-sky-700 px-4 py-1.5 text-sm font-medium text-white ' +
                 'outline-none transition-colors duration-100 hover:bg-sky-800 ' +
-                'focus-visible:ring-2 focus-visible:ring-sky-300 ' +
+                'focus-visible:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300 ' +
                 'disabled:cursor-default disabled:bg-neutral-300'
               }
             >

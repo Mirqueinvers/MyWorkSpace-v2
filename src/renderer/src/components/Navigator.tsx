@@ -28,7 +28,7 @@ export default function Navigator({ activeView, onSelect }: NavigatorProps): Rea
             className={
               (isActive
                 ? 'text-sky-700 after:absolute after:inset-x-3 after:bottom-2 after:h-0.5 after:rounded-full after:bg-sky-700 after:content-[""]'
-                : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900') +
+                : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:bg-neutral-100') +
               ' relative flex h-full items-center px-5 text-sm font-medium outline-none transition-colors duration-100 focus-visible:ring-2 focus-visible:ring-sky-300'
             }
           >
