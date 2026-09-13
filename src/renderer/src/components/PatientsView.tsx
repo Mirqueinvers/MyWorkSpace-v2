@@ -91,7 +91,7 @@ export default function PatientsView(): React.JSX.Element {
         </div>
         <ul className="min-h-0 flex-1 overflow-y-auto">
           {result.items.map((patient) => (
-            <li key={patient.id} className="border-b border-neutral-100 last:border-b-0">
+            <li key={patient.id} className="p-2.5 border-b border-neutral-100 last:border-b-0">
               <button
                 type="button"
                 onClick={() => setSelectedPatient(patient)}
