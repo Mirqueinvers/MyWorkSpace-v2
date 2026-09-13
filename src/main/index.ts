@@ -10,6 +10,7 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { ensureDatabaseSchema, pingDatabase } from './db'
+import { PATIENT_SEARCH_LIMIT, searchPatients } from './patients'
 import {
   addReminder,
   deleteReminder,
@@ -74,6 +75,13 @@ function registerReminderIpc(): void {
   })
 }
 
+// Пациенты: поиск по таблице xray_patients (данные перенесены из v1 «как есть»).
+function registerPatientIpc(): void {
+  ipcMain.handle('patients:search', async (_event, query: string) => {
+    return searchPatients(query)
+  })
+}
+
 function createWindow(): void {
   // Create the browser window.
   const mainWindow = new BrowserWindow({
@@ -122,6 +130,48 @@ function createWindow(): void {
 
 // Headless Prisma/SQLite check, used for local/CI verification:
 //   npm run build && $env:SMOKE_TEST='1'; npx electron .
+// Поиск по пациентам требует данных, перенесённых из v1, поэтому включается отдельно:
+//   $env:SMOKE_TEST='1'; $env:SMOKE_TEST_PATIENTS='1'; npx electron .
+async function smokeTestPatients(): Promise<void> {
+  const any = await searchPatients('а')
+  if (any.items.length === 0) {
+    throw new Error('[smoke] patient search: в xray_patients нет подходящих данных')
+  }
+
+  const sample = any.items[0]
+  if (typeof sample.id !== 'number') {
+    throw new Error(`[smoke] patient search: id пришёл как ${typeof sample.id}, ожидался number`)
+  }
+  if (any.items.length > PATIENT_SEARCH_LIMIT || any.total < any.items.length) {
+    throw new Error(
+      `[smoke] patient search: некорректные total/items (${any.total}/${any.items.length})`
+    )
+  }
+
+  // SQLite LIKE не сворачивает регистр кириллицы, поэтому проверяем напрямую.
+  const lastName = sample.lastName
+  const [lower, upper] = await Promise.all([
+    searchPatients(lastName.toLocaleLowerCase('ru')),
+    searchPatients(lastName.toLocaleUpperCase('ru'))
+  ])
+  if (lower.total === 0 || lower.total !== upper.total) {
+    throw new Error(
+      `[smoke] patient search: регистр влияет на результат (${lower.total} vs ${upper.total})`
+    )
+  }
+
+  // Дата рождения хранится как ДДММГГГГ, но искаться должна в любом написании.
+  const digits = sample.birthDate.replace(/\D/g, '')
+  for (const variant of [digits, sample.birthDate]) {
+    const found = await searchPatients(`${lastName} ${variant}`)
+    if (!found.items.some((patient) => patient.id === sample.id)) {
+      throw new Error(`[smoke] patient search: «${variant}» не нашёл пациента ${sample.id}`)
+    }
+  }
+
+  console.log(`[smoke] patient search ok (${any.total} строк по «а», образец id ${sample.id})`)
+}
+
 async function smokeTest(): Promise<void> {
   const createdIds: string[] = []
   const assertNextAt = async (
@@ -198,6 +248,11 @@ async function smokeTest(): Promise<void> {
     }
     const reminders = await listReminders()
     console.log(`[smoke] prisma/sqlite ok; reminders roundtrip ok (${reminders.length} in list)`)
+
+    if (process.env.SMOKE_TEST_PATIENTS === '1') {
+      await smokeTestPatients()
+    }
+
     app.exit(0)
   } catch (error) {
     for (const id of createdIds) {
@@ -234,6 +289,7 @@ app.whenReady().then(async () => {
   registerWindowControls()
   await ensureDatabaseSchema()
   registerReminderIpc()
+  registerPatientIpc()
   createWindow()
   startReminderScheduler(broadcastRemindersChanged)
 

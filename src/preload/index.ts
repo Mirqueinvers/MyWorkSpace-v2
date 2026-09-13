@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
-import type { ReminderDto, ReminderInput } from './types'
+import type { PatientSearchResult, ReminderDto, ReminderInput } from './types'
 
 // Кастомный titlebar: методы управления окном и подписка на смену состояния.
 const windowControls = {
@@ -50,9 +50,17 @@ const reminders = {
   }
 }
 
+// Пациенты: поиск выполняется в main process (там БД).
+const patients = {
+  search: (query: string): Promise<PatientSearchResult> => {
+    return ipcRenderer.invoke('patients:search', query) as Promise<PatientSearchResult>
+  }
+}
+
 const api = {
   windowControls,
-  reminders
+  reminders,
+  patients
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to

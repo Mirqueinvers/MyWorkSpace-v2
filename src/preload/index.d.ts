@@ -7,6 +7,9 @@ export type {
   ReminderInput,
   RemindersApi,
   WindowControlsApi,
+  PatientDto,
+  PatientSearchResult,
+  PatientsApi,
   Api
 } from './types'
 

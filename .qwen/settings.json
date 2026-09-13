@@ -11,7 +11,9 @@
       "Bash(select-object *)",
       "Bash(format-list)",
       "Bash(powershell *)",
-      "Bash(copy *)"
+      "Bash(copy *)",
+      "Bash(npx *)",
+      "Bash(set *)"
     ]
   },
   "$version": 4

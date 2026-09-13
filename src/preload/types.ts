@@ -39,7 +39,30 @@ export interface WindowControlsApi {
   onMaximizedChange: (listener: (isMaximized: boolean) => void) => () => void
 }
 
+/** Пациент из таблицы xray_patients (данные перенесены из v1). */
+export interface PatientDto {
+  id: number
+  lastName: string
+  firstName: string
+  patronymic: string
+  /** Дата рождения в формате ДД.ММ.ГГГГ. */
+  birthDate: string
+  address: string
+}
+
+export interface PatientSearchResult {
+  /** Всего совпадений, может быть больше, чем в items. */
+  total: number
+  items: PatientDto[]
+}
+
+export interface PatientsApi {
+  /** Ищет по ФИО и дате рождения; все слова запроса должны совпасть. */
+  search: (query: string) => Promise<PatientSearchResult>
+}
+
 export interface Api {
   windowControls: WindowControlsApi
   reminders: RemindersApi
+  patients: PatientsApi
 }
