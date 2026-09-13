@@ -111,9 +111,7 @@ export default function PatientsView(): React.JSX.Element {
       className={'flex h-full w-full max-w-2xl flex-col' + (hasSearched ? '' : ' justify-center')}
     >
       <div className="shrink-0">
-        <h1 className="text-2xl font-semibold tracking-tight">Пациенты</h1>
-
-        <form className="mt-4" role="search" onSubmit={handleSubmit}>
+        <form role="search" onSubmit={handleSubmit}>
           <div
             className={
               'flex h-12 items-center gap-2 rounded-full border border-neutral-300 bg-white ' +
@@ -127,7 +125,7 @@ export default function PatientsView(): React.JSX.Element {
               type="text"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Фамилия, имя, отчество или дата рождения"
+              placeholder="Поиск"
               aria-label="Поиск пациентов"
               autoFocus
               className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-neutral-400"
