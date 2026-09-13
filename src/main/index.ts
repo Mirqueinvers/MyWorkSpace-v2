@@ -160,13 +160,43 @@ async function smokeTestPatients(): Promise<void> {
     )
   }
 
-  // Дата рождения хранится как ДДММГГГГ, но искаться должна в любом написании.
+  // Ключ — это ФИО (можно приставками и без пробелов) плюс дата рождения.
+  // Проверяем ровно те формы, что нужны в работе: «кдю12101990», «кузнецов12101990»,
+  // «кузнецов дмитрий12101990», полное ФИО с датой, полное ФИО и одна дата.
+  const nameParts = [sample.lastName, sample.firstName, sample.patronymic].filter(Boolean)
+  const initials = nameParts.map((part) => part.slice(0, 1)).join('')
+  const fullName = nameParts.join(' ')
   const digits = sample.birthDate.replace(/\D/g, '')
-  for (const variant of [digits, sample.birthDate]) {
-    const found = await searchPatients(`${lastName} ${variant}`)
+
+  const keys: ReadonlyArray<[string, string]> = [
+    ['инициалы + дата', `${initials}${digits}`],
+    ['фамилия + дата', `${sample.lastName}${digits}`],
+    ['фамилия и имя + дата', `${nameParts.slice(0, 2).join(' ')}${digits}`],
+    ['ФИО + дата', `${fullName}${digits}`],
+    ['ФИО', fullName],
+    ['одна дата', digits]
+  ]
+
+  for (const [label, key] of keys) {
+    const found = await searchPatients(key)
     if (!found.items.some((patient) => patient.id === sample.id)) {
-      throw new Error(`[smoke] patient search: «${variant}» не нашёл пациента ${sample.id}`)
+      throw new Error(
+        `[smoke] patient search: ключ «${key}» (${label}) не нашёл пациента ${sample.id}`
+      )
     }
+  }
+
+  // Дата в ключе должна реально ограничивать выдачу: раньше слово вида
+  // «кузнецов12101990» совпадало по одной лишь дате, а фамилия игнорировалась.
+  const otherDigits = digits === '01011900' ? '02021900' : '01011900'
+  const wrongDate = await searchPatients(`${sample.lastName}${otherDigits}`)
+  if (wrongDate.items.some((patient) => patient.id === sample.id)) {
+    throw new Error('[smoke] patient search: дата в ключе игнорируется')
+  }
+
+  const garbage = await searchPatients('щщщщщщщщ')
+  if (garbage.total !== 0) {
+    throw new Error(`[smoke] patient search: мусорный запрос дал ${garbage.total} совпадений`)
   }
 
   console.log(`[smoke] patient search ok (${any.total} строк по «а», образец id ${sample.id})`)

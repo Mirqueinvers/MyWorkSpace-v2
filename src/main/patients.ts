@@ -32,14 +32,24 @@ interface XrayPatientRow {
 
 interface IndexedPatient {
   dto: PatientDto
-  /** Нормализованное ФИО — по нему идёт поиск по тексту. */
-  name: string
-  /** Дата рождения одними цифрами: «09111983». */
+  /** Нормализованные части ФИО по порядку: фамилия, имя, отчество. Пустые отброшены. */
+  parts: string[]
+  /** ФИО для сортировки выдачи. */
+  sortKey: string
+  /** Дата рождения одними цифрами: «12101990». */
+  dateDigits: string
+}
+
+/** Слово запроса, разобранное на буквенный «ключ» ФИО и цифры даты. */
+interface QuerySegment {
+  /** Буквы слова без цифр и разделителей: «кдю», «кузнецов». */
+  nameKey: string
+  /** Все цифры слова: «12101990». */
   dateDigits: string
 }
 
 const YO = /ё/g
-const HAS_LETTER_OR_DIGIT = /[\p{L}\p{N}]/u
+const NON_NAME_CHAR = /[^\p{L}-]/gu
 const BIRTH_DATE = /^(\d{2})(\d{2})(\d{4})$/
 
 /**
@@ -50,14 +60,6 @@ const BIRTH_DATE = /^(\d{2})(\d{2})(\d{4})$/
  */
 function normalize(value: string): string {
   return value.toLocaleLowerCase('ru').replace(YO, 'е')
-}
-
-/** Разбивает запрос на значимые слова. Пустые и чисто пунктуационные отбрасываем. */
-function tokenize(query: string): string[] {
-  return query
-    .trim()
-    .split(/\s+/)
-    .filter((token) => HAS_LETTER_OR_DIGIT.test(token))
 }
 
 /** «09111983» → «09.11.1983». Незнакомый формат оставляем как есть. */
@@ -72,6 +74,10 @@ function toIndexedPatient(row: XrayPatientRow): IndexedPatient {
   const patronymic = row.patronymic ?? ''
   const birthDate = row.birth_date ?? ''
 
+  const parts = [lastName, firstName, patronymic]
+    .map((part) => normalize(part))
+    .filter((part) => part.length > 0)
+
   return {
     dto: {
       // Prisma может отдать SQLite INTEGER как bigint — приводим к number.
@@ -82,27 +88,77 @@ function toIndexedPatient(row: XrayPatientRow): IndexedPatient {
       birthDate: formatBirthDate(birthDate),
       address: row.address ?? ''
     },
-    name: normalize(`${lastName} ${firstName} ${patronymic}`),
+    parts,
+    sortKey: parts.join(' '),
     dateDigits: birthDate.replace(/\D/g, '')
   }
 }
 
 /**
- * Слово запроса совпадает, если встречается в ФИО или в дате рождения.
- * Дату ищем по цифрам, поэтому «09.11.1983», «09111983», «09.11» и «1983»
- * находят одну и ту же запись.
+ * Разбирает слово запроса на буквенный ключ и цифры даты.
+ * Разделители (точки, запятые) отбрасываются, поэтому «12.10.1990» — это
+ * целиком дата, а «кузнецов12.10.1990» — фамилия плюс та же дата.
  */
-function matchesToken(patient: IndexedPatient, token: string): boolean {
-  const text = normalize(token)
-  if (text && patient.name.includes(text)) return true
-
-  const digits = token.replace(/\D/g, '')
-  return digits.length > 0 && patient.dateDigits.includes(digits)
+function parseSegment(raw: string): QuerySegment {
+  return {
+    nameKey: normalize(raw.replace(NON_NAME_CHAR, '')),
+    dateDigits: raw.replace(/\D/g, '')
+  }
 }
 
-/** Все слова запроса должны совпасть (как в поиске Google). */
-function matches(patient: IndexedPatient, tokens: string[]): boolean {
-  return tokens.every((token) => matchesToken(patient, token))
+function prepareSegments(query: string): QuerySegment[] {
+  return query
+    .trim()
+    .split(/\s+/)
+    .map(parseSegment)
+    .filter((segment) => segment.nameKey.length > 0 || segment.dateDigits.length > 0)
+}
+
+/**
+ * Сопоставляет буквенный ключ с частями ФИО, начиная с части `from`.
+ *
+ * Ключ — это последовательность приставок частей ФИО в порядке фамилия → имя →
+ * отчество, где часть можно пропустить: «кдю» — приставки фамилии, имени и
+ * отчества, «кузнецов12101990» — только фамилия (имя и отчество пропущены).
+ *
+ * Возвращает индекс следующей несопоставленной части или -1, если ключ не подошёл.
+ * Перебираем приставки от длинной к короткой с возвратом — частей всего три,
+ * поэтому полный перебор дешевле любых эвристик.
+ */
+function matchNameKey(parts: string[], rest: string, offset: number, index: number): number {
+  if (offset >= rest.length) return index
+  if (index >= parts.length) return -1
+
+  const part = parts[index]
+  const limit = Math.min(part.length, rest.length - offset)
+
+  for (let length = limit; length >= 1; length -= 1) {
+    if (rest.startsWith(part.slice(0, length), offset)) {
+      const next = matchNameKey(parts, rest, offset + length, index + 1)
+      if (next !== -1) return next
+    }
+  }
+
+  // Ни одной приставки этой части не подошло — пропускаем часть целиком.
+  return matchNameKey(parts, rest, offset, index + 1)
+}
+
+/** Все слова запроса должны совпасть, а части ФИО — идти по порядку. */
+function matchesSegments(patient: IndexedPatient, segments: QuerySegment[]): boolean {
+  let index = 0
+
+  for (const segment of segments) {
+    // Дату ищем по цифрам в любом месте: «1983», «12.10», «12101990».
+    if (segment.dateDigits.length > 0 && !patient.dateDigits.includes(segment.dateDigits)) {
+      return false
+    }
+    if (segment.nameKey.length > 0) {
+      index = matchNameKey(patient.parts, segment.nameKey, 0, index)
+      if (index === -1) return false
+    }
+  }
+
+  return true
 }
 
 async function loadPatients(): Promise<IndexedPatient[]> {
@@ -115,13 +171,15 @@ async function loadPatients(): Promise<IndexedPatient[]> {
 }
 
 export async function searchPatients(query: string): Promise<PatientSearchResult> {
-  const tokens = tokenize(typeof query === 'string' ? query : '')
-  if (tokens.length === 0) return { total: 0, items: [] }
+  const segments = prepareSegments(typeof query === 'string' ? query : '')
+  if (segments.length === 0) return { total: 0, items: [] }
 
   const patients = await loadPatients()
   const matched = patients
-    .filter((patient) => matches(patient, tokens))
-    .sort((a, b) => a.name.localeCompare(b.name, 'ru') || a.dateDigits.localeCompare(b.dateDigits))
+    .filter((patient) => matchesSegments(patient, segments))
+    .sort(
+      (a, b) => a.sortKey.localeCompare(b.sortKey, 'ru') || a.dateDigits.localeCompare(b.dateDigits)
+    )
 
   return {
     total: matched.length,
