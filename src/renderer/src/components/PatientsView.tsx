@@ -107,9 +107,8 @@ export default function PatientsView(): React.JSX.Element {
   }
 
   return (
-    <div
-      className={'flex h-full w-full max-w-2xl flex-col' + (hasSearched ? '' : ' justify-center')}
-    >
+    // Поиск закреплён сверху (отступ ~3 см), прокручивается только выдача под ним.
+    <div className="flex h-full w-full max-w-2xl flex-col pt-28">
       <div className="shrink-0">
         <form role="search" onSubmit={handleSubmit}>
           <div
