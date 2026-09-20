@@ -1,35 +1,13 @@
 import { Notification } from 'electron'
+// Типы и общие значения контракта лежат в src/shared/ipc.ts.
+import {
+  DEFAULT_REMINDER_TIME,
+  REMINDER_REPEATS,
+  type ReminderDto,
+  type ReminderInput,
+  type ReminderRepeat
+} from '../shared/ipc'
 import { getPrisma } from './db'
-
-/** Время по умолчанию, если пользователь не заполнил поле «время уведомления». */
-export const DEFAULT_REMINDER_TIME = '08:00'
-
-export const REMINDER_REPEATS = ['NONE', 'DAILY', 'MONTHLY', 'YEARLY', 'FIRST_WORKDAY'] as const
-export type ReminderRepeat = (typeof REMINDER_REPEATS)[number]
-
-/** Обогащённая запись из БД — то, что renderer получает через IPC. */
-export interface ReminderDto {
-  id: string
-  text: string
-  /** Выбранная пользователем дата, YYYY-MM-DD (по местному времени). */
-  date: string
-  /** 'HH:MM' по местному времени (всегда заполнено: '08:00', если не указано). */
-  time: string
-  repeat: ReminderRepeat
-  /** Следующая дата+время срабатывания (ISO). */
-  nextAt: string
-  /** Когда напоминание реально сработало (уведомление показано), ISO или null. */
-  firedAt: string | null
-  createdAt: string
-}
-
-/** Входные данные от renderer при добавлении напоминания. */
-export interface ReminderInput {
-  text: string
-  date: string
-  time?: string | null
-  repeat?: string | null
-}
 
 interface ReminderRule {
   /** Начало выбранного дня (по местному времени). */
@@ -160,15 +138,7 @@ export function nextOccurrence(rule: ReminderRule, after: Date): Date | null {
   }
 }
 
-/**
- * «Базовая» дата срабатывания одноразового напоминания (даже если она уже прошла —
- * планировщик сам решит, уведомить «по-доброму» в тот же день или молча убрать).
- */
-function oneTimeCandidate(rule: ReminderRule): Date {
-  return makeDateTime(rule.date, rule.time)
-}
-
-async function toDto(row: {
+function toDto(row: {
   id: string
   text: string
   date: Date
@@ -177,7 +147,7 @@ async function toDto(row: {
   nextAt: Date
   firedAt: Date | null
   createdAt: Date
-}): Promise<ReminderDto> {
+}): ReminderDto {
   return {
     id: row.id,
     text: row.text,
@@ -222,7 +192,7 @@ export async function listReminders(): Promise<ReminderDto[]> {
   const rows = await prisma.reminder.findMany({
     orderBy: [{ nextAt: 'asc' }, { createdAt: 'asc' }]
   })
-  return Promise.all(rows.map((row) => toDto(row)))
+  return rows.map((row) => toDto(row))
 }
 
 export async function addReminder(input: ReminderInput): Promise<ReminderDto> {
@@ -240,8 +210,10 @@ export async function addReminder(input: ReminderInput): Promise<ReminderDto> {
 
   const rule: ReminderRule = { date, time, repeat }
   const now = new Date()
-  const computed = nextOccurrence(rule, now)
-  const nextAt = computed ?? oneTimeCandidate(rule)
+  // У одноразового напоминания, время которого уже прошло («сегодня, 08:00»,
+  // а сейчас 15:00), следующего срабатывания нет — напоминаем сразу: планировщик
+  // увидит nextAt ≤ now и покажет уведомление с текущим временем.
+  const nextAt = nextOccurrence(rule, now) ?? now
 
   const prisma = getPrisma()
   const row = await prisma.reminder.create({

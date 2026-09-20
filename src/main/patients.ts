@@ -1,24 +1,8 @@
+import type { PatientDto, PatientSearchResult } from '../shared/ipc'
 import { getPrisma } from './db'
 
 /** Сколько совпадений отдаём в renderer (полное число — в total). */
 export const PATIENT_SEARCH_LIMIT = 200
-
-/** Пациент в том виде, в котором его получает renderer. */
-export interface PatientDto {
-  id: number
-  lastName: string
-  firstName: string
-  patronymic: string
-  /** Дата рождения в формате ДД.ММ.ГГГГ (в БД хранится как ДДММГГГГ). */
-  birthDate: string
-  address: string
-}
-
-export interface PatientSearchResult {
-  /** Всего совпадений, может быть больше, чем в items. */
-  total: number
-  items: PatientDto[]
-}
 
 /**
  * Строка таблицы xray_patients (модель XrayPatient в prisma/schema.prisma).
@@ -164,11 +148,39 @@ function matchesSegments(patient: IndexedPatient, segments: QuerySegment[]): boo
   return true
 }
 
-async function loadPatients(): Promise<IndexedPatient[]> {
-  // Таблица перенесена из v1 и приложением не изменяется, а поиск идёт по ФИО и
-  // дате рождения, которые SQLite всё равно сравнивает без учёта регистра
-  // кириллицы — поэтому читаем все строки и фильтруем их в памяти.
-  const rows = await getPrisma().xrayPatient.findMany({
+/**
+ * Кэш разобранных строк. Таблица меняется только разовым переносом из v1
+ * (`npm run db:import`), поэтому 14 тыс. строк читаем один раз, а свежесть кэша
+ * проверяем по числу строк и максимальному id — это дешёвый запрос.
+ */
+interface PatientCache {
+  total: number
+  maxId: number
+  patients: IndexedPatient[]
+}
+
+let cache: PatientCache | null = null
+
+/** Сколько пациентов в базе (0 — данные из v1 ещё не перенесены). */
+export async function countPatients(): Promise<number> {
+  const stats = await getPrisma().xrayPatient.aggregate({ _count: { _all: true } })
+  return stats._count._all
+}
+
+async function getPatients(): Promise<PatientCache> {
+  const prisma = getPrisma()
+  const stats = await prisma.xrayPatient.aggregate({
+    _count: { _all: true },
+    _max: { id: true }
+  })
+  const total = stats._count._all
+  const maxId = stats._max.id ?? 0
+
+  if (cache !== null && cache.total === total && cache.maxId === maxId) return cache
+
+  // Поиск идёт по ФИО и дате рождения, а SQLite сравнивает кириллицу без учёта
+  // регистра только после нашей нормализации — поэтому читаем строки целиком.
+  const rows = await prisma.xrayPatient.findMany({
     select: {
       id: true,
       lastName: true,
@@ -178,19 +190,15 @@ async function loadPatients(): Promise<IndexedPatient[]> {
       address: true
     }
   })
-  return rows.map(toIndexedPatient)
-}
-
-/** Сколько пациентов в базе (0 — данные из v1 ещё не перенесены). */
-export async function countPatients(): Promise<number> {
-  return getPrisma().xrayPatient.count()
+  cache = { total, maxId, patients: rows.map(toIndexedPatient) }
+  return cache
 }
 
 export async function searchPatients(query: string): Promise<PatientSearchResult> {
   const segments = prepareSegments(typeof query === 'string' ? query : '')
   if (segments.length === 0) return { total: 0, items: [] }
 
-  const patients = await loadPatients()
+  const { patients } = await getPatients()
   const matched = patients
     .filter((patient) => matchesSegments(patient, segments))
     .sort(

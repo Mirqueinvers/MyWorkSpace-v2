@@ -34,14 +34,16 @@
 
 ```
 src/
+  shared/     Контракт обмена между процессами
+    ipc.ts              типы IPC + общие значения (время по умолчанию, варианты повтора)
   main/       Electron main process (Node)
     index.ts            окно, IPC, single-instance lock
     db.ts               Prisma Client singleton (SQLite via better-sqlite3 adapter)
-    patients.ts         поиск по таблице xray_patients (данные перенесены из v1)
+    patients.ts         поиск по таблице xray_patients (кэш данных v1)
     reminders.ts        напоминания: CRUD + планировщик уведомлений
     smoke.ts            headless-проверка Prisma/SQLite (SMOKE_TEST=1)
     generated/prisma/   Generated Prisma Client (do not edit)
-  preload/    Preload scripts (contextBridge) + типы контракта с renderer
+  preload/    Preload scripts (contextBridge); типы берёт из @shared/ipc
   renderer/   React renderer (Tailwind CSS)
 scripts/
   import-v1-db.mjs      разовый перенос xray_patients из базы v1
@@ -50,6 +52,23 @@ prisma/
   migrations/
 prisma7.config.ts       Prisma 7 config (datasource URL is read from .env)
 ```
+
+## Контракт процессов
+
+Типы IPC и значения, нужные сразу нескольким процессам, лежат в `src/shared/ipc.ts`
+(алиас `@shared`, настроен в `electron.vite.config.ts` и обоих tsconfig).
+Копировать их по процессам не нужно: типы стираются при сборке, а общие константы
+(например, время уведомления по умолчанию) попадают в бандл каждого процесса.
+Preload типизирован как `Api`, поэтому расхождение реализации с контрактом не соберётся.
+
+## Время и часовые пояса
+
+- Напоминания живут в локальном времени машины: `date` — 'YYYY-MM-DD', `time` — 'HH:MM',
+  `nextAt` — рассчитанный момент срабатывания.
+- Часы и календарь в правой панели показывают московское время (Europe/Moscow).
+  Если ПК настроен на другой часовой пояс, эти блоки и напоминания относятся к разным поясам.
+- Одноразовое напоминание «на сегодня», у которого время уже прошло, срабатывает сразу
+  после добавления — об этом пишет подсказка в форме.
 
 ## Prisma / SQLite notes
 
@@ -74,7 +93,16 @@ prisma7.config.ts       Prisma 7 config (datasource URL is read from .env)
   умолчанию — userData приложения; повторный запуск скрипта перезаписывает таблицу целиком.
 - Скрипт требует Node.js 22.13+ (встроенный `node:sqlite`) и предварительно
   хотя бы один запуск приложения (чтобы существовала рантайм-база).
+- Поиск читает таблицу один раз и держит разобранные строки в памяти: свежесть кэша
+  проверяется по числу строк и максимальному id, поэтому после импорта перезапуск
+  приложения не нужен.
 - Реальные данные пациентов в репозиторий не попадают: `*.db` в `.gitignore`.
+
+## Упаковка
+
+- `appId` в `electron-builder.yml` (`com.myworkspace.v2`) совпадает с `AppUserModelId`
+  в `src/main/index.ts`: от него зависит привязка системных уведомлений и ярлыка в Windows.
+- Автообновление не настроено — блока `publish` в конфиге нет.
 
 ## Headless verification
 

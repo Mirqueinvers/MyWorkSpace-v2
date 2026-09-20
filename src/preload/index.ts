@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
-import type { PatientSearchResult, ReminderDto, ReminderInput } from './types'
+import type { Api, PatientSearchResult, ReminderDto, ReminderInput } from '@shared/ipc'
 
 // Кастомный titlebar: методы управления окном и подписка на смену состояния.
 const windowControls = {
@@ -29,7 +29,6 @@ const windowControls = {
 
 // Напоминания: чтение/запись идут в main process (там БД и планировщик уведомлений).
 const reminders = {
-  defaultTime: '08:00' as const,
   list: (): Promise<ReminderDto[]> => {
     return ipcRenderer.invoke('reminders:list') as Promise<ReminderDto[]>
   },
@@ -60,7 +59,8 @@ const patients = {
   }
 }
 
-const api = {
+// Явная типизация по контракту: если объект разойдётся с Api, сборка упадёт.
+const api: Api = {
   windowControls,
   reminders,
   patients

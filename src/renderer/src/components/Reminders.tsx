@@ -1,32 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import {
+  DEFAULT_REMINDER_TIME,
+  REMINDER_REPEATS,
+  type ReminderDto,
+  type ReminderRepeat
+} from '@shared/ipc'
 import ReminderDatePicker from './ReminderDatePicker'
 import ReminderRepeatPicker from './ReminderRepeatPicker'
 import ReminderTextArea from './ReminderTextArea'
 import ReminderTimePicker from './ReminderTimePicker'
-import { startOfDayLocal, toISODateString } from '../lib/calendar'
+import { isSameLocalDay, pad2, startOfDayLocal, toISODateString } from '../lib/calendar'
 
-type ReminderRepeat = 'NONE' | 'DAILY' | 'MONTHLY' | 'YEARLY' | 'FIRST_WORKDAY'
-
-interface ReminderItem {
-  id: string
-  text: string
-  date: string
-  time: string
-  repeat: ReminderRepeat
-  nextAt: string
-  /** Когда напоминание реально сработало (уведомление показано), ISO или null. */
-  firedAt: string | null
-  createdAt: string
+/** Подписи вариантов повторения; сам список вариантов берём из контракта. */
+const REPEAT_LABELS: Record<ReminderRepeat, string> = {
+  NONE: 'Не повторять',
+  DAILY: 'Ежедневно',
+  MONTHLY: 'Ежемесячно',
+  YEARLY: 'Каждый год',
+  FIRST_WORKDAY: 'Первый рабочий день месяца'
 }
 
-const REPEAT_OPTIONS: ReadonlyArray<{ value: ReminderRepeat; label: string }> = [
-  { value: 'NONE', label: 'Не повторять' },
-  { value: 'DAILY', label: 'Ежедневно' },
-  { value: 'MONTHLY', label: 'Ежемесячно' },
-  { value: 'YEARLY', label: 'Каждый год' },
-  { value: 'FIRST_WORKDAY', label: 'Первый рабочий день месяца' }
-]
+const REPEAT_OPTIONS = REMINDER_REPEATS.map((value) => ({ value, label: REPEAT_LABELS[value] }))
 
 const REPEAT_SHORT_LABELS: Record<ReminderRepeat, string> = {
   NONE: 'однократно',
@@ -77,12 +72,12 @@ function ScheduledIcon(): React.JSX.Element {
  *   игнорируются: их чистит планировщик.
  */
 function splitItems(
-  items: ReminderItem[],
+  items: ReminderDto[],
   now: Date
-): { active: ReminderItem[]; upcoming: ReminderItem[] } {
+): { active: ReminderDto[]; upcoming: ReminderDto[] } {
   const todayStart = startOfDayLocal(now)
-  const active: ReminderItem[] = []
-  const upcoming: ReminderItem[] = []
+  const active: ReminderDto[] = []
+  const upcoming: ReminderDto[] = []
   for (const item of items) {
     // IPC не всегда может прийти от уже обновлённого main-процесса: поле считается null.
     const firedAt = item.firedAt ?? null
@@ -97,7 +92,7 @@ function splitItems(
 }
 
 /** Подпись под активным напоминанием: что за повтор и когда сработало/сработает. */
-function activeCaption(reminder: ReminderItem, now: Date): string {
+function activeCaption(reminder: ReminderDto, now: Date): string {
   const firedAt = reminder.firedAt ?? null
   const label = REPEAT_SHORT_LABELS[reminder.repeat]
   const hasNextOccurrence = firedAt !== null && new Date(reminder.nextAt) > now
@@ -109,9 +104,10 @@ function activeCaption(reminder: ReminderItem, now: Date): string {
 
 /** Блок «Напоминания»: сворачиваемая форма добавления + список напоминаний. */
 export default function Reminders(): React.JSX.Element {
-  const [items, setItems] = useState<ReminderItem[]>([])
+  const [items, setItems] = useState<ReminderDto[]>([])
   const [expanded, setExpanded] = useState(false)
   const [scheduledOpen, setScheduledOpen] = useState(false)
+  const [now, setNow] = useState(() => new Date())
 
   const [text, setText] = useState('')
   const [date, setDate] = useState(() => startOfDayLocal(new Date()))
@@ -132,6 +128,13 @@ export default function Reminders(): React.JSX.Element {
     refresh()
     return window.api.reminders.onChanged(() => refresh())
   }, [refresh])
+
+  // Раз в 30 секунд обновляем «сейчас»: от него зависят подписи «следующее: …»
+  // и подсказка о прошедшем времени, которые иначе устаревают без перерисовки.
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   useEffect(() => {
     if (!scheduledOpen) return
@@ -177,9 +180,13 @@ export default function Reminders(): React.JSX.Element {
     }
   }
 
-  const now = new Date()
   const today = startOfDayLocal(now)
   const { active, upcoming } = splitItems(items, now)
+  // Одноразовое напоминание «на сегодня» с прошедшим временем сработает сразу
+  // (см. addReminder в main/reminders.ts) — предупреждаем об этом в форме.
+  const currentTime = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`
+  const timeAlreadyPassed =
+    repeat === 'NONE' && isSameLocalDay(date, now) && (time || DEFAULT_REMINDER_TIME) <= currentTime
 
   return (
     <>
@@ -236,6 +243,12 @@ export default function Reminders(): React.JSX.Element {
               <ReminderDatePicker value={date} minDate={today} onSelect={setDate} />
 
               <ReminderTimePicker value={time} onChange={setTime} />
+
+              {timeAlreadyPassed && (
+                <p className="text-[0.62rem] leading-snug text-amber-700">
+                  Время уже прошло — напомним сразу после добавления.
+                </p>
+              )}
 
               <ReminderRepeatPicker value={repeat} options={REPEAT_OPTIONS} onChange={setRepeat} />
 

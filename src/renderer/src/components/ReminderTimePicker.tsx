@@ -1,18 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { DEFAULT_REMINDER_TIME } from '@shared/ipc'
 import { pad2 } from '../lib/calendar'
 
-/**
- * Время по умолчанию, если пользователь не заполнил поле.
- * Дублирует DEFAULT_REMINDER_TIME из src/main/reminders.ts (процессы не делят код).
- */
-const DEFAULT_TIME = '08:00'
-
-/** Пустое поле трактуется как DEFAULT_TIME — как в normalizeTime из main. */
+/** Пустое поле трактуется как DEFAULT_REMINDER_TIME — как в normalizeTime из main. */
 function parseClock(value: string): { hours: number; minutes: number } {
   const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value)
   if (match) return { hours: Number(match[1]), minutes: Number(match[2]) }
-  const [hours, minutes] = DEFAULT_TIME.split(':').map(Number)
+  const [hours, minutes] = DEFAULT_REMINDER_TIME.split(':').map(Number)
   return { hours, minutes }
 }
 
@@ -170,8 +165,8 @@ export default function ReminderTimePicker({
   const minuteScrollRef = useRef<HTMLDivElement | null>(null)
 
   const clock = parseClock(value)
-  const displayTime = value || DEFAULT_TIME
-  const normalizedValue = value || DEFAULT_TIME
+  const displayTime = value || DEFAULT_REMINDER_TIME
+  const normalizedValue = value || DEFAULT_REMINDER_TIME
 
   // Позиционирование панели у поля ввода при открытии.
   useLayoutEffect(() => {
@@ -255,7 +250,7 @@ export default function ReminderTimePicker({
         aria-expanded={open}
         aria-label={
           value === ''
-            ? `Время уведомления: не задано, по умолчанию ${DEFAULT_TIME}`
+            ? `Время уведомления: не задано, по умолчанию ${DEFAULT_REMINDER_TIME}`
             : `Время уведомления: ${value}`
         }
         onClick={() => setOpen((current) => !current)}
@@ -268,7 +263,7 @@ export default function ReminderTimePicker({
               : 'truncate font-medium text-neutral-900 tabular-nums'
           }
         >
-          {value === '' ? DEFAULT_TIME : value}
+          {value === '' ? DEFAULT_REMINDER_TIME : value}
         </span>
         <svg
           aria-hidden="true"
@@ -347,7 +342,7 @@ export default function ReminderTimePicker({
             </div>
 
             <p className="border-t border-neutral-100 px-3 pt-1.5 pb-2 text-[0.6rem] leading-snug text-neutral-400">
-              Если время не выбрано — уведомление придёт в {DEFAULT_TIME}.
+              Если время не выбрано — уведомление придёт в {DEFAULT_REMINDER_TIME}.
             </p>
           </div>,
           document.body

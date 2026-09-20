@@ -1,23 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { PatientDto, PatientSearchResult } from '@shared/ipc'
 import PatientCard from './PatientCard'
 
-interface PatientItem {
-  id: number
-  lastName: string
-  firstName: string
-  patronymic: string
-  /** Дата рождения в формате ДД.ММ.ГГГГ. */
-  birthDate: string
-  address: string
-}
-
-interface PatientSearchResult {
-  /** Всего совпадений, может быть больше, чем в items. */
-  total: number
-  items: PatientItem[]
-}
-
-function fullName(patient: PatientItem): string {
+function fullName(patient: PatientDto): string {
   return [patient.lastName, patient.firstName, patient.patronymic].filter(Boolean).join(' ')
 }
 
@@ -43,8 +28,10 @@ export default function PatientsView(): React.JSX.Element {
   const [result, setResult] = useState<PatientSearchResult | null>(null)
   const [isSearching, setIsSearching] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [selectedPatient, setSelectedPatient] = useState<PatientItem | null>(null)
+  const [selectedPatient, setSelectedPatient] = useState<PatientDto | null>(null)
   const [patientCount, setPatientCount] = useState<number | null>(null)
+  /** Номер последнего запущенного поиска: ответы могут прийти не в том порядке. */
+  const requestIdRef = useRef(0)
 
   // Пустая база (данные из v1 ещё не перенесены) — предупреждаем сразу,
   // не дожидаясь пустой выдачи поиска, которая выглядит как «ничего не найдено».
@@ -69,21 +56,27 @@ export default function PatientsView(): React.JSX.Element {
   const runSearch = useCallback(async (): Promise<void> => {
     const value = query.trim()
     if (!value) {
+      requestIdRef.current += 1
       setResult(null)
       setError(null)
       return
     }
 
+    // Два быстрых запроса подряд: применяем ответ только последнего из них.
+    const requestId = (requestIdRef.current += 1)
     setIsSearching(true)
     setError(null)
     try {
-      setResult(await window.api.patients.search(value))
+      const response = await window.api.patients.search(value)
+      if (requestId !== requestIdRef.current) return
+      setResult(response)
     } catch (cause) {
+      if (requestId !== requestIdRef.current) return
       console.error('[patients] поиск не удался:', cause)
       setError('Не удалось выполнить поиск. Попробуйте ещё раз.')
       setResult(null)
     } finally {
-      setIsSearching(false)
+      if (requestId === requestIdRef.current) setIsSearching(false)
     }
   }, [query])
 

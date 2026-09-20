@@ -1,5 +1,27 @@
-export type ReminderRepeat = 'NONE' | 'DAILY' | 'MONTHLY' | 'YEARLY' | 'FIRST_WORKDAY'
+/**
+ * Контракт обмена между main, preload и renderer.
+ *
+ * Это единственный источник правды по типам IPC: main и renderer импортируют типы
+ * (`import type` — при сборке они стираются), а preload дополнительно проверяется
+ * компилятором на соответствие `Api`.
+ *
+ * Здесь же лежат значения, которые нужны сразу нескольким процессам: время
+ * уведомления по умолчанию и список вариантов повторения. У процессов нет общего
+ * рантайма, поэтому модуль попадает в каждую сборку отдельно — дублей в исходниках
+ * при этом не возникает.
+ */
 
+/** Время уведомления по умолчанию ('HH:MM'), если пользователь не заполнил поле. */
+export const DEFAULT_REMINDER_TIME = '08:00'
+
+/**
+ * Варианты повторения напоминания. В БД хранятся строками: у SQLite нет enum,
+ * тип закрывает это на уровне TypeScript.
+ */
+export const REMINDER_REPEATS = ['NONE', 'DAILY', 'MONTHLY', 'YEARLY', 'FIRST_WORKDAY'] as const
+export type ReminderRepeat = (typeof REMINDER_REPEATS)[number]
+
+/** Напоминание в том виде, в котором его получает renderer. */
 export interface ReminderDto {
   id: string
   text: string
@@ -15,6 +37,7 @@ export interface ReminderDto {
   createdAt: string
 }
 
+/** Входные данные от renderer при добавлении напоминания. */
 export interface ReminderInput {
   text: string
   date: string
@@ -23,14 +46,14 @@ export interface ReminderInput {
 }
 
 export interface RemindersApi {
-  /** Время уведомления по умолчанию ('HH:MM'), если пользователь не заполнил поле. */
-  defaultTime: '08:00'
   list: () => Promise<ReminderDto[]>
   add: (input: ReminderInput) => Promise<ReminderDto>
   delete: (id: string) => Promise<void>
+  /** Подписка на изменение набора напоминаний; возвращает функцию отписки. */
   onChanged: (listener: () => void) => () => void
 }
 
+/** Управление окном из кастомного titlebar. */
 export interface WindowControlsApi {
   minimize: () => void
   toggleMaximize: () => void
@@ -63,6 +86,7 @@ export interface PatientsApi {
   count: () => Promise<number>
 }
 
+/** Полный API, который preload отдаёт в renderer как window.api. */
 export interface Api {
   windowControls: WindowControlsApi
   reminders: RemindersApi

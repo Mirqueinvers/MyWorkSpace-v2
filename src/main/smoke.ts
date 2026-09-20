@@ -1,7 +1,8 @@
 import { app } from 'electron'
+import { DEFAULT_REMINDER_TIME, type ReminderInput } from '../shared/ipc'
 import { ensureDatabaseSchema, pingDatabase } from './db'
 import { PATIENT_SEARCH_LIMIT, searchPatients } from './patients'
-import { addReminder, deleteReminder, listReminders, type ReminderInput } from './reminders'
+import { addReminder, deleteReminder, listReminders } from './reminders'
 
 /**
  * Headless-проверка Prisma/SQLite: запускается вместо окна приложения.
@@ -115,17 +116,35 @@ export async function smokeTest(): Promise<void> {
       'once future date'
     )
 
-    // Пустое время → по умолчанию 08:00.
-    const defaultTime = await addReminder({
+    // Пустое время → время по умолчанию из общего контракта.
+    const withDefaultTime = await addReminder({
       text: 'default-time',
       date: '2031-06-15',
       repeat: 'NONE'
     })
-    createdIds.push(defaultTime.id)
-    if (defaultTime.time !== '08:00') {
-      throw new Error(`[smoke] default time: expected 08:00, got ${defaultTime.time}`)
+    createdIds.push(withDefaultTime.id)
+    if (withDefaultTime.time !== DEFAULT_REMINDER_TIME) {
+      throw new Error(
+        `[smoke] default time: ожидали ${DEFAULT_REMINDER_TIME}, получили ${withDefaultTime.time}`
+      )
     }
-    console.log('[smoke] default time 08:00 ok')
+    console.log(`[smoke] default time ${DEFAULT_REMINDER_TIME} ok`)
+
+    // Одноразовое напоминание, время которого уже прошло (в UI это «сегодня, но
+    // время раньше текущего»): следующего срабатывания нет — ставим его на «сейчас».
+    const pastOnce = await addReminder({
+      text: 'past-once',
+      date: '2020-01-01',
+      time: '08:00',
+      repeat: 'NONE'
+    })
+    createdIds.push(pastOnce.id)
+    if (Math.abs(new Date(pastOnce.nextAt).getTime() - Date.now()) > 2000) {
+      throw new Error(
+        `[smoke] past once: ожидали срабатывание «сейчас», получили ${pastOnce.nextAt}`
+      )
+    }
+    console.log('[smoke] past once ставится на текущий момент ok')
 
     // Ежедневно: следующее срабатывание — в выбранный день (если он ещё впереди).
     await assertNextAt(

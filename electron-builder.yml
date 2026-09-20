@@ -1,4 +1,4 @@
-appId: com.electron.app
+appId: com.myworkspace.v2
 productName: myworkspace-v2
 directories:
   buildResources: build
@@ -40,6 +40,3 @@ linux:
 appImage:
   artifactName: ${name}-${version}.${ext}
 npmRebuild: false
-publish:
-  provider: generic
-  url: https://example.com/auto-updates

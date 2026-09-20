@@ -9,16 +9,17 @@ import {
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
-import { ensureDatabaseSchema } from './db'
+import { disconnectPrisma, ensureDatabaseSchema } from './db'
+import type { ReminderInput } from '../shared/ipc'
 import { countPatients, searchPatients } from './patients'
-import {
-  addReminder,
-  deleteReminder,
-  listReminders,
-  startReminderScheduler,
-  type ReminderInput
-} from './reminders'
+import { addReminder, deleteReminder, listReminders, startReminderScheduler } from './reminders'
 import { smokeTest } from './smoke'
+
+/**
+ * AppUserModelId обязан совпадать с appId в electron-builder.yml: от него зависит
+ * привязка системных уведомлений и ярлыка приложения в Windows.
+ */
+const APP_USER_MODEL_ID = 'com.myworkspace.v2'
 
 /** Главное окно приложения: нужно, чтобы поднять его при повторном запуске. */
 let appWindow: BrowserWindow | null = null
@@ -161,8 +162,8 @@ if (!hasSingleInstanceLock) {
   // initialization and is ready to create browser windows.
   // Some APIs can only be used after this event occurs.
   app.whenReady().then(async () => {
-    // Set app user model id for windows
-    electronApp.setAppUserModelId('com.electron')
+    // Set app user model id for windows (совпадает с appId в electron-builder.yml)
+    electronApp.setAppUserModelId(APP_USER_MODEL_ID)
 
     // Default open or close DevTools by F12 in development
     // and ignore CommandOrControl + R in production.
@@ -188,6 +189,11 @@ if (!hasSingleInstanceLock) {
       // dock icon is clicked and there are no other windows open.
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
     })
+  })
+
+  // Закрываем соединение с SQLite перед выходом приложения.
+  app.on('will-quit', () => {
+    void disconnectPrisma()
   })
 
   // Quit when all windows are closed, except on macOS. There, it's common

@@ -23,6 +23,14 @@ export async function pingDatabase(): Promise<void> {
   await getPrisma().$queryRaw`SELECT 1`
 }
 
+/** Закрывает соединение с БД перед выходом приложения. */
+export async function disconnectPrisma(): Promise<void> {
+  if (prisma === null) return
+  const client = prisma
+  prisma = null
+  await client.$disconnect()
+}
+
 /**
  * Создаёт таблицы приложения в рантайм-базе (userData/myworkspace.db).
  * Prisma-клиент не запускает миграции сам, а сама база создаётся «с нуля»,
