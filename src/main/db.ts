@@ -67,9 +67,9 @@ export async function ensureDatabaseSchema(): Promise<void> {
 }
 
 /**
- * Зеркало таблицы xray_patients из v1. Приложение её только читает, строки
- * приносит разовый перенос данных: `npm run db:import` (scripts/import-v1-db.mjs).
- * DDL синхронизирован с миграцией
+ * Зеркало таблицы xray_patients из v1. Строки приносит разовый перенос данных
+ * (`npm run db:import`, scripts/import-v1-db.mjs), а правит их карточка пациента
+ * в v2 — новых строк приложение не создаёт. DDL синхронизирован с миграцией
  * prisma/migrations/20260920175437_add_xray_patients/migration.sql.
  */
 async function ensureXrayPatientsTable(): Promise<void> {

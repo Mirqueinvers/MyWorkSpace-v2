@@ -1,4 +1,4 @@
-import type { PatientDto, PatientSearchResult } from '../shared/ipc'
+import type { PatientDto, PatientSearchResult, PatientUpdateInput } from '../shared/ipc'
 import { getPrisma } from './db'
 
 /** Сколько совпадений отдаём в renderer (полное число — в total). */
@@ -50,10 +50,23 @@ function normalize(value: string): string {
   return value.toLocaleLowerCase('ru').replace(YO, 'е')
 }
 
+/** Дата рождения в том виде, в котором её вводит и показывает карточка: ДД.ММ.ГГГГ. */
+const DISPLAY_BIRTH_DATE = /^(\d{2})\.(\d{2})\.(\d{4})$/
+
 /** «09111983» → «09.11.1983». Незнакомый формат оставляем как есть. */
 function formatBirthDate(raw: string): string {
   const match = BIRTH_DATE.exec(raw)
   return match ? `${match[1]}.${match[2]}.${match[3]}` : raw
+}
+
+/**
+ * «09.11.1983» → «09111983» — обратное к formatBirthDate преобразование для записи.
+ * В v1 дата рождения хранится восемью цифрами, и колонку не смешиваем форматами:
+ * от них зависит и индекс idx_xray_patients_birth_date, и сортировка строк.
+ */
+function toStorageBirthDate(raw: string): string {
+  const match = DISPLAY_BIRTH_DATE.exec(raw)
+  return match ? `${match[1]}${match[2]}${match[3]}` : raw
 }
 
 function toIndexedPatient(row: XrayPatientRow): IndexedPatient {
@@ -149,9 +162,11 @@ function matchesSegments(patient: IndexedPatient, segments: QuerySegment[]): boo
 }
 
 /**
- * Кэш разобранных строк. Таблица меняется только разовым переносом из v1
- * (`npm run db:import`), поэтому 14 тыс. строк читаем один раз, а свежесть кэша
- * проверяем по числу строк и максимальному id — это дешёвый запрос.
+ * Кэш разобранных строк. Таблица меняется редко: разовым переносом из v1
+ * (`npm run db:import`) и правками карточки пациента, поэтому 14 тыс. строк читаем
+ * один раз, а свежесть кэша проверяем по числу строк и максимальному id — это
+ * дешёвый запрос. Свои правки (updatePatient) кэш сбрасывают целиком: в нём лежат
+ * уже разобранные ФИО и даты, а total и maxId при изменении строки не меняются.
  */
 interface PatientCache {
   total: number
@@ -165,6 +180,34 @@ let cache: PatientCache | null = null
 export async function countPatients(): Promise<number> {
   const stats = await getPrisma().xrayPatient.aggregate({ _count: { _all: true } })
   return stats._count._all
+}
+
+/**
+ * Сохраняет правки карточки пациента и возвращает строку в том же виде, что отдаёт
+ * поиск, — renderer обновляет карточку и выдачу, не перезапрашивая данные.
+ * Дата рождения в хранилище уходит восемью цифрами (см. toStorageBirthDate).
+ */
+export async function updatePatient(id: number, input: PatientUpdateInput): Promise<PatientDto> {
+  const birthDate = toStorageBirthDate(input.birthDate.trim())
+  // Пустая дата допустима (неизвестна), а всё остальное должно быть восемью цифрами:
+  // иначе непонятно, как такую дату показывать и искать по ней.
+  if (birthDate.length > 0 && !BIRTH_DATE.test(birthDate)) {
+    throw new Error(`некорректная дата рождения: «${input.birthDate}», ожидался формат ДД.ММ.ГГГГ`)
+  }
+
+  const row = await getPrisma().xrayPatient.update({
+    where: { id },
+    data: {
+      lastName: input.lastName.trim(),
+      firstName: input.firstName.trim(),
+      patronymic: input.patronymic.trim(),
+      birthDate,
+      address: input.address.trim()
+    }
+  })
+
+  cache = null
+  return toIndexedPatient(row).dto
 }
 
 async function getPatients(): Promise<PatientCache> {

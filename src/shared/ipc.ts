@@ -79,11 +79,23 @@ export interface PatientSearchResult {
   items: PatientDto[]
 }
 
+/** Данные карточки пациента, которые можно изменить в модальном окне. */
+export interface PatientUpdateInput {
+  lastName: string
+  firstName: string
+  patronymic: string
+  /** Дата рождения в формате ДД.ММ.ГГГГ; пустая строка — дата неизвестна. */
+  birthDate: string
+  address: string
+}
+
 export interface PatientsApi {
   /** Ищет по ФИО и дате рождения; все слова запроса должны совпасть. */
   search: (query: string) => Promise<PatientSearchResult>
   /** Сколько пациентов в базе (0 — данные из v1 ещё не перенесены). */
   count: () => Promise<number>
+  /** Сохраняет правки карточки и возвращает пациента в актуальном виде. */
+  update: (id: number, input: PatientUpdateInput) => Promise<PatientDto>
 }
 
 /** Полный API, который preload отдаёт в renderer как window.api. */

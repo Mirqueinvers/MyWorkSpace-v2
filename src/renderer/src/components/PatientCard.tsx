@@ -1,10 +1,12 @@
+import { useState } from 'react'
+import type { PatientDto } from '@shared/ipc'
+import PatientEditModal from './PatientEditModal'
+
 interface PatientCardProps {
-  lastName: string
-  firstName: string
-  patronymic: string
-  birthDate: string
-  address: string
+  patient: PatientDto
   onBack: () => void
+  /** Правки сохранены: карточка и выдача поиска обновляются на месте. */
+  onUpdated: (patient: PatientDto) => void
 }
 
 /** Дата рождения из main приходит в формате ДД.ММ.ГГГГ (см. formatBirthDate в main/patients.ts). */
@@ -28,6 +30,24 @@ function BackIcon(): React.JSX.Element {
   )
 }
 
+function EditIcon(): React.JSX.Element {
+  return (
+    <svg
+      aria-hidden="true"
+      className="h-4 w-4 shrink-0"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  )
+}
+
 /** Полных лет на сегодня; null — если формат даты незнакомый. */
 function getAge(birthDate: string, today: Date = new Date()): number | null {
   const match = BIRTH_DATE.exec(birthDate)
@@ -46,34 +66,50 @@ function getAge(birthDate: string, today: Date = new Date()): number | null {
 }
 
 export default function PatientCard({
-  lastName,
-  firstName,
-  patronymic,
-  birthDate,
-  address,
-  onBack
+  patient,
+  onBack,
+  onUpdated
 }: PatientCardProps): React.JSX.Element {
-  const name = [lastName, firstName, patronymic].filter(Boolean).join(' ')
-  const age = getAge(birthDate)
-  const birthDateLabel = age === null ? birthDate || '—' : `${birthDate} (${age})`
+  const [isEditing, setIsEditing] = useState(false)
+
+  const name = [patient.lastName, patient.firstName, patient.patronymic].filter(Boolean).join(' ')
+  const age = getAge(patient.birthDate)
+  const birthDateLabel = age === null ? patient.birthDate || '—' : `${patient.birthDate} (${age})`
 
   return (
     // Карта открывается вместо поиска и занимает всю ширину рабочей области,
     // поднимаясь выше его — без рамки, чтобы читалась как страница, а не как блок.
     // Текст отступает от края: pt-10 сверху, px-20 по бокам.
     <div className="flex h-full w-full flex-col px-20 pt-10">
-      <button
-        type="button"
-        onClick={onBack}
-        className={
-          'inline-flex shrink-0 items-center gap-1.5 self-start rounded-full px-3 py-1.5 text-sm ' +
-          'font-medium text-neutral-600 outline-none transition-colors duration-100 ' +
-          'hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-sky-300'
-        }
-      >
-        <BackIcon />
-        Назад к поиску
-      </button>
+      <div className="flex shrink-0 items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          className={
+            'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm ' +
+            'font-medium text-neutral-600 outline-none transition-colors duration-100 ' +
+            'hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-sky-300'
+          }
+        >
+          <BackIcon />
+          Назад к поиску
+        </button>
+
+        {/* Правка данных пациента открывается модальным окном поверх карточки. */}
+        <button
+          type="button"
+          aria-label="Редактировать данные пациента"
+          title="Редактировать"
+          onClick={() => setIsEditing(true)}
+          className={
+            'inline-flex shrink-0 items-center justify-center rounded-full p-2 text-neutral-500 ' +
+            'outline-none transition-colors duration-100 hover:bg-neutral-100 hover:text-neutral-900 ' +
+            'focus-visible:ring-2 focus-visible:ring-sky-300'
+          }
+        >
+          <EditIcon />
+        </button>
+      </div>
 
       <section className="mt-3 min-h-0 flex-1 overflow-y-auto">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -81,8 +117,19 @@ export default function PatientCard({
           <p className="text-sm tabular-nums text-neutral-500">{birthDateLabel}</p>
         </div>
 
-        <p className="mt-1.5 text-sm text-neutral-600">{address || '—'}</p>
+        <p className="mt-1.5 text-sm text-neutral-600">{patient.address || '—'}</p>
       </section>
+
+      {isEditing && (
+        <PatientEditModal
+          patient={patient}
+          onClose={() => setIsEditing(false)}
+          onSaved={(updated) => {
+            onUpdated(updated)
+            setIsEditing(false)
+          }}
+        />
+      )}
     </div>
   )
 }

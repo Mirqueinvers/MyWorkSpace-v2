@@ -1,7 +1,7 @@
 import { app } from 'electron'
 import { DEFAULT_REMINDER_TIME, type ReminderInput } from '../shared/ipc'
 import { ensureDatabaseSchema, pingDatabase } from './db'
-import { PATIENT_SEARCH_LIMIT, searchPatients } from './patients'
+import { PATIENT_SEARCH_LIMIT, searchPatients, updatePatient } from './patients'
 import { addReminder, deleteReminder, listReminders } from './reminders'
 
 /**
@@ -81,6 +81,38 @@ async function smokeTestPatients(): Promise<void> {
   const garbage = await searchPatients('щщщщщщщщ')
   if (garbage.total !== 0) {
     throw new Error(`[smoke] patient search: мусорный запрос дал ${garbage.total} совпадений`)
+  }
+
+  // Правка карточки проверяется без порчи данных: сохраняем те же значения и ждём
+  // их обратно. Дата рождения обязательно в формате ДД.ММ.ГГГГ — тогда main переведёт
+  // её в тот же вид, в котором держит колонку, и строка останется байт в байт.
+  const candidate = any.items.find((patient) => /^\d{2}\.\d{2}\.\d{4}$/.test(patient.birthDate))
+  if (candidate === undefined) {
+    console.log('[smoke] patient update: нет строки с датой ДД.ММ.ГГГГ — проверка пропущена')
+  } else {
+    const updated = await updatePatient(candidate.id, {
+      lastName: candidate.lastName,
+      firstName: candidate.firstName,
+      patronymic: candidate.patronymic,
+      birthDate: candidate.birthDate,
+      address: candidate.address
+    })
+    for (const field of ['lastName', 'firstName', 'patronymic', 'birthDate', 'address'] as const) {
+      if (updated[field] !== candidate[field]) {
+        throw new Error(
+          `[smoke] patient update: поле ${field} изменилось при сохранении тех же данных`
+        )
+      }
+    }
+
+    // Правка сбрасывает кэш поиска — пациент должен находиться и после неё.
+    const afterUpdate = await searchPatients(candidate.lastName)
+    if (!afterUpdate.items.some((patient) => patient.id === candidate.id)) {
+      throw new Error(
+        `[smoke] patient update: пациент ${candidate.id} не находится поиском после сохранения`
+      )
+    }
+    console.log('[smoke] patient update roundtrip ok')
   }
 
   console.log(`[smoke] patient search ok (${any.total} строк по «а», образец id ${sample.id})`)

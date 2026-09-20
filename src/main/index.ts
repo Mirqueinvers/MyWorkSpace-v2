@@ -10,8 +10,8 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { disconnectPrisma, ensureDatabaseSchema } from './db'
-import type { ReminderInput } from '../shared/ipc'
-import { countPatients, searchPatients } from './patients'
+import type { PatientUpdateInput, ReminderInput } from '../shared/ipc'
+import { countPatients, searchPatients, updatePatient } from './patients'
 import { addReminder, deleteReminder, listReminders, startReminderScheduler } from './reminders'
 import { smokeTest } from './smoke'
 
@@ -80,7 +80,8 @@ function registerReminderIpc(): void {
   })
 }
 
-// Пациенты: xray_patients — зеркало данных v1, приложение их только читает.
+// Пациенты: xray_patients — зеркало данных v1, приложение его читает и правит
+// (правки карточки пациента), но своих строк туда не добавляет.
 function registerPatientIpc(): void {
   ipcMain.handle('patients:search', async (_event, query: string) => {
     return searchPatients(query)
@@ -88,6 +89,10 @@ function registerPatientIpc(): void {
 
   ipcMain.handle('patients:count', async () => {
     return countPatients()
+  })
+
+  ipcMain.handle('patients:update', async (_event, id: number, input: PatientUpdateInput) => {
+    return updatePatient(id, input)
   })
 }
 

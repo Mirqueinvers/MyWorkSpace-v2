@@ -85,6 +85,20 @@ export default function PatientsView(): React.JSX.Element {
     void runSearch()
   }
 
+  // Правки карточки применяем и к открытой карте, и к выдаче поиска: вернувшись
+  // «назад», пользователь видит обновлённую строку без повторного запроса.
+  const handlePatientUpdated = useCallback((updated: PatientDto): void => {
+    setSelectedPatient(updated)
+    setResult((current) =>
+      current === null
+        ? current
+        : {
+            ...current,
+            items: current.items.map((item) => (item.id === updated.id ? updated : item))
+          }
+    )
+  }, [])
+
   const hasSearched = result !== null || error !== null
 
   let results: React.JSX.Element | null = null
@@ -135,12 +149,9 @@ export default function PatientsView(): React.JSX.Element {
   if (selectedPatient !== null) {
     return (
       <PatientCard
-        lastName={selectedPatient.lastName}
-        firstName={selectedPatient.firstName}
-        patronymic={selectedPatient.patronymic}
-        birthDate={selectedPatient.birthDate}
-        address={selectedPatient.address}
+        patient={selectedPatient}
         onBack={() => setSelectedPatient(null)}
+        onUpdated={handlePatientUpdated}
       />
     )
   }

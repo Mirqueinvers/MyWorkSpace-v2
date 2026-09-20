@@ -1,0 +1,244 @@
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import type { PatientDto, PatientUpdateInput } from '@shared/ipc'
+import { getDaysInMonth } from '../lib/calendar'
+
+/** Дата рождения в том виде, в каком её показывает карточка: ДД.ММ.ГГГГ. */
+const BIRTH_DATE = /^(\d{2})\.(\d{2})\.(\d{4})$/
+
+/** Дата в БД без разделителей: восемь цифр «09111983». */
+const DIGITS_BIRTH_DATE = /^\d{8}$/
+
+/** Оставляет в вводе только цифры и расставляет точки: «12101990» → «12.10.1990». */
+function maskBirthDate(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 8)
+  if (digits.length <= 2) return digits
+  if (digits.length <= 4) return `${digits.slice(0, 2)}.${digits.slice(2)}`
+  return `${digits.slice(0, 2)}.${digits.slice(2, 4)}.${digits.slice(4)}`
+}
+
+/** Значение поля даты: восемь цифр из БД разворачиваем в ДД.ММ.ГГГГ, остальное — как есть. */
+function toBirthDateInput(raw: string): string {
+  return DIGITS_BIRTH_DATE.test(raw) ? maskBirthDate(raw) : raw
+}
+
+/** Текст ошибки для даты рождения или null, если дата корректна либо не заполнена. */
+function validateBirthDate(value: string): string | null {
+  if (value.length === 0) return null
+
+  const match = BIRTH_DATE.exec(value)
+  if (match === null) return 'Формат даты: ДД.ММ.ГГГГ'
+
+  const day = Number(match[1])
+  const month = Number(match[2])
+  const year = Number(match[3])
+  // Заодно отсекаем 31.02 и подобное — «Такой даты не существует».
+  if (month < 1 || month > 12 || day < 1 || day > getDaysInMonth(year, month)) {
+    return 'Такой даты не существует'
+  }
+
+  return null
+}
+
+interface PatientEditModalProps {
+  patient: PatientDto
+  onClose: () => void
+  /** Сохранение прошло: карточка обновляет данные и закрывает модалку. */
+  onSaved: (patient: PatientDto) => void
+}
+
+const labelClassName = 'text-xs font-medium text-neutral-600'
+const inputClassName =
+  'w-full rounded-md border border-neutral-300 bg-white px-2.5 py-1.5 text-sm text-neutral-900 ' +
+  'outline-none transition-colors duration-100 placeholder:text-neutral-400 focus:border-neutral-500'
+const cancelButtonClassName =
+  'rounded-md px-3 py-1.5 text-sm font-medium text-neutral-600 outline-none transition-colors ' +
+  'duration-100 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-sky-300'
+const submitButtonClassName =
+  'rounded-md bg-sky-700 px-3 py-1.5 text-sm font-medium text-white outline-none transition-colors ' +
+  'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300 ' +
+  'disabled:cursor-default disabled:bg-neutral-300'
+
+/** Модальное окно правки пациента: ФИО, дата рождения и адрес. */
+export default function PatientEditModal({
+  patient,
+  onClose,
+  onSaved
+}: PatientEditModalProps): React.JSX.Element {
+  const [lastName, setLastName] = useState(patient.lastName)
+  const [firstName, setFirstName] = useState(patient.firstName)
+  const [patronymic, setPatronymic] = useState(patient.patronymic)
+  const [birthDate, setBirthDate] = useState(() => toBirthDateInput(patient.birthDate))
+  const [address, setAddress] = useState(patient.address)
+  /** Показываем ошибку даты только после того, как поле покинули или пытались сохранить. */
+  const [birthDateTouched, setBirthDateTouched] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  // Escape закрывает окно, как и в списке запланированных напоминаний.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape' && !saving) onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [onClose, saving])
+
+  const input: PatientUpdateInput = {
+    lastName: lastName.trim(),
+    firstName: firstName.trim(),
+    patronymic: patronymic.trim(),
+    birthDate,
+    address: address.trim()
+  }
+
+  // Пустое сохранение бессмысленно: кнопка оживает только после реальной правки.
+  const isDirty =
+    input.lastName !== patient.lastName ||
+    input.firstName !== patient.firstName ||
+    input.patronymic !== patient.patronymic ||
+    input.birthDate !== patient.birthDate ||
+    input.address !== patient.address
+
+  const birthDateError = validateBirthDate(birthDate)
+  const showBirthDateError = birthDateTouched && birthDateError !== null
+  const canSubmit = isDirty && !saving
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault()
+    if (!canSubmit) return
+
+    // Дату проверяем повторно: пользователь мог отправить форму, не покидая поле.
+    if (birthDateError !== null) {
+      setBirthDateTouched(true)
+      return
+    }
+
+    setSaving(true)
+    setError(null)
+    try {
+      const updated = await window.api.patients.update(patient.id, input)
+      onSaved(updated)
+    } catch (cause) {
+      console.error('[patients] не удалось сохранить правки:', cause)
+      setError('Не удалось сохранить изменения. Попробуйте ещё раз.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Редактирование пациента"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4"
+      onClick={() => {
+        if (!saving) onClose()
+      }}
+    >
+      <div
+        className="flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <header className="flex shrink-0 items-center justify-between border-b border-neutral-100 px-4 py-2.5">
+          <h3 className="text-xs font-semibold tracking-wide text-neutral-800">
+            Редактирование пациента
+          </h3>
+          <button
+            type="button"
+            aria-label="Закрыть"
+            title="Закрыть"
+            disabled={saving}
+            onClick={onClose}
+            className="flex h-6 w-6 items-center justify-center rounded-md text-sm leading-none text-neutral-500 transition-colors duration-100 hover:bg-neutral-200 hover:text-neutral-900 focus-visible:bg-neutral-200 focus-visible:text-neutral-900 focus-visible:outline-none disabled:opacity-40"
+          >
+            ✕
+          </button>
+        </header>
+
+        <form
+          onSubmit={(event) => void handleSubmit(event)}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-3">
+            <label className="flex flex-col gap-1">
+              <span className={labelClassName}>Фамилия</span>
+              <input
+                type="text"
+                value={lastName}
+                autoFocus
+                onChange={(event) => setLastName(event.target.value)}
+                className={inputClassName}
+              />
+            </label>
+
+            <label className="flex flex-col gap-1">
+              <span className={labelClassName}>Имя</span>
+              <input
+                type="text"
+                value={firstName}
+                onChange={(event) => setFirstName(event.target.value)}
+                className={inputClassName}
+              />
+            </label>
+
+            <label className="flex flex-col gap-1">
+              <span className={labelClassName}>Отчество</span>
+              <input
+                type="text"
+                value={patronymic}
+                onChange={(event) => setPatronymic(event.target.value)}
+                className={inputClassName}
+              />
+            </label>
+
+            <label className="flex flex-col gap-1">
+              <span className={labelClassName}>Дата рождения</span>
+              <input
+                type="text"
+                value={birthDate}
+                inputMode="numeric"
+                placeholder="ДД.ММ.ГГГГ"
+                aria-invalid={showBirthDateError}
+                onChange={(event) => setBirthDate(maskBirthDate(event.target.value))}
+                onBlur={() => setBirthDateTouched(true)}
+                className={inputClassName}
+              />
+              {showBirthDateError && (
+                <span className="text-xs leading-snug text-red-600">{birthDateError}</span>
+              )}
+            </label>
+
+            <label className="flex flex-col gap-1">
+              <span className={labelClassName}>Адрес</span>
+              <textarea
+                rows={2}
+                value={address}
+                onChange={(event) => setAddress(event.target.value)}
+                className={`${inputClassName} resize-none`}
+              />
+            </label>
+
+            {error !== null && <p className="text-xs leading-snug text-red-600">{error}</p>}
+          </div>
+
+          <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-neutral-100 px-4 py-3">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={saving}
+              className={cancelButtonClassName}
+            >
+              Отмена
+            </button>
+            <button type="submit" disabled={!canSubmit} className={submitButtonClassName}>
+              {saving ? 'Сохранение…' : 'Сохранить'}
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>,
+    document.body
+  )
+}

@@ -40,7 +40,7 @@ src/
   main/       Electron main process (Node)
     index.ts            окно, IPC, single-instance lock
     db.ts               Prisma Client singleton (SQLite via better-sqlite3 adapter)
-    patients.ts         поиск по таблице xray_patients (кэш данных v1)
+    patients.ts         поиск и правка таблицы xray_patients (кэш данных v1)
     reminders.ts        напоминания: CRUD + планировщик уведомлений
     smoke.ts            headless-проверка Prisma/SQLite (SMOKE_TEST=1)
     generated/prisma/   Generated Prisma Client (do not edit)
@@ -88,8 +88,14 @@ Preload типизирован как `Api`, поэтому расхождени
 
 ## Данные пациентов (перенос из v1)
 
-- Таблица `xray_patients` — зеркало базы v1: приложение её только читает (поиск),
-  своих строк туда не пишет.
+- Таблица `xray_patients` — зеркало базы v1: строки приносит разовый перенос,
+  а приложение их читает (поиск) и правит (карточка пациента → иконка карандаша),
+  новых строк не создаёт.
+- Правки карточки пишутся прямо в эту таблицу и переживают перезапуск, но **не**
+  переживают повторный `npm run db:import`: скрипт перезаписывает таблицу целиком.
+- Дата рождения хранится восемью цифрами (`12101990`), в UI показывается как
+  `12.10.1990`; конвертацию туда и обратно делают `formatBirthDate` и
+  `toStorageBirthDate` в `src/main/patients.ts`. После правки кэш поиска сбрасывается.
 - Схему таблицы задаёт миграция `prisma/migrations/*_add_xray_patients`, и скрипт импорта
   берёт DDL оттуда же — импортированная база устроена так же, как созданная «с нуля».
 - Импорт: `npm run db:import -- "<путь к базе v1>"` (пути можно и флагами `--src`/`--dst`).
