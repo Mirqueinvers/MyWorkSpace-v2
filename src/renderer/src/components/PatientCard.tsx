@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import type { PatientDto } from '@shared/ipc'
 import { buildRmisLinks, type RmisLinkKind } from '@shared/rmis'
+import { useToast } from '../lib/toast'
 import PatientEditModal from './PatientEditModal'
+import Toast from './Toast'
 
 interface PatientCardProps {
   patient: PatientDto
@@ -134,6 +136,8 @@ export default function PatientCard({
   onUpdated
 }: PatientCardProps): React.JSX.Element {
   const [isEditing, setIsEditing] = useState(false)
+  // Плашка подтверждения копирования: текст показываем и гасим её через useToast.
+  const { toast, showToast } = useToast()
 
   const name = [patient.lastName, patient.firstName, patient.patronymic].filter(Boolean).join(' ')
   const age = getAge(patient.birthDate)
@@ -149,7 +153,15 @@ export default function PatientCard({
       .join('') + patient.birthDate.replace(/\D/g, '')
 
   const handleCopy = (): void => {
-    navigator.clipboard.writeText(copyKey).catch(() => {})
+    // Плашка появляется только по факту успеха: буфер обмена может быть недоступен,
+    // и тогда пользователь получает не «копирование», а честное сообщение об ошибке.
+    navigator.clipboard.writeText(copyKey).then(
+      () => showToast({ tone: 'success', text: 'Ключ скопирован' }),
+      (cause) => {
+        console.error('[patients] не удалось скопировать ключ:', cause)
+        showToast({ tone: 'error', text: 'Не удалось скопировать ключ' })
+      }
+    )
   }
 
   return (
@@ -221,6 +233,10 @@ export default function PatientCard({
           }}
         />
       )}
+
+      {/* Плашка рендерится порталом в body — здесь только точка её монтирования:
+          уход с карточки снимает и плашку, и её таймер. */}
+      <Toast toast={toast} />
     </div>
   )
 }
