@@ -140,6 +140,18 @@ export default function PatientCard({
   const birthDateLabel =
     age === null ? patient.birthDate || '—' : `${patient.birthDate} (${age} лет)`
 
+  // Ключ для копирования: инициалы в нижнем регистре + дата рождения без точек
+  // (Кузнецов Дмитрий Юрьевич 12.10.1990 → кдю12101990).
+  const copyKey =
+    [patient.lastName, patient.firstName, patient.patronymic]
+      .filter(Boolean)
+      .map((part) => part.charAt(0).toLowerCase())
+      .join('') + patient.birthDate.replace(/\D/g, '')
+
+  const handleCopy = (): void => {
+    navigator.clipboard.writeText(copyKey).catch(() => {})
+  }
+
   return (
     // Карта открывается вместо поиска и занимает всю ширину рабочей области,
     // поднимаясь выше его — без рамки, чтобы читалась как страница, а не как блок.
@@ -162,9 +174,21 @@ export default function PatientCard({
 
       <section className="mt-3 min-h-0 flex-1 overflow-y-auto">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="text-xl font-semibold tracking-tight">{name}</h2>
+          <h2
+            onClick={handleCopy}
+            title={`Скопировать ключ: ${copyKey}`}
+            className="cursor-pointer text-xl font-semibold tracking-tight"
+          >
+            {name}
+          </h2>
           <p className="inline-flex items-center gap-1.5 text-sm tabular-nums text-neutral-500">
-            <span>{birthDateLabel}</span>
+            <span
+              onClick={handleCopy}
+              title={`Скопировать ключ: ${copyKey}`}
+              className="cursor-pointer"
+            >
+              {birthDateLabel}
+            </span>
             {/* Правка данных пациента открывается модальным окном поверх карточки. */}
             <button
               type="button"
