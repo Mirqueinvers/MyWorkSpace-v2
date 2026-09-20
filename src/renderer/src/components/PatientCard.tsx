@@ -58,8 +58,10 @@ export default function PatientCard({
   const birthDateLabel = age === null ? birthDate || '—' : `${birthDate} (${age})`
 
   return (
-    // Карта занимает то же место и ширину, что и поиск, — открывается вместо него.
-    <div className="flex h-full w-full max-w-2xl flex-col pt-28">
+    // Карта открывается вместо поиска и занимает всю ширину рабочей области,
+    // поднимаясь выше его — без рамки, чтобы читалась как страница, а не как блок.
+    // Текст отступает от края: pt-10 сверху, px-20 по бокам.
+    <div className="flex h-full w-full flex-col px-20 pt-10">
       <button
         type="button"
         onClick={onBack}
@@ -73,7 +75,7 @@ export default function PatientCard({
         Назад к поиску
       </button>
 
-      <section className="mt-4 min-h-0 flex-1 overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+      <section className="mt-3 min-h-0 flex-1 overflow-y-auto">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h2 className="text-xl font-semibold tracking-tight">{name}</h2>
           <p className="text-sm tabular-nums text-neutral-500">{birthDateLabel}</p>
