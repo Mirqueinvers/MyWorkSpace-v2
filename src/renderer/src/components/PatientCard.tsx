@@ -7,6 +7,9 @@ interface PatientCardProps {
   onBack: () => void
 }
 
+/** Дата рождения из main приходит в формате ДД.ММ.ГГГГ (см. formatBirthDate в main/patients.ts). */
+const BIRTH_DATE = /^(\d{2})\.(\d{2})\.(\d{4})$/
+
 function BackIcon(): React.JSX.Element {
   return (
     <svg
@@ -25,6 +28,23 @@ function BackIcon(): React.JSX.Element {
   )
 }
 
+/** Полных лет на сегодня; null — если формат даты незнакомый. */
+function getAge(birthDate: string, today: Date = new Date()): number | null {
+  const match = BIRTH_DATE.exec(birthDate)
+  if (match === null) return null
+
+  const day = Number(match[1])
+  const month = Number(match[2])
+  const year = Number(match[3])
+
+  let age = today.getFullYear() - year
+  // День рождения в этом году ещё не наступил — год не засчитываем.
+  const monthDiff = today.getMonth() + 1 - month
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < day)) age -= 1
+
+  return age >= 0 ? age : null
+}
+
 export default function PatientCard({
   lastName,
   firstName,
@@ -34,6 +54,8 @@ export default function PatientCard({
   onBack
 }: PatientCardProps): React.JSX.Element {
   const name = [lastName, firstName, patronymic].filter(Boolean).join(' ')
+  const age = getAge(birthDate)
+  const birthDateLabel = age === null ? birthDate || '—' : `${birthDate} (${age})`
 
   return (
     // Карта занимает то же место и ширину, что и поиск, — открывается вместо него.
@@ -52,19 +74,12 @@ export default function PatientCard({
       </button>
 
       <section className="mt-4 min-h-0 flex-1 overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-        <p className="text-xs font-medium uppercase tracking-wide text-neutral-400">Карточка</p>
-        <h2 className="mt-1 text-xl font-semibold tracking-tight">{name}</h2>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 className="text-xl font-semibold tracking-tight">{name}</h2>
+          <p className="text-sm tabular-nums text-neutral-500">{birthDateLabel}</p>
+        </div>
 
-        <dl className="mt-5 space-y-4">
-          <div>
-            <dt className="text-xs text-neutral-500">Дата рождения</dt>
-            <dd className="mt-0.5 text-sm tabular-nums">{birthDate}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-neutral-500">Адрес</dt>
-            <dd className="mt-0.5 text-sm">{address || '—'}</dd>
-          </div>
-        </dl>
+        <p className="mt-1.5 text-sm text-neutral-600">{address || '—'}</p>
       </section>
     </div>
   )
