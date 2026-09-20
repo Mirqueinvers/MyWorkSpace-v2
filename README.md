@@ -19,6 +19,7 @@
 | `npm run prisma:migrate`  | Create/apply dev migration (`prisma migrate dev`)       |
 | `npm run prisma:studio`   | Open Prisma Studio                                      |
 | `npm run db:import`       | Перенести пациентов из базы v1 в базу приложения        |
+| `npm run db:inspect`      | Показать состав базы: таблицы, число строк, схему       |
 
 `postinstall` выполняет `prisma generate` (сгенерированный клиент в git не хранится)
 и `electron-builder install-app-deps` (пересборка `better-sqlite3` под Electron).
@@ -47,6 +48,9 @@ src/
   renderer/   React renderer (Tailwind CSS)
 scripts/
   import-v1-db.mjs      разовый перенос xray_patients из базы v1
+  inspect-db.mjs        диагностика SQLite-базы (таблицы, строки, DDL)
+  stop-app.ps1          остановить запущенный экземпляр приложения
+  lib/app-paths.mjs     путь к рантайм-базе приложения для скриптов
 prisma/
   schema.prisma
   migrations/
@@ -103,6 +107,20 @@ Preload типизирован как `Api`, поэтому расхождени
 - `appId` в `electron-builder.yml` (`com.myworkspace.v2`) совпадает с `AppUserModelId`
   в `src/main/index.ts`: от него зависит привязка системных уведомлений и ярлыка в Windows.
 - Автообновление не настроено — блока `publish` в конфиге нет.
+- В пакет не попадают служебные каталоги (`.agents`, `.claude`, `.windsurf`, `.qwen`, `.kilo`),
+  `scripts/`, `prisma/`, конфиги CLI и локальные `*.db` — только `out/` и production-зависимости.
+- Упакованное приложение проверяется тем же smoke-тестом: задайте `SMOKE_TEST=1`
+  (и `SMOKE_TEST_PATIENTS=1`) для `dist/win-unpacked/myworkspace-v2.exe` — при успехе
+  процесс завершается кодом 0.
+
+## Служебные скрипты
+
+- `npm run db:inspect` — состав базы приложения (или указанной: `npm run db:inspect -- "<путь>"`):
+  размер, таблицы с числом строк, DDL, `integrity_check`. Помогает проверять результат импорта.
+- `scripts/stop-app.ps1` — гасит запущенный экземпляр приложения (перед `db:import`,
+  чтобы не получить `SQLITE_BUSY` от открытой базы).
+- Скрипты запускаются обычным Node.js и берут путь к userData из `scripts/lib/app-paths.mjs`,
+  где повторена логика Electron `app.getPath('userData')`.
 
 ## Headless verification
 

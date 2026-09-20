@@ -5,3 +5,10 @@ LICENSE.md
 tsconfig.json
 tsconfig.*.json
 src/main/generated
+
+# Скиллы агентов и рабочие каталоги агентов: файлы вендорные, форматировать их не нужно
+.agents
+.claude
+.windsurf
+.qwen
+.kilo

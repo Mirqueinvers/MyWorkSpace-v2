@@ -9,6 +9,11 @@ files:
   - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  # Служебные каталоги, локальные базы и конфиги Prisma CLI в пакет не попадают:
+  # приложению нужны только out/ и production-зависимости.
+  - '!{.agents,.claude,.kilo,.qwen,.windsurf,scripts,prisma,dist}/**'
+  - '!{prisma7.config.ts,skills-lock.json,.editorconfig,.gitignore,tsconfig.web.tsbuildinfo}'
+  - '!**/*.db*'
 asarUnpack:
   - resources/**
   - node_modules/better-sqlite3/**

@@ -6,7 +6,20 @@ import eslintPluginReactHooks from 'eslint-plugin-react-hooks'
 import eslintPluginReactRefresh from 'eslint-plugin-react-refresh'
 
 export default defineConfig(
-  { ignores: ['**/node_modules', '**/dist', '**/out', '**/.qwen', '**/src/main/generated'] },
+  {
+    ignores: [
+      '**/node_modules',
+      '**/dist',
+      '**/out',
+      '**/src/main/generated',
+      // Локальные каталоги агентов (скиллы и рабочее состояние) — не наш код.
+      '**/.agents',
+      '**/.claude',
+      '**/.windsurf',
+      '**/.qwen',
+      '**/.kilo'
+    ]
+  },
   tseslint.configs.recommended,
   eslintPluginReact.configs.flat.recommended,
   eslintPluginReact.configs.flat['jsx-runtime'],

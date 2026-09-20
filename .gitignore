@@ -11,6 +11,16 @@ out
 # ...но пример конфигурации коммитим (он нужен для сборки на чистой машине)
 !.env.example
 
+# артефакты сборки TypeScript
+*.tsbuildinfo
+
+# локальные каталоги агентов: .claude/.windsurf содержат junction-ы на .agents/skills
+# (в git хранится только .agents), .qwen и .kilo — состояние и рабочие каталоги агентов
+.claude/
+.windsurf/
+.qwen/
+.kilo/
+
 # local sqlite database (Prisma)
 *.db
 *.db-journal

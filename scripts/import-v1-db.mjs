@@ -22,9 +22,9 @@
 
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { config as loadEnv } from 'dotenv'
+import { PROJECT_ROOT, defaultAppDatabasePath } from './lib/app-paths.mjs'
 
 const TABLE = 'xray_patients'
 /** Колонки для переноса: порядок и состав совпадают с миграцией Prisma. */
@@ -40,9 +40,6 @@ const COLUMNS = [
 ]
 /** Суффикс имени миграции, создающей таблицу. */
 const MIGRATION_SUFFIX = '_add_xray_patients'
-/** Имя файла рантайм-базы (см. src/main/db.ts). */
-const DB_FILE_NAME = 'myworkspace.db'
-const PROJECT_ROOT = join(import.meta.dirname, '..')
 
 function fail(message) {
   console.error(`\n[db:import] ${message}\n`)
@@ -86,20 +83,6 @@ function parseArgs(argv) {
   if (args.src === undefined) args.src = positional[0]
   if (args.dst === undefined) args.dst = positional[1]
   return args
-}
-
-/** Путь к рантайм-базе приложения: повторяет логику Electron app.getPath('userData'). */
-function defaultTargetPath() {
-  const manifest = JSON.parse(readFileSync(join(PROJECT_ROOT, 'package.json'), 'utf8'))
-  // Electron берёт имя каталога из productName, иначе из name (см. app.getName()).
-  const appName = manifest.productName ?? manifest.name
-  if (process.platform === 'win32') {
-    return join(process.env.APPDATA ?? homedir(), appName, DB_FILE_NAME)
-  }
-  if (process.platform === 'darwin') {
-    return join(homedir(), 'Library', 'Application Support', appName, DB_FILE_NAME)
-  }
-  return join(process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config'), appName, DB_FILE_NAME)
 }
 
 /** Читает DDL из миграции Prisma: единственный источник правды по схеме таблицы. */
@@ -223,7 +206,7 @@ async function main() {
   }
 
   const sourcePath = resolve(sourceArg)
-  const targetPath = resolve(args.dst ?? defaultTargetPath())
+  const targetPath = resolve(args.dst ?? defaultAppDatabasePath())
 
   if (sourcePath === targetPath) fail('источник и цель — один и тот же файл')
   if (!existsSync(sourcePath)) fail(`не найден файл базы v1: ${sourcePath}`)

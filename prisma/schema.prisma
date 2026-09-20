@@ -11,7 +11,8 @@ datasource db {
   provider = "sqlite"
 }
 
-// Starter model. Replace or extend with your own domain models.
+// Хранилище пользовательских настроек приложения (пока не используется: задел под
+// параметры, которые не должны переезжать при обновлении версии).
 model AppSetting {
   id        String   @id @default(cuid())
   key       String   @unique
