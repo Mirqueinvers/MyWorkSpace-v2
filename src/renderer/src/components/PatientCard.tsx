@@ -98,7 +98,7 @@ export default function PatientCard({
       </div>
 
       <section className="mt-3 min-h-0 flex-1 overflow-y-auto">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h2 className="text-xl font-semibold tracking-tight">{name}</h2>
           <p className="text-sm tabular-nums text-neutral-500">{birthDateLabel}</p>
           {/* Правка данных пациента открывается модальным окном поверх карточки. */}
@@ -108,9 +108,9 @@ export default function PatientCard({
             title="Редактировать"
             onClick={() => setIsEditing(true)}
             className={
-              'inline-flex shrink-0 items-center justify-center rounded-full p-1 text-neutral-500 ' +
-              'outline-none transition-colors duration-100 hover:bg-neutral-100 hover:text-neutral-900 ' +
-              'focus-visible:ring-2 focus-visible:ring-sky-300'
+              'inline-flex shrink-0 items-center justify-center self-center rounded-full p-1 ' +
+              'text-neutral-500 outline-none transition-colors duration-100 hover:bg-neutral-100 ' +
+              'hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-sky-300'
             }
           >
             <EditIcon />
