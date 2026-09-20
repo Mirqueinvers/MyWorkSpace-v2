@@ -20,13 +20,17 @@ export interface PatientSearchResult {
   items: PatientDto[]
 }
 
-/** Строка таблицы xray_patients (схема перенесена из v1 «как есть»). */
+/**
+ * Строка таблицы xray_patients (модель XrayPatient в prisma/schema.prisma).
+ * В v1 все колонки объявлены как NOT NULL, но исторические данные могут содержать
+ * пустые значения — нормализуем их на всякий случай.
+ */
 interface XrayPatientRow {
-  id: unknown
-  last_name: string | null
-  first_name: string | null
+  id: number
+  lastName: string | null
+  firstName: string | null
   patronymic: string | null
-  birth_date: string | null
+  birthDate: string | null
   address: string | null
 }
 
@@ -69,10 +73,10 @@ function formatBirthDate(raw: string): string {
 }
 
 function toIndexedPatient(row: XrayPatientRow): IndexedPatient {
-  const lastName = row.last_name ?? ''
-  const firstName = row.first_name ?? ''
+  const lastName = row.lastName ?? ''
+  const firstName = row.firstName ?? ''
   const patronymic = row.patronymic ?? ''
-  const birthDate = row.birth_date ?? ''
+  const birthDate = row.birthDate ?? ''
 
   const parts = [lastName, firstName, patronymic]
     .map((part) => normalize(part))
@@ -80,8 +84,7 @@ function toIndexedPatient(row: XrayPatientRow): IndexedPatient {
 
   return {
     dto: {
-      // Prisma может отдать SQLite INTEGER как bigint — приводим к number.
-      id: Number(row.id),
+      id: row.id,
       lastName,
       firstName,
       patronymic,
@@ -162,12 +165,25 @@ function matchesSegments(patient: IndexedPatient, segments: QuerySegment[]): boo
 }
 
 async function loadPatients(): Promise<IndexedPatient[]> {
-  const prisma = getPrisma()
-  const rows = await prisma.$queryRaw<XrayPatientRow[]>`
-    SELECT id, last_name, first_name, patronymic, birth_date, address
-    FROM xray_patients
-  `
+  // Таблица перенесена из v1 и приложением не изменяется, а поиск идёт по ФИО и
+  // дате рождения, которые SQLite всё равно сравнивает без учёта регистра
+  // кириллицы — поэтому читаем все строки и фильтруем их в памяти.
+  const rows = await getPrisma().xrayPatient.findMany({
+    select: {
+      id: true,
+      lastName: true,
+      firstName: true,
+      patronymic: true,
+      birthDate: true,
+      address: true
+    }
+  })
   return rows.map(toIndexedPatient)
+}
+
+/** Сколько пациентов в базе (0 — данные из v1 ещё не перенесены). */
+export async function countPatients(): Promise<number> {
+  return getPrisma().xrayPatient.count()
 }
 
 export async function searchPatients(query: string): Promise<PatientSearchResult> {

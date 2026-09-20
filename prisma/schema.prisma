@@ -19,6 +19,26 @@ model AppSetting {
   createdAt DateTime @default(now())
 }
 
+// Зеркало таблицы xray_patients из v1: приложение её только читает (поиск пациентов),
+// данные переносятся разово скриптом `npm run db:import` (scripts/import-v1-db.mjs).
+// Колонки описаны «как есть» в v1, поэтому здесь нет дат в типе DateTime:
+// birth_date хранится строкой ДДММГГГГ, created_at — тоже текст (в v2 не используется).
+model XrayPatient {
+  id         Int     @id @default(autoincrement())
+  lastName   String  @map("last_name")
+  firstName  String  @map("first_name")
+  patronymic String
+  birthDate  String  @map("birth_date")
+  address    String
+  createdAt  String  @map("created_at")
+  // Ссылка на карту в РМИС (в v1 заполнена не у всех); в UI v2 пока не выводится.
+  rmisUrl    String? @map("rmis_url")
+
+  @@index([birthDate], map: "idx_xray_patients_birth_date")
+  @@index([createdAt(sort: Desc), id(sort: Desc)], map: "idx_xray_patients_created_at")
+  @@map("xray_patients")
+}
+
 // Пользовательское напоминание.
 // repeat хранится строкой: 'NONE' | 'DAILY' | 'MONTHLY' | 'YEARLY' | 'FIRST_WORKDAY'
 // (SQLite не имеет нативных enum — тип повторения описан в TS-коде).

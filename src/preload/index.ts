@@ -54,6 +54,9 @@ const reminders = {
 const patients = {
   search: (query: string): Promise<PatientSearchResult> => {
     return ipcRenderer.invoke('patients:search', query) as Promise<PatientSearchResult>
+  },
+  count: (): Promise<number> => {
+    return ipcRenderer.invoke('patients:count') as Promise<number>
   }
 }
 

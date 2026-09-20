@@ -8,6 +8,8 @@ out
 # environment
 .env
 .env.*
+# ...но пример конфигурации коммитим (он нужен для сборки на чистой машине)
+!.env.example
 
 # local sqlite database (Prisma)
 *.db

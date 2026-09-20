@@ -59,6 +59,8 @@ export interface PatientSearchResult {
 export interface PatientsApi {
   /** Ищет по ФИО и дате рождения; все слова запроса должны совпасть. */
   search: (query: string) => Promise<PatientSearchResult>
+  /** Сколько пациентов в базе (0 — данные из v1 ещё не перенесены). */
+  count: () => Promise<number>
 }
 
 export interface Api {

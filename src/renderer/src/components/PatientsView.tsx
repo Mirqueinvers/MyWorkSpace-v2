@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import PatientCard from './PatientCard'
 
 interface PatientItem {
@@ -44,6 +44,27 @@ export default function PatientsView(): React.JSX.Element {
   const [isSearching, setIsSearching] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selectedPatient, setSelectedPatient] = useState<PatientItem | null>(null)
+  const [patientCount, setPatientCount] = useState<number | null>(null)
+
+  // Пустая база (данные из v1 ещё не перенесены) — предупреждаем сразу,
+  // не дожидаясь пустой выдачи поиска, которая выглядит как «ничего не найдено».
+  useEffect(() => {
+    let cancelled = false
+
+    void window.api.patients
+      .count()
+      .then((value) => {
+        if (!cancelled) setPatientCount(value)
+      })
+      .catch((cause) => {
+        console.error('[patients] не удалось получить число пациентов:', cause)
+        if (!cancelled) setPatientCount(null)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const runSearch = useCallback(async (): Promise<void> => {
     const value = query.trim()
@@ -169,6 +190,13 @@ export default function PatientsView(): React.JSX.Element {
           </div>
         </form>
       </div>
+
+      {patientCount === 0 && (
+        <p className="mt-4 shrink-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800">
+          База пациентов пуста: данные из v1 ещё не перенесены. Импорт выполняется командой{' '}
+          <span className="font-mono">npm run db:import</span>.
+        </p>
+      )}
 
       {hasSearched && <div className="mt-5 flex min-h-0 flex-1 flex-col">{results}</div>}
     </div>

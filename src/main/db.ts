@@ -27,7 +27,7 @@ export async function pingDatabase(): Promise<void> {
  * Создаёт таблицы приложения в рантайм-базе (userData/myworkspace.db).
  * Prisma-клиент не запускает миграции сам, а сама база создаётся «с нуля»,
  * поэтому схема дублируется в виде идемпотентных CREATE TABLE IF NOT EXISTS,
- * синхронных с prisma/schema.prisma.
+ * синхронных с prisma/schema.prisma и prisma/migrations.
  */
 export async function ensureDatabaseSchema(): Promise<void> {
   const prisma = getPrisma()
@@ -55,6 +55,35 @@ export async function ensureDatabaseSchema(): Promise<void> {
     )
   `)
   await ensureReminderColumn('firedAt', 'DATETIME')
+  await ensureXrayPatientsTable()
+}
+
+/**
+ * Зеркало таблицы xray_patients из v1. Приложение её только читает, строки
+ * приносит разовый перенос данных: `npm run db:import` (scripts/import-v1-db.mjs).
+ * DDL синхронизирован с миграцией
+ * prisma/migrations/20260920175437_add_xray_patients/migration.sql.
+ */
+async function ensureXrayPatientsTable(): Promise<void> {
+  const prisma = getPrisma()
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "xray_patients" (
+      "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+      "last_name" TEXT NOT NULL,
+      "first_name" TEXT NOT NULL,
+      "patronymic" TEXT NOT NULL,
+      "birth_date" TEXT NOT NULL,
+      "address" TEXT NOT NULL,
+      "created_at" TEXT NOT NULL,
+      "rmis_url" TEXT
+    )
+  `)
+  await prisma.$executeRawUnsafe(
+    `CREATE INDEX IF NOT EXISTS "idx_xray_patients_birth_date" ON "xray_patients"("birth_date")`
+  )
+  await prisma.$executeRawUnsafe(
+    `CREATE INDEX IF NOT EXISTS "idx_xray_patients_created_at" ON "xray_patients"("created_at" DESC, "id" DESC)`
+  )
 }
 
 /**
