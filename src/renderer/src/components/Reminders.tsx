@@ -10,7 +10,9 @@ import ReminderDatePicker from './ReminderDatePicker'
 import ReminderRepeatPicker from './ReminderRepeatPicker'
 import ReminderTextArea from './ReminderTextArea'
 import ReminderTimePicker from './ReminderTimePicker'
+import Toast from './Toast'
 import { isSameLocalDay, pad2, startOfDayLocal, toISODateString } from '../lib/calendar'
+import { useToast } from '../lib/toast'
 
 /** Подписи вариантов повторения; сам список вариантов берём из контракта. */
 const REPEAT_LABELS: Record<ReminderRepeat, string> = {
@@ -116,6 +118,8 @@ export default function Reminders(): React.JSX.Element {
   const [submitting, setSubmitting] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const formRef = useRef<HTMLFormElement | null>(null)
+  // Плашка подтверждения добавления: текст показываем и гасим её через useToast.
+  const { toast, showToast } = useToast()
 
   const refresh = useCallback((): void => {
     window.api.reminders
@@ -162,8 +166,12 @@ export default function Reminders(): React.JSX.Element {
       setTime('')
       setRepeat('NONE')
       setDate(startOfDayLocal(new Date()))
+      // Плашка появляется только по факту успеха: main проверяет данные напоминания
+      // (текст, дата, повторение) и может отказать — тогда показываем ошибку.
+      showToast({ tone: 'success', text: 'Напоминание добавлено' })
     } catch (error) {
       console.error(error)
+      showToast({ tone: 'error', text: 'Не удалось добавить напоминание' })
     } finally {
       setSubmitting(false)
     }
@@ -360,6 +368,10 @@ export default function Reminders(): React.JSX.Element {
           </div>,
           document.body
         )}
+
+      {/* Плашка рендерится порталом в body — здесь только точка её монтирования:
+          пока блок напоминаний на экране, плашка и её таймер живут вместе с ним. */}
+      <Toast toast={toast} />
     </>
   )
 }
