@@ -1,6 +1,7 @@
 import { app } from 'electron'
 import { join } from 'node:path'
 import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
+import { parseRmisPatientId } from '../shared/rmis'
 import { PrismaClient } from './generated/prisma/client'
 
 let prisma: PrismaClient | null = null
@@ -64,6 +65,7 @@ export async function ensureDatabaseSchema(): Promise<void> {
   `)
   await ensureReminderColumn('firedAt', 'DATETIME')
   await ensureXrayPatientsTable()
+  await ensureRmisPatientIds()
 }
 
 /**
@@ -83,7 +85,7 @@ async function ensureXrayPatientsTable(): Promise<void> {
       "birth_date" TEXT NOT NULL,
       "address" TEXT NOT NULL,
       "created_at" TEXT NOT NULL,
-      "rmis_url" TEXT
+      "rmis_patient_id" INTEGER
     )
   `)
   await prisma.$executeRawUnsafe(
@@ -95,17 +97,59 @@ async function ensureXrayPatientsTable(): Promise<void> {
 }
 
 /**
- * SQLite не поддерживает «ALTER TABLE ... ADD COLUMN IF NOT EXISTS»,
- * поэтому проверяем состав колонок через PRAGMA и добавляем недостающие.
- * Нужно для рантайм-БД, созданной до добавления колонки в схему.
+ * Состав колонок таблицы. SQLite не поддерживает «ALTER TABLE ... ADD COLUMN IF NOT
+ * EXISTS», поэтому недостающие колонки ищем через PRAGMA и добавляем сами — это нужно
+ * рантайм-базам, созданным до изменения схемы.
  */
-async function ensureReminderColumn(column: string, definition: string): Promise<void> {
-  const prisma = getPrisma()
-  const rows = (await prisma.$queryRawUnsafe(`PRAGMA table_info("Reminder")`)) as Array<{
+async function tableColumns(table: string): Promise<Set<string>> {
+  const rows = (await getPrisma().$queryRawUnsafe(`PRAGMA table_info("${table}")`)) as Array<{
     name: string
   }>
-  const hasColumn = rows.some((row) => row.name === column)
-  if (!hasColumn) {
-    await prisma.$executeRawUnsafe(`ALTER TABLE "Reminder" ADD COLUMN "${column}" ${definition}`)
+  return new Set(rows.map((row) => row.name))
+}
+
+/** Добавляет колонку в Reminder, если её ещё нет (база создана до её появления). */
+async function ensureReminderColumn(column: string, definition: string): Promise<void> {
+  const columns = await tableColumns('Reminder')
+  if (columns.has(column)) return
+  await getPrisma().$executeRawUnsafe(`ALTER TABLE "Reminder" ADD COLUMN "${column}" ${definition}`)
+}
+
+/**
+ * Колонка с id пациента в РМИС. В v1 здесь лежала ссылка целиком, поэтому у баз,
+ * созданных до перехода, колонки rmis_patient_id нет: добавляем её и разбираем id из
+ * ещё не перенесённых ссылок (rmis_url). Саму колонку со ссылкой приложение не удаляет
+ * — это делает `npm run db:rmis-id`, чтобы перенос не терял данные молча.
+ */
+async function ensureRmisPatientIds(): Promise<void> {
+  const prisma = getPrisma()
+  const columns = await tableColumns('xray_patients')
+
+  if (!columns.has('rmis_patient_id')) {
+    await prisma.$executeRawUnsafe(
+      'ALTER TABLE "xray_patients" ADD COLUMN "rmis_patient_id" INTEGER'
+    )
   }
+
+  if (!columns.has('rmis_url')) return
+
+  const pending = (await prisma.$queryRawUnsafe(
+    'SELECT "id" AS id, "rmis_url" AS url FROM "xray_patients"' +
+      ' WHERE "rmis_patient_id" IS NULL AND "rmis_url" IS NOT NULL'
+  )) as Array<{ id: number; url: string }>
+  if (pending.length === 0) return
+
+  let moved = 0
+  for (const row of pending) {
+    const patientId = parseRmisPatientId(row.url)
+    if (patientId === null) continue
+    await prisma.$executeRawUnsafe(
+      'UPDATE "xray_patients" SET "rmis_patient_id" = ? WHERE "id" = ?',
+      patientId,
+      row.id
+    )
+    moved += 1
+  }
+
+  console.log(`[db] id РМИС перенесён из ссылок: ${moved} из ${pending.length}`)
 }

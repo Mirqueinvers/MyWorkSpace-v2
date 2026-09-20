@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { PatientDto, PatientUpdateInput } from '@shared/ipc'
+import { parseRmisPatientId } from '@shared/rmis'
 import { getDaysInMonth } from '../lib/calendar'
 
 /** Дата рождения в том виде, в каком её показывает карточка: ДД.ММ.ГГГГ. */
@@ -8,13 +9,6 @@ const BIRTH_DATE = /^(\d{2})\.(\d{2})\.(\d{4})$/
 
 /** Дата в БД без разделителей: восемь цифр «09111983». */
 const DIGITS_BIRTH_DATE = /^\d{8}$/
-
-/**
- * Ссылку на карту в РМИС открывает системный браузер, поэтому принимаем только
- * http(s): остальные схемы (file:, произвольные протоколы ОС) отклоняем —
- * ту же проверку повторяет main перед записью в базу.
- */
-const RMIS_URL = /^https?:\/\/\S+$/i
 
 /** Оставляет в вводе только цифры и расставляет точки: «12101990» → «12.10.1990». */
 function maskBirthDate(raw: string): string {
@@ -47,10 +41,28 @@ function validateBirthDate(value: string): string | null {
   return null
 }
 
-/** Текст ошибки для ссылки РМИС или null, если ссылка корректна либо не заполнена. */
-function validateRmisUrl(value: string): string | null {
-  if (value.length === 0) return null
-  return RMIS_URL.test(value) ? null : 'Ссылка должна начинаться с http:// или https://'
+/**
+ * Текст ошибки для поля «id пациента в РМИС» или null, если значение корректно либо
+ * не заполнено. Принимаем и голый id, и ссылку из браузера: id из неё достаёт
+ * parseRmisPatientId — ту же проверку повторяет main перед записью в базу.
+ */
+function validateRmisPatientId(value: string): string | null {
+  if (value.trim().length === 0) return null
+  return parseRmisPatientId(value) === null
+    ? 'Укажите числовой id или вставьте ссылку из РМИС'
+    : null
+}
+
+/**
+ * Приводит содержимое поля к одному id: ссылку из РМИС вставляют целиком, а в поле
+ * должен остаться только id — иначе в нём висела бы ссылка на ~1.8 КБ.
+ *
+ * Если id в строке не распознан, значение не трогаем: иначе нельзя было бы набрать
+ * цифры по одной или исправить опечатку. Такое значение подсветит валидация.
+ */
+function toRmisPatientIdField(raw: string): string {
+  const patientId = parseRmisPatientId(raw)
+  return patientId === null ? raw : String(patientId)
 }
 
 interface PatientEditModalProps {
@@ -83,11 +95,17 @@ export default function PatientEditModal({
   const [patronymic, setPatronymic] = useState(patient.patronymic)
   const [birthDate, setBirthDate] = useState(() => toBirthDateInput(patient.birthDate))
   const [address, setAddress] = useState(patient.address)
-  const [rmisUrl, setRmisUrl] = useState(patient.rmisUrl ?? '')
+  // Поле показывает id числом и само «съедает» вставленную ссылку (см.
+  // toRmisPatientIdField): в v1 в этой колонке лежала ссылка целиком.
+  const [rmisPatientId, setRmisPatientId] = useState(
+    patient.rmisPatientId === null ? '' : String(patient.rmisPatientId)
+  )
+  /** В поле вставили ссылку: показываем, что id взят из неё (подсказка, а не ошибка). */
+  const [rmisIdFromLink, setRmisIdFromLink] = useState(false)
   /** Показываем ошибку даты только после того, как поле покинули или пытались сохранить. */
   const [birthDateTouched, setBirthDateTouched] = useState(false)
-  /** То же для ссылки РМИС: подсвечиваем её после ухода из поля или попытки сохранить. */
-  const [rmisUrlTouched, setRmisUrlTouched] = useState(false)
+  /** То же для поля РМИС: подсвечиваем его после ухода из поля или попытки сохранить. */
+  const [rmisPatientIdTouched, setRmisPatientIdTouched] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -100,13 +118,23 @@ export default function PatientEditModal({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose, saving])
 
+  /**
+   * Правка поля РМИС: вставленную ссылку сразу превращаем в id. Подсказку показываем
+   * только когда ссылку действительно «съели» до id, а не когда набрали цифры руками.
+   */
+  const handleRmisPatientIdChange = (raw: string): void => {
+    const value = toRmisPatientIdField(raw)
+    setRmisPatientId(value)
+    setRmisIdFromLink(value !== raw)
+  }
+
   const input: PatientUpdateInput = {
     lastName: lastName.trim(),
     firstName: firstName.trim(),
     patronymic: patronymic.trim(),
     birthDate,
     address: address.trim(),
-    rmisUrl: rmisUrl.trim()
+    rmisPatientId: rmisPatientId.trim()
   }
 
   // Пустое сохранение бессмысленно: кнопка оживает только после реальной правки.
@@ -116,22 +144,22 @@ export default function PatientEditModal({
     input.patronymic !== patient.patronymic ||
     input.birthDate !== patient.birthDate ||
     input.address !== patient.address ||
-    input.rmisUrl !== (patient.rmisUrl ?? '')
+    parseRmisPatientId(input.rmisPatientId) !== patient.rmisPatientId
 
   const birthDateError = validateBirthDate(birthDate)
   const showBirthDateError = birthDateTouched && birthDateError !== null
-  const rmisUrlError = validateRmisUrl(input.rmisUrl)
-  const showRmisUrlError = rmisUrlTouched && rmisUrlError !== null
+  const rmisPatientIdError = validateRmisPatientId(input.rmisPatientId)
+  const showRmisPatientIdError = rmisPatientIdTouched && rmisPatientIdError !== null
   const canSubmit = isDirty && !saving
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
     if (!canSubmit) return
 
-    // Дату и ссылку проверяем повторно: пользователь мог отправить форму, не покидая поле.
-    if (birthDateError !== null || rmisUrlError !== null) {
+    // Дату и id проверяем повторно: пользователь мог отправить форму, не покидая поле.
+    if (birthDateError !== null || rmisPatientIdError !== null) {
       if (birthDateError !== null) setBirthDateTouched(true)
-      if (rmisUrlError !== null) setRmisUrlTouched(true)
+      if (rmisPatientIdError !== null) setRmisPatientIdTouched(true)
       return
     }
 
@@ -242,22 +270,24 @@ export default function PatientEditModal({
             </label>
 
             <label className="flex flex-col gap-1">
-              <span className={labelClassName}>Ссылка на карту в РМИС</span>
+              <span className={labelClassName}>ID пациента в РМИС</span>
               <input
                 type="text"
-                value={rmisUrl}
+                value={rmisPatientId}
                 spellCheck={false}
-                placeholder="https://…"
-                aria-invalid={showRmisUrlError}
-                onChange={(event) => setRmisUrl(event.target.value)}
-                onBlur={() => setRmisUrlTouched(true)}
+                placeholder="например, 986515"
+                aria-invalid={showRmisPatientIdError}
+                onChange={(event) => handleRmisPatientIdChange(event.target.value)}
+                onBlur={() => setRmisPatientIdTouched(true)}
                 className={inputClassName}
               />
-              {showRmisUrlError ? (
-                <span className="text-xs leading-snug text-red-600">{rmisUrlError}</span>
+              {showRmisPatientIdError ? (
+                <span className="text-xs leading-snug text-red-600">{rmisPatientIdError}</span>
               ) : (
                 <span className="text-xs leading-snug text-neutral-500">
-                  Если поле пустое, кнопка «РМИС» в карточке будет неактивна.
+                  {rmisIdFromLink ? 'Из вставленной ссылки взят id пациента. ' : ''}
+                  Вставляйте ссылку из РМИС целиком — в поле останется только id. Ссылки на услугу,
+                  карту и БЦА в карточке собираются из него; пустое поле отключает кнопки.
                 </span>
               )}
             </label>

@@ -84,9 +84,9 @@ async function smokeTestPatients(): Promise<void> {
   }
 
   // Правка карточки проверяется без порчи данных: сохраняем те же значения (включая
-  // ссылку на РМИС) и ждём их обратно. Дата рождения обязательно в формате ДД.ММ.ГГГГ —
-  // тогда main переведёт её в тот же вид, в котором держит колонку, и строка останется
-  // байт в байт.
+  // id пациента в РМИС) и ждём их обратно. Дата рождения обязательно в формате
+  // ДД.ММ.ГГГГ — тогда main переведёт её в тот же вид, в котором держит колонку,
+  // и строка останется байт в байт.
   const candidate = any.items.find((patient) => /^\d{2}\.\d{2}\.\d{4}$/.test(patient.birthDate))
   if (candidate === undefined) {
     console.log('[smoke] patient update: нет строки с датой ДД.ММ.ГГГГ — проверка пропущена')
@@ -97,7 +97,7 @@ async function smokeTestPatients(): Promise<void> {
       patronymic: candidate.patronymic,
       birthDate: candidate.birthDate,
       address: candidate.address,
-      rmisUrl: candidate.rmisUrl ?? ''
+      rmisPatientId: candidate.rmisPatientId === null ? '' : String(candidate.rmisPatientId)
     })
     for (const field of [
       'lastName',
@@ -105,7 +105,7 @@ async function smokeTestPatients(): Promise<void> {
       'patronymic',
       'birthDate',
       'address',
-      'rmisUrl'
+      'rmisPatientId'
     ] as const) {
       if (updated[field] !== candidate[field]) {
         throw new Error(

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { PatientDto } from '@shared/ipc'
+import { buildRmisLinks, type RmisLinkKind } from '@shared/rmis'
 import PatientEditModal from './PatientEditModal'
 
 interface PatientCardProps {
@@ -49,39 +50,64 @@ function EditIcon(): React.JSX.Element {
 }
 
 /**
- * Кнопка «РМИС» под адресом: открывает карту пациента в РМИС системным браузером.
- * Клик по ссылке перехватывает setWindowOpenHandler в main (shell.openExternal).
- * Если ссылки нет, кнопка серая и не кликается — состояние видно сразу.
+ * Кнопки РМИС и подписи к ним — в порядке показа в карточке.
+ *
+ * «Услуга» открывает создание услуги из общего реестра, «Карта пациента» — дерево
+ * случаев пациента, «БЦА» — создание услуги внутри карты пациента. Адреса собираются
+ * из id пациента (src/shared/rmis.ts): в базе лежит только id, шаблоны ссылок — код.
  */
-function RmisButton({ url }: { url: string | null }): React.JSX.Element {
-  const baseClassName =
-    'mt-3 inline-flex items-center rounded-md px-3 py-1.5 text-sm font-medium text-white'
+const RMIS_BUTTONS: ReadonlyArray<readonly [RmisLinkKind, string]> = [
+  ['service', 'Услуга'],
+  ['card', 'Карта пациента'],
+  ['bca', 'БЦА']
+]
 
-  if (url === null) {
-    return (
-      <span
-        aria-disabled="true"
-        title="Ссылка на карту в РМИС не заполнена — добавьте её в правке карточки"
-        className={`${baseClassName} bg-neutral-300`}
-      >
-        РМИС
-      </span>
-    )
-  }
+const RMIS_DISABLED_TITLE = 'ID пациента в РМИС не заполнен — добавьте его в правке карточки'
+
+/**
+ * Открывает ссылку РМИС в системном браузере: клик перехватывает setWindowOpenHandler
+ * в main (shell.openExternal). Если id не заполнен, кнопки серые и не кликаются —
+ * состояние видно сразу.
+ */
+function RmisButtons({ patientId }: { patientId: number | null }): React.JSX.Element {
+  const links = patientId === null ? null : buildRmisLinks(patientId)
+  const baseClassName =
+    'inline-flex items-center rounded-md px-3 py-1.5 text-sm font-medium text-white outline-none ' +
+    'transition-colors duration-100'
 
   return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noreferrer"
-      title="Открыть карту в РМИС"
-      className={
-        `${baseClassName} bg-sky-700 outline-none transition-colors duration-100 ` +
-        'hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300'
-      }
-    >
-      РМИС
-    </a>
+    <div className="mt-3 flex flex-wrap gap-2">
+      {RMIS_BUTTONS.map(([kind, label]) => {
+        if (links === null) {
+          return (
+            <span
+              key={kind}
+              aria-disabled="true"
+              title={RMIS_DISABLED_TITLE}
+              className={`${baseClassName} bg-neutral-300`}
+            >
+              {label}
+            </span>
+          )
+        }
+
+        return (
+          <a
+            key={kind}
+            href={links[kind]}
+            target="_blank"
+            rel="noreferrer"
+            title={`Открыть в РМИС: ${label}`}
+            className={
+              `${baseClassName} bg-sky-700 ` +
+              'hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300'
+            }
+          >
+            {label}
+          </a>
+        )
+      })}
+    </div>
   )
 }
 
@@ -158,7 +184,7 @@ export default function PatientCard({
 
         <p className="mt-1.5 text-sm text-neutral-600">{patient.address || '—'}</p>
 
-        <RmisButton url={patient.rmisUrl} />
+        <RmisButtons patientId={patient.rmisPatientId} />
       </section>
 
       {isEditing && (

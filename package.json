@@ -22,7 +22,10 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
     "db:import": "node --disable-warning=ExperimentalWarning scripts/import-v1-db.mjs",
-    "db:inspect": "node --disable-warning=ExperimentalWarning scripts/inspect-db.mjs"
+    "db:inspect": "node --disable-warning=ExperimentalWarning scripts/inspect-db.mjs",
+    "db:rmis-links": "node --disable-warning=ExperimentalWarning scripts/build-rmis-links.mjs",
+    "db:inspect-rmis": "node --disable-warning=ExperimentalWarning scripts/inspect-rmis-urls.mjs",
+    "db:rmis-id": "node --disable-warning=ExperimentalWarning scripts/drop-rmis-url.mjs"
   },
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.2",

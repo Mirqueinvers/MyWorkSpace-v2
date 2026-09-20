@@ -7,19 +7,22 @@
 
 ## Scripts
 
-| Command                   | Description                                             |
-| ------------------------- | ------------------------------------------------------- |
-| `npm run dev`             | Start Electron app in development (HMR)                 |
-| `npm run build`           | Type-check + production build into `out/`               |
-| `npm run build:win`       | Build + package Windows installer (electron-builder)    |
-| `npm run typecheck`       | TypeScript checks for main/preload and renderer         |
-| `npm run lint`            | ESLint + Prettier checks                                |
-| `npm run format`          | Format with Prettier                                    |
-| `npm run prisma:generate` | Generate Prisma Client into `src/main/generated/prisma` |
-| `npm run prisma:migrate`  | Create/apply dev migration (`prisma migrate dev`)       |
-| `npm run prisma:studio`   | Open Prisma Studio                                      |
-| `npm run db:import`       | Перенести пациентов из базы v1 в базу приложения        |
-| `npm run db:inspect`      | Показать состав базы: таблицы, число строк, схему       |
+| Command                   | Description                                               |
+| ------------------------- | --------------------------------------------------------- |
+| `npm run dev`             | Start Electron app in development (HMR)                   |
+| `npm run build`           | Type-check + production build into `out/`                 |
+| `npm run build:win`       | Build + package Windows installer (electron-builder)      |
+| `npm run typecheck`       | TypeScript checks for main/preload and renderer           |
+| `npm run lint`            | ESLint + Prettier checks                                  |
+| `npm run format`          | Format with Prettier                                      |
+| `npm run prisma:generate` | Generate Prisma Client into `src/main/generated/prisma`   |
+| `npm run prisma:migrate`  | Create/apply dev migration (`prisma migrate dev`)         |
+| `npm run prisma:studio`   | Open Prisma Studio                                        |
+| `npm run db:import`       | Перенести пациентов из базы v1 в базу приложения          |
+| `npm run db:inspect`      | Показать состав базы: таблицы, число строк, схему         |
+| `npm run db:rmis-links`   | Собрать константы ссылок РМИС из значений `rmis_url`      |
+| `npm run db:inspect-rmis` | Сверить ссылки, которые строит код, с базой (байт в байт) |
+| `npm run db:rmis-id`      | Перенести id РМИС из ссылок и удалить колонку `rmis_url`  |
 
 `postinstall` выполняет `prisma generate` (сгенерированный клиент в git не хранится)
 и `electron-builder install-app-deps` (пересборка `better-sqlite3` под Electron).
@@ -37,6 +40,8 @@
 src/
   shared/     Контракт обмена между процессами
     ipc.ts              типы IPC + общие значения (время по умолчанию, варианты повтора)
+    rmis.ts             ссылки РМИС: сборка трёх ссылок из id пациента и разбор id из ссылки
+    rmis-links.json     адрес РМИС и слепок состояния списка услуг (генерируется скриптом)
   main/       Electron main process (Node)
     index.ts            окно, IPC, single-instance lock
     db.ts               Prisma Client singleton (SQLite via better-sqlite3 adapter)
@@ -49,8 +54,12 @@ src/
 scripts/
   import-v1-db.mjs      разовый перенос xray_patients из базы v1
   inspect-db.mjs        диагностика SQLite-базы (таблицы, строки, DDL)
+  build-rmis-links.mjs  константы ссылок РМИС из значений rmis_url (разово)
+  inspect-rmis-urls.mjs сверка ссылок, которые строит код, с сохранёнными (байт в байт)
+  drop-rmis-url.mjs     разовый перенос id РМИС из ссылок и удаление колонки rmis_url
   stop-app.ps1          остановить запущенный экземпляр приложения
   lib/app-paths.mjs     путь к рантайм-базе приложения для скриптов
+  lib/rmis-url.mjs      разбор и сборка ссылок РМИС для скриптов
 prisma/
   schema.prisma
   migrations/
@@ -82,6 +91,11 @@ Preload типизирован как `Api`, поэтому расхождени
 - Рантайм-схема создаётся кодом (`ensureDatabaseSchema` в `src/main/db.ts`), а не миграциями:
   приложение не запускает `prisma migrate`. Поэтому изменяя `prisma/schema.prisma`,
   продублируйте DDL в `ensureDatabaseSchema` и создайте миграцию для `dev.db`.
+- Смена колонки `rmis_url` на `rmis_patient_id` сделана так же: миграция
+  `*_rmis_patient_id` (для `dev.db`) плюс `ensureRmisPatientIds` в `src/main/db.ts` —
+  она добавляет колонку, если её нет, и переносит в неё id разбором ссылок. Приложение
+  схему только дополняет; удаляет `rmis_url` и сжимает файл отдельный скрипт
+  `npm run db:rmis-id` — разрушающий шаг вынесен из приложения.
 - `better-sqlite3` is a native module: after changing the Electron version run
   `npx electron-builder install-app-deps` to rebuild it against Electron.
 - Local dev database: `dev.db` (created by `npm run prisma:migrate`), gitignored.
@@ -96,14 +110,32 @@ Preload типизирован как `Api`, поэтому расхождени
 - Дата рождения хранится восемью цифрами (`12101990`), в UI показывается как
   `12.10.1990`; конвертацию туда и обратно делают `formatBirthDate` и
   `toStorageBirthDate` в `src/main/patients.ts`. После правки кэш поиска сбрасывается.
-- Ссылка на карту в РМИС (`rmis_url`) выводится кнопкой «РМИС» под адресом в карточке:
-  заполненная ссылка — активная кнопка, открывающая карту в системном браузере
-  (клик перехватывает `setWindowOpenHandler` в `src/main/index.ts` и вызывает
-  `shell.openExternal`), пустая — серая неактивная кнопка. Ссылку правят в модальном
-  окне карточки: принимаются только `http://` и `https://`, проверка дублируется в
-  `updatePatient` перед записью в базу.
+- Пациент РМИС хранится числовым id (`rmis_patient_id`), а ссылки собирает код
+  (`src/shared/rmis.ts`) — в карточке под адресом три кнопки: **«Услуга»**
+  (`/cases/service/new`), **«Карта пациента»** (`/cases/tree`) и **«БЦА»**
+  (`/cases/patient/<id>/service/new`). Клик перехватывает `setWindowOpenHandler`
+  в `src/main/index.ts` и вызывает `shell.openExternal`; без id все три кнопки серые и
+  не кликаются. id правят в модальном окне карточки: поле принимает цифры или ссылку из
+  РМИС, и вставленная ссылка сразу превращается в id (в поле остаётся только число);
+  та же проверка повторяется в `updatePatient`.
+- Так сделано потому, что v1 держала ссылку целиком (`rmis_url`): у 3039 пациентов это
+  был один и тот же текст на ~1.8 КБ (состояние списка услуг — организация, период,
+  колонки таблицы), отличавшийся только значением `value=<id>`. В базе это 4.66 МБ
+  повторяющегося текста, а в кэше поиска — столько же в памяти.
+- Адрес РМИС и слепок состояния списка услуг — константы в `src/shared/rmis-links.json`;
+  собирает их `npm run db:rmis-links` разбором сохранённых ссылок, а `npm run db:inspect-rmis`
+  проверяет, что код собирает те же адреса, что лежали в базе (0 расхождений на 3039
+  строках; известные варианты РМИС — `label=<id>` в карте и hash формы услуги — в отчёт
+  попадают отдельно, их код не повторяет).
+- Разовый переход «ссылка → id»: `npm run db:rmis-id` — копирует базу рядом
+  (`myworkspace.db.bak-before-rmis-id`), переносит id из ссылок, удаляет колонку
+  `rmis_url` и сжимает файл (`VACUUM`: 10.0 → 3.1 МБ на реальных данных). Приложение
+  переносит id и само (неразрушающе, при запуске), поэтому скрипт можно запускать в
+  любой момент; строки, где id не разобрался (например, в поле был мусор), он без
+  переменной `RMIS_DROP_UNRESOLVED=1` не трогает и останавливается.
 - Схему таблицы задаёт миграция `prisma/migrations/*_add_xray_patients`, и скрипт импорта
   берёт DDL оттуда же — импортированная база устроена так же, как созданная «с нуля».
+  Ссылки источник держит целиком: импорт разбирает из них id и пишет в `rmis_patient_id`.
 - Импорт: `npm run db:import -- "<путь к базе v1>"` (пути можно и флагами `--src`/`--dst`).
   Путь к источнику можно положить в `.env` переменной `V1_DB_PATH`. Целевая база по
   умолчанию — userData приложения; повторный запуск скрипта перезаписывает таблицу целиком.

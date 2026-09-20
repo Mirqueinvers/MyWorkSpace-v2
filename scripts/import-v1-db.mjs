@@ -7,6 +7,11 @@
  * берёт из миграции Prisma — так импортированная база устроена одинаково с базой,
  * созданной приложением «с нуля».
  *
+ * Отдельный шаг — id пациента в РМИС: в v1 он лежал внутри ссылки rmis_url (ссылка
+ * целиком, у всех пациентов одинаковая кроме этого id), а в v2 под него отведена
+ * колонка rmis_patient_id, из которой приложение собирает ссылки (src/shared/rmis.ts).
+ * Поэтому rmis_url не копируется как есть, а разбирается на id.
+ *
  * Внимание: повторный импорт перезаписывает таблицу целиком, поэтому правки,
  * сделанные в карточке пациента, он затирает.
  *
@@ -29,6 +34,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { config as loadEnv } from 'dotenv'
 import { PROJECT_ROOT, defaultAppDatabasePath } from './lib/app-paths.mjs'
+import { readRmisPatientId } from './lib/rmis-url.mjs'
 
 const TABLE = 'xray_patients'
 /** Колонки для переноса: порядок и состав совпадают с миграцией Prisma. */
@@ -39,11 +45,14 @@ const COLUMNS = [
   'patronymic',
   'birth_date',
   'address',
-  'created_at',
-  'rmis_url'
+  'created_at'
 ]
 /** Суффикс имени миграции, создающей таблицу. */
 const MIGRATION_SUFFIX = '_add_xray_patients'
+/** В v1 id пациента РМИС спрятан внутри ссылки — она переносится в id разбором. */
+const SOURCE_RMIS_URL = 'rmis_url'
+/** Колонка v2, в которую попадает разобранный id (ссылки собирает src/shared/rmis.ts). */
+const TARGET_RMIS_ID = 'rmis_patient_id'
 
 function fail(message) {
   console.error(`\n[db:import] ${message}\n`)
@@ -187,6 +196,42 @@ function copyRows(db, sourcePath, columns) {
   }
 }
 
+/**
+ * Переносит id пациента РМИС: в источнике он спрятан внутри ссылки rmis_url, а в цели
+ * под него отведена колонка rmis_patient_id (ссылки собирает src/shared/rmis.ts).
+ * Возвращает null, если переносить нечего: в источнике нет ссылок или в цели — колонки.
+ */
+function copyRmisPatientIds(db, sourcePath, sourceColumns, targetColumns) {
+  if (!sourceColumns.has(SOURCE_RMIS_URL) || !targetColumns.has(TARGET_RMIS_ID)) return null
+
+  db.exec(`ATTACH DATABASE '${escapeSqlString(sourcePath)}' AS v1`)
+
+  try {
+    const rows = db
+      .prepare(`SELECT "id" AS id, "${SOURCE_RMIS_URL}" AS url FROM v1."${TABLE}"`)
+      .all()
+    const update = db.prepare(`UPDATE main."${TABLE}" SET "${TARGET_RMIS_ID}" = ? WHERE "id" = ?`)
+
+    let moved = 0
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      for (const row of rows) {
+        const patientId = readRmisPatientId(row.url ?? '')
+        if (patientId === null) continue
+        moved += update.run(patientId, row.id).changes
+      }
+      db.exec('COMMIT')
+    } catch (error) {
+      db.exec('ROLLBACK')
+      throw error
+    }
+
+    return { total: rows.length, moved }
+  } finally {
+    db.exec('DETACH DATABASE v1')
+  }
+}
+
 /** Хеш содержимого таблицы: так проверяем, что перенос прошёл без потерь. */
 function fingerprint(db, columns) {
   const columnList = columns.map((column) => `"${column}"`).join(', ')
@@ -261,7 +306,15 @@ async function main() {
     )
     if (columns.length === 0) fail('у таблиц нет общих колонок — проверьте структуру баз')
 
+    if (sourceColumns.has(SOURCE_RMIS_URL) && !targetColumns.has(TARGET_RMIS_ID)) {
+      fail(
+        `в цели (${targetPath}) нет колонки ${TARGET_RMIS_ID}: схему обновляет приложение —` +
+          ' запустите его хотя бы раз (npm run dev) и повторите импорт'
+      )
+    }
+
     const { removed, copied } = copyRows(target, sourcePath, columns)
+    const rmisIds = copyRmisPatientIds(target, sourcePath, sourceColumns, targetColumns)
     const sourceFingerprint = fingerprint(source, columns)
     const targetFingerprint = fingerprint(target, columns)
     const integrity = target.prepare('PRAGMA integrity_check').get().integrity_check
@@ -269,6 +322,16 @@ async function main() {
 
     console.log(`[db:import] удалено   : ${removed} строк(и)`)
     console.log(`[db:import] перенесено: ${copied} строк(и)`)
+    if (rmisIds === null) {
+      console.log(`[db:import] id РМИС   : ссылок ${SOURCE_RMIS_URL} в источнике нет`)
+    } else {
+      console.log(
+        `[db:import] id РМИС   : разобрано ${rmisIds.moved} из ${rmisIds.total} строк(и)` +
+          (rmisIds.moved < rmisIds.total
+            ? ' (в остальных id не нашёлся — например, поле пустое)'
+            : '')
+      )
+    }
     console.log(
       `[db:import] проверка  : ${targetFingerprint.count} строк(и) в цели, ` +
         `sha256 ${sameContent ? 'совпадает' : 'НЕ СОВПАДАЕТ'}, integrity_check: ${integrity}`

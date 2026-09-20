@@ -1,4 +1,5 @@
 import type { PatientDto, PatientSearchResult, PatientUpdateInput } from '../shared/ipc'
+import { parseRmisPatientId } from '../shared/rmis'
 import { getPrisma } from './db'
 
 /** Сколько совпадений отдаём в renderer (полное число — в total). */
@@ -16,7 +17,7 @@ interface XrayPatientRow {
   patronymic: string | null
   birthDate: string | null
   address: string | null
-  rmisUrl: string | null
+  rmisPatientId: number | null
 }
 
 interface IndexedPatient {
@@ -40,8 +41,6 @@ interface QuerySegment {
 const YO = /ё/g
 const NON_NAME_CHAR = /[^\p{L}-]/gu
 const BIRTH_DATE = /^(\d{2})(\d{2})(\d{4})$/
-/** Ссылку открывает системный браузер, поэтому пускаем только http(s). */
-const RMIS_URL = /^https?:\/\/\S+$/i
 
 /**
  * SQLite без ICU сворачивает регистр только у латиницы: `'Иванов' LIKE '%иванов%'`
@@ -73,13 +72,22 @@ function toStorageBirthDate(raw: string): string {
 }
 
 /**
- * Приводит ссылку на карту в РМИС к виду, пригодному для карточки: пустая строка
- * (исторические данные v1 могут содержать пробелы) означает «ссылки нет» — тогда
- * кнопка «РМИС» неактивна. Значение непустой ссылки не меняем.
+ * Приводит ввод поля «id пациента в РМИС» к значению колонки: пустая строка — «не
+ * заполнено», цифры или вставленная ссылка РМИС — разобранный id. Если id в строке
+ * нет, это ошибка ввода: иначе поле молча потеряло бы значение, которое в v1 хранилось
+ * ссылкой целиком.
  */
-function normalizeRmisUrl(raw: string | null | undefined): string | null {
-  const value = (raw ?? '').trim()
-  return value.length > 0 ? value : null
+function toStorageRmisPatientId(raw: string): number | null {
+  const value = raw.trim()
+  if (value.length === 0) return null
+
+  const patientId = parseRmisPatientId(value)
+  if (patientId === null) {
+    throw new Error(
+      `некорректный id пациента в РМИС: «${value}», ожидались цифры или ссылка из РМИС`
+    )
+  }
+  return patientId
 }
 
 function toIndexedPatient(row: XrayPatientRow): IndexedPatient {
@@ -100,7 +108,7 @@ function toIndexedPatient(row: XrayPatientRow): IndexedPatient {
       patronymic,
       birthDate: formatBirthDate(birthDate),
       address: row.address ?? '',
-      rmisUrl: normalizeRmisUrl(row.rmisUrl)
+      rmisPatientId: row.rmisPatientId ?? null
     },
     parts,
     sortKey: parts.join(' '),
@@ -209,12 +217,9 @@ export async function updatePatient(id: number, input: PatientUpdateInput): Prom
     throw new Error(`некорректная дата рождения: «${input.birthDate}», ожидался формат ДД.ММ.ГГГГ`)
   }
 
-  // Ссылку открывает системный браузер, поэтому кроме пустого значения принимаем
-  // только http(s): прочие схемы (file:, произвольные протоколы ОС) опасны.
-  const rmisUrl = normalizeRmisUrl(input.rmisUrl)
-  if (rmisUrl !== null && !RMIS_URL.test(rmisUrl)) {
-    throw new Error(`некорректная ссылка РМИС: «${rmisUrl}», ожидался адрес http:// или https://`)
-  }
+  // Поле принимает и голый id, и ссылку, скопированную из РМИС: в v1 там была ссылка,
+  // поэтому пользователь может вставить её как есть.
+  const rmisPatientId = toStorageRmisPatientId(input.rmisPatientId)
 
   const row = await getPrisma().xrayPatient.update({
     where: { id },
@@ -224,7 +229,7 @@ export async function updatePatient(id: number, input: PatientUpdateInput): Prom
       patronymic: input.patronymic.trim(),
       birthDate,
       address: input.address.trim(),
-      rmisUrl
+      rmisPatientId
     }
   })
 
@@ -253,7 +258,7 @@ async function getPatients(): Promise<PatientCache> {
       patronymic: true,
       birthDate: true,
       address: true,
-      rmisUrl: true
+      rmisPatientId: true
     }
   })
   cache = { total, maxId, patients: rows.map(toIndexedPatient) }

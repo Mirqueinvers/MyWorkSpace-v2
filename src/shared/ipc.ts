@@ -71,8 +71,8 @@ export interface PatientDto {
   /** Дата рождения в формате ДД.ММ.ГГГГ. */
   birthDate: string
   address: string
-  /** Ссылка на карту пациента в РМИС; null — ссылка не заполнена (кнопка «РМИС» неактивна). */
-  rmisUrl: string | null
+  /** id пациента в РМИС; null — не заполнен (кнопки РМИС в карточке неактивны). */
+  rmisPatientId: number | null
 }
 
 export interface PatientSearchResult {
@@ -89,8 +89,11 @@ export interface PatientUpdateInput {
   /** Дата рождения в формате ДД.ММ.ГГГГ; пустая строка — дата неизвестна. */
   birthDate: string
   address: string
-  /** Ссылка на карту в РМИС, http:// или https://; пустая строка — ссылку убрать. */
-  rmisUrl: string
+  /**
+   * id пациента в РМИС: цифры или ссылка, скопированная из браузера (id из неё
+   * достаёт main); пустая строка — очистить поле.
+   */
+  rmisPatientId: string
 }
 
 export interface PatientsApi {

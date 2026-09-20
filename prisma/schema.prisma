@@ -32,9 +32,10 @@ model XrayPatient {
   birthDate  String  @map("birth_date")
   address    String
   createdAt  String  @map("created_at")
-  // Ссылка на карту в РМИС (в v1 заполнена не у всех); выводится кнопкой «РМИС»
-  // в карточке пациента и правится в модальном окне.
-  rmisUrl    String? @map("rmis_url")
+  // id пациента в РМИС: по нему код собирает ссылки на услугу, карту и БЦА
+  // (src/shared/rmis.ts). В v1 здесь лежала ссылка целиком, введённая вручную, —
+  // у всех пациентов один и тот же текст на ~1.8 КБ, отличавшийся только этим id.
+  rmisPatientId Int? @map("rmis_patient_id")
 
   @@index([birthDate], map: "idx_xray_patients_birth_date")
   @@index([createdAt(sort: Desc), id(sort: Desc)], map: "idx_xray_patients_created_at")
