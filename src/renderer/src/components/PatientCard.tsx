@@ -48,6 +48,43 @@ function EditIcon(): React.JSX.Element {
   )
 }
 
+/**
+ * Кнопка «РМИС» под адресом: открывает карту пациента в РМИС системным браузером.
+ * Клик по ссылке перехватывает setWindowOpenHandler в main (shell.openExternal).
+ * Если ссылки нет, кнопка серая и не кликается — состояние видно сразу.
+ */
+function RmisButton({ url }: { url: string | null }): React.JSX.Element {
+  const baseClassName =
+    'mt-3 inline-flex items-center rounded-md px-3 py-1.5 text-sm font-medium text-white'
+
+  if (url === null) {
+    return (
+      <span
+        aria-disabled="true"
+        title="Ссылка на карту в РМИС не заполнена — добавьте её в правке карточки"
+        className={`${baseClassName} bg-neutral-300`}
+      >
+        РМИС
+      </span>
+    )
+  }
+
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer"
+      title="Открыть карту в РМИС"
+      className={
+        `${baseClassName} bg-sky-700 outline-none transition-colors duration-100 ` +
+        'hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300'
+      }
+    >
+      РМИС
+    </a>
+  )
+}
+
 /** Полных лет на сегодня; null — если формат даты незнакомый. */
 function getAge(birthDate: string, today: Date = new Date()): number | null {
   const match = BIRTH_DATE.exec(birthDate)
@@ -120,6 +157,8 @@ export default function PatientCard({
         </div>
 
         <p className="mt-1.5 text-sm text-neutral-600">{patient.address || '—'}</p>
+
+        <RmisButton url={patient.rmisUrl} />
       </section>
 
       {isEditing && (

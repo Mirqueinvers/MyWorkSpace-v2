@@ -16,6 +16,7 @@ interface XrayPatientRow {
   patronymic: string | null
   birthDate: string | null
   address: string | null
+  rmisUrl: string | null
 }
 
 interface IndexedPatient {
@@ -39,6 +40,8 @@ interface QuerySegment {
 const YO = /ё/g
 const NON_NAME_CHAR = /[^\p{L}-]/gu
 const BIRTH_DATE = /^(\d{2})(\d{2})(\d{4})$/
+/** Ссылку открывает системный браузер, поэтому пускаем только http(s). */
+const RMIS_URL = /^https?:\/\/\S+$/i
 
 /**
  * SQLite без ICU сворачивает регистр только у латиницы: `'Иванов' LIKE '%иванов%'`
@@ -69,6 +72,16 @@ function toStorageBirthDate(raw: string): string {
   return match ? `${match[1]}${match[2]}${match[3]}` : raw
 }
 
+/**
+ * Приводит ссылку на карту в РМИС к виду, пригодному для карточки: пустая строка
+ * (исторические данные v1 могут содержать пробелы) означает «ссылки нет» — тогда
+ * кнопка «РМИС» неактивна. Значение непустой ссылки не меняем.
+ */
+function normalizeRmisUrl(raw: string | null | undefined): string | null {
+  const value = (raw ?? '').trim()
+  return value.length > 0 ? value : null
+}
+
 function toIndexedPatient(row: XrayPatientRow): IndexedPatient {
   const lastName = row.lastName ?? ''
   const firstName = row.firstName ?? ''
@@ -86,7 +99,8 @@ function toIndexedPatient(row: XrayPatientRow): IndexedPatient {
       firstName,
       patronymic,
       birthDate: formatBirthDate(birthDate),
-      address: row.address ?? ''
+      address: row.address ?? '',
+      rmisUrl: normalizeRmisUrl(row.rmisUrl)
     },
     parts,
     sortKey: parts.join(' '),
@@ -195,6 +209,13 @@ export async function updatePatient(id: number, input: PatientUpdateInput): Prom
     throw new Error(`некорректная дата рождения: «${input.birthDate}», ожидался формат ДД.ММ.ГГГГ`)
   }
 
+  // Ссылку открывает системный браузер, поэтому кроме пустого значения принимаем
+  // только http(s): прочие схемы (file:, произвольные протоколы ОС) опасны.
+  const rmisUrl = normalizeRmisUrl(input.rmisUrl)
+  if (rmisUrl !== null && !RMIS_URL.test(rmisUrl)) {
+    throw new Error(`некорректная ссылка РМИС: «${rmisUrl}», ожидался адрес http:// или https://`)
+  }
+
   const row = await getPrisma().xrayPatient.update({
     where: { id },
     data: {
@@ -202,7 +223,8 @@ export async function updatePatient(id: number, input: PatientUpdateInput): Prom
       firstName: input.firstName.trim(),
       patronymic: input.patronymic.trim(),
       birthDate,
-      address: input.address.trim()
+      address: input.address.trim(),
+      rmisUrl
     }
   })
 
@@ -230,7 +252,8 @@ async function getPatients(): Promise<PatientCache> {
       firstName: true,
       patronymic: true,
       birthDate: true,
-      address: true
+      address: true,
+      rmisUrl: true
     }
   })
   cache = { total, maxId, patients: rows.map(toIndexedPatient) }

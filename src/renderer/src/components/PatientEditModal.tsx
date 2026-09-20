@@ -9,6 +9,13 @@ const BIRTH_DATE = /^(\d{2})\.(\d{2})\.(\d{4})$/
 /** Дата в БД без разделителей: восемь цифр «09111983». */
 const DIGITS_BIRTH_DATE = /^\d{8}$/
 
+/**
+ * Ссылку на карту в РМИС открывает системный браузер, поэтому принимаем только
+ * http(s): остальные схемы (file:, произвольные протоколы ОС) отклоняем —
+ * ту же проверку повторяет main перед записью в базу.
+ */
+const RMIS_URL = /^https?:\/\/\S+$/i
+
 /** Оставляет в вводе только цифры и расставляет точки: «12101990» → «12.10.1990». */
 function maskBirthDate(raw: string): string {
   const digits = raw.replace(/\D/g, '').slice(0, 8)
@@ -40,6 +47,12 @@ function validateBirthDate(value: string): string | null {
   return null
 }
 
+/** Текст ошибки для ссылки РМИС или null, если ссылка корректна либо не заполнена. */
+function validateRmisUrl(value: string): string | null {
+  if (value.length === 0) return null
+  return RMIS_URL.test(value) ? null : 'Ссылка должна начинаться с http:// или https://'
+}
+
 interface PatientEditModalProps {
   patient: PatientDto
   onClose: () => void
@@ -59,7 +72,7 @@ const submitButtonClassName =
   'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300 ' +
   'disabled:cursor-default disabled:bg-neutral-300'
 
-/** Модальное окно правки пациента: ФИО, дата рождения и адрес. */
+/** Модальное окно правки пациента: ФИО, дата рождения, адрес и ссылка на карту в РМИС. */
 export default function PatientEditModal({
   patient,
   onClose,
@@ -70,8 +83,11 @@ export default function PatientEditModal({
   const [patronymic, setPatronymic] = useState(patient.patronymic)
   const [birthDate, setBirthDate] = useState(() => toBirthDateInput(patient.birthDate))
   const [address, setAddress] = useState(patient.address)
+  const [rmisUrl, setRmisUrl] = useState(patient.rmisUrl ?? '')
   /** Показываем ошибку даты только после того, как поле покинули или пытались сохранить. */
   const [birthDateTouched, setBirthDateTouched] = useState(false)
+  /** То же для ссылки РМИС: подсвечиваем её после ухода из поля или попытки сохранить. */
+  const [rmisUrlTouched, setRmisUrlTouched] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -89,7 +105,8 @@ export default function PatientEditModal({
     firstName: firstName.trim(),
     patronymic: patronymic.trim(),
     birthDate,
-    address: address.trim()
+    address: address.trim(),
+    rmisUrl: rmisUrl.trim()
   }
 
   // Пустое сохранение бессмысленно: кнопка оживает только после реальной правки.
@@ -98,19 +115,23 @@ export default function PatientEditModal({
     input.firstName !== patient.firstName ||
     input.patronymic !== patient.patronymic ||
     input.birthDate !== patient.birthDate ||
-    input.address !== patient.address
+    input.address !== patient.address ||
+    input.rmisUrl !== (patient.rmisUrl ?? '')
 
   const birthDateError = validateBirthDate(birthDate)
   const showBirthDateError = birthDateTouched && birthDateError !== null
+  const rmisUrlError = validateRmisUrl(input.rmisUrl)
+  const showRmisUrlError = rmisUrlTouched && rmisUrlError !== null
   const canSubmit = isDirty && !saving
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
     if (!canSubmit) return
 
-    // Дату проверяем повторно: пользователь мог отправить форму, не покидая поле.
-    if (birthDateError !== null) {
-      setBirthDateTouched(true)
+    // Дату и ссылку проверяем повторно: пользователь мог отправить форму, не покидая поле.
+    if (birthDateError !== null || rmisUrlError !== null) {
+      if (birthDateError !== null) setBirthDateTouched(true)
+      if (rmisUrlError !== null) setRmisUrlTouched(true)
       return
     }
 
@@ -218,6 +239,27 @@ export default function PatientEditModal({
                 onChange={(event) => setAddress(event.target.value)}
                 className={`${inputClassName} resize-none`}
               />
+            </label>
+
+            <label className="flex flex-col gap-1">
+              <span className={labelClassName}>Ссылка на карту в РМИС</span>
+              <input
+                type="text"
+                value={rmisUrl}
+                spellCheck={false}
+                placeholder="https://…"
+                aria-invalid={showRmisUrlError}
+                onChange={(event) => setRmisUrl(event.target.value)}
+                onBlur={() => setRmisUrlTouched(true)}
+                className={inputClassName}
+              />
+              {showRmisUrlError ? (
+                <span className="text-xs leading-snug text-red-600">{rmisUrlError}</span>
+              ) : (
+                <span className="text-xs leading-snug text-neutral-500">
+                  Если поле пустое, кнопка «РМИС» в карточке будет неактивна.
+                </span>
+              )}
             </label>
 
             {error !== null && <p className="text-xs leading-snug text-red-600">{error}</p>}

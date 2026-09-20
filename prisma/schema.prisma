@@ -32,7 +32,8 @@ model XrayPatient {
   birthDate  String  @map("birth_date")
   address    String
   createdAt  String  @map("created_at")
-  // Ссылка на карту в РМИС (в v1 заполнена не у всех); в UI v2 пока не выводится.
+  // Ссылка на карту в РМИС (в v1 заполнена не у всех); выводится кнопкой «РМИС»
+  // в карточке пациента и правится в модальном окне.
   rmisUrl    String? @map("rmis_url")
 
   @@index([birthDate], map: "idx_xray_patients_birth_date")

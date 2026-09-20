@@ -83,9 +83,10 @@ async function smokeTestPatients(): Promise<void> {
     throw new Error(`[smoke] patient search: мусорный запрос дал ${garbage.total} совпадений`)
   }
 
-  // Правка карточки проверяется без порчи данных: сохраняем те же значения и ждём
-  // их обратно. Дата рождения обязательно в формате ДД.ММ.ГГГГ — тогда main переведёт
-  // её в тот же вид, в котором держит колонку, и строка останется байт в байт.
+  // Правка карточки проверяется без порчи данных: сохраняем те же значения (включая
+  // ссылку на РМИС) и ждём их обратно. Дата рождения обязательно в формате ДД.ММ.ГГГГ —
+  // тогда main переведёт её в тот же вид, в котором держит колонку, и строка останется
+  // байт в байт.
   const candidate = any.items.find((patient) => /^\d{2}\.\d{2}\.\d{4}$/.test(patient.birthDate))
   if (candidate === undefined) {
     console.log('[smoke] patient update: нет строки с датой ДД.ММ.ГГГГ — проверка пропущена')
@@ -95,9 +96,17 @@ async function smokeTestPatients(): Promise<void> {
       firstName: candidate.firstName,
       patronymic: candidate.patronymic,
       birthDate: candidate.birthDate,
-      address: candidate.address
+      address: candidate.address,
+      rmisUrl: candidate.rmisUrl ?? ''
     })
-    for (const field of ['lastName', 'firstName', 'patronymic', 'birthDate', 'address'] as const) {
+    for (const field of [
+      'lastName',
+      'firstName',
+      'patronymic',
+      'birthDate',
+      'address',
+      'rmisUrl'
+    ] as const) {
       if (updated[field] !== candidate[field]) {
         throw new Error(
           `[smoke] patient update: поле ${field} изменилось при сохранении тех же данных`
