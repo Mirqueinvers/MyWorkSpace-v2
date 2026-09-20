@@ -100,8 +100,6 @@ export default function PatientEditModal({
   const [rmisPatientId, setRmisPatientId] = useState(
     patient.rmisPatientId === null ? '' : String(patient.rmisPatientId)
   )
-  /** В поле вставили ссылку: показываем, что id взят из неё (подсказка, а не ошибка). */
-  const [rmisIdFromLink, setRmisIdFromLink] = useState(false)
   /** Показываем ошибку даты только после того, как поле покинули или пытались сохранить. */
   const [birthDateTouched, setBirthDateTouched] = useState(false)
   /** То же для поля РМИС: подсвечиваем его после ухода из поля или попытки сохранить. */
@@ -117,16 +115,6 @@ export default function PatientEditModal({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose, saving])
-
-  /**
-   * Правка поля РМИС: вставленную ссылку сразу превращаем в id. Подсказку показываем
-   * только когда ссылку действительно «съели» до id, а не когда набрали цифры руками.
-   */
-  const handleRmisPatientIdChange = (raw: string): void => {
-    const value = toRmisPatientIdField(raw)
-    setRmisPatientId(value)
-    setRmisIdFromLink(value !== raw)
-  }
 
   const input: PatientUpdateInput = {
     lastName: lastName.trim(),
@@ -277,18 +265,12 @@ export default function PatientEditModal({
                 spellCheck={false}
                 placeholder="например, 986515"
                 aria-invalid={showRmisPatientIdError}
-                onChange={(event) => handleRmisPatientIdChange(event.target.value)}
+                onChange={(event) => setRmisPatientId(toRmisPatientIdField(event.target.value))}
                 onBlur={() => setRmisPatientIdTouched(true)}
                 className={inputClassName}
               />
-              {showRmisPatientIdError ? (
+              {showRmisPatientIdError && (
                 <span className="text-xs leading-snug text-red-600">{rmisPatientIdError}</span>
-              ) : (
-                <span className="text-xs leading-snug text-neutral-500">
-                  {rmisIdFromLink ? 'Из вставленной ссылки взят id пациента. ' : ''}
-                  Вставляйте ссылку из РМИС целиком — в поле останется только id. Ссылки на услугу,
-                  карту и БЦА в карточке собираются из него; пустое поле отключает кнопки.
-                </span>
               )}
             </label>
 
