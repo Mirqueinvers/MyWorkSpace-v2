@@ -74,14 +74,15 @@ export default function PatientCard({
 
   const name = [patient.lastName, patient.firstName, patient.patronymic].filter(Boolean).join(' ')
   const age = getAge(patient.birthDate)
-  const birthDateLabel = age === null ? patient.birthDate || '—' : `${patient.birthDate} (${age})`
+  const birthDateLabel =
+    age === null ? patient.birthDate || '—' : `${patient.birthDate} (${age} лет)`
 
   return (
     // Карта открывается вместо поиска и занимает всю ширину рабочей области,
     // поднимаясь выше его — без рамки, чтобы читалась как страница, а не как блок.
     // Текст отступает от края: pt-10 сверху, px-20 по бокам.
     <div className="flex h-full w-full flex-col px-20 pt-10">
-      <div className="flex shrink-0 items-center justify-between gap-3">
+      <div className="flex shrink-0 items-center gap-3">
         <button
           type="button"
           onClick={onBack}
@@ -94,27 +95,26 @@ export default function PatientCard({
           <BackIcon />
           Назад к поиску
         </button>
-
-        {/* Правка данных пациента открывается модальным окном поверх карточки. */}
-        <button
-          type="button"
-          aria-label="Редактировать данные пациента"
-          title="Редактировать"
-          onClick={() => setIsEditing(true)}
-          className={
-            'inline-flex shrink-0 items-center justify-center rounded-full p-2 text-neutral-500 ' +
-            'outline-none transition-colors duration-100 hover:bg-neutral-100 hover:text-neutral-900 ' +
-            'focus-visible:ring-2 focus-visible:ring-sky-300'
-          }
-        >
-          <EditIcon />
-        </button>
       </div>
 
       <section className="mt-3 min-h-0 flex-1 overflow-y-auto">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h2 className="text-xl font-semibold tracking-tight">{name}</h2>
           <p className="text-sm tabular-nums text-neutral-500">{birthDateLabel}</p>
+          {/* Правка данных пациента открывается модальным окном поверх карточки. */}
+          <button
+            type="button"
+            aria-label="Редактировать данные пациента"
+            title="Редактировать"
+            onClick={() => setIsEditing(true)}
+            className={
+              'inline-flex shrink-0 items-center justify-center rounded-full p-1 text-neutral-500 ' +
+              'outline-none transition-colors duration-100 hover:bg-neutral-100 hover:text-neutral-900 ' +
+              'focus-visible:ring-2 focus-visible:ring-sky-300'
+            }
+          >
+            <EditIcon />
+          </button>
         </div>
 
         <p className="mt-1.5 text-sm text-neutral-600">{patient.address || '—'}</p>
