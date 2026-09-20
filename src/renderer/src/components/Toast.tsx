@@ -71,7 +71,7 @@ export default function Toast({ toast }: ToastProps): React.JSX.Element | null {
         role="status"
         aria-live="polite"
         className={
-          'toast-in flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium ' +
+          'toast-in flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium ' +
           'shadow-lg shadow-neutral-900/5 ' +
           TONE_CLASSES[toast.tone]
         }
