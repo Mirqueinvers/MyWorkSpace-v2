@@ -230,8 +230,9 @@ export default function PatientCard({
       </section>
 
       {/* Окно разделов пациента: вкладки по верхнему краю переключают содержимое
-          внутри окна, высота ограничена остатком карточки. */}
-      <PatientTabs />
+          внутри окна, высота ограничена остатком карточки. «Рентген» читает
+          исследования пациента по его id (PatientXrayStudies). */}
+      <PatientTabs patientId={patient.id} />
 
       {isEditing && (
         <PatientFormModal

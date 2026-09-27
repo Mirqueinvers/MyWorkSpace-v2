@@ -39,9 +39,48 @@ model Patient {
   // у всех пациентов один и тот же текст на ~1.8 КБ, отличавшийся только этим id.
   rmisPatientId Int? @map("rmis_patient_id")
 
+  // Рентгенологические исследования пациента (вкладка «Рентген» в карте). Строки приносит
+  // разовый перенос из v1, приложение их только показывает.
+  xrayStudies XrayStudy[]
+
   @@index([birthDate], map: "idx_patients_birth_date")
   @@index([createdAt(sort: Desc), id(sort: Desc)], map: "idx_patients_created_at")
   @@map("patients")
+}
+
+// Рентгенологические исследования: таблица приложения повторяет формат v1 — строки
+// приносит разовый `npm run db:import` (scripts/import-v1-db.mjs), а приложение их
+// показывает во вкладке «Рентген» карты пациента (src/main/xray.ts). Колонки названы как
+// в источнике, поэтому перенос идёт «байт в байт», а внешний ключ повторяет v1:
+// исследование живёт ровно столько, сколько его пациент.
+model XrayStudy {
+  id                Int    @id @default(autoincrement())
+  patientId         Int    @map("patient_id")
+  /// Направительный диагноз, заполняется сокращениями: «Перел пр плеч пр лопат».
+  referralDiagnosis String @map("referral_diagnosis")
+  /// Область исследования: «Верхние конечности», «Органы грудной клетки».
+  studyArea         String @map("study_area")
+  /// Вид исследования: «Рентген», «Урография».
+  studyType         String @map("study_type")
+  /// Размер кассеты: «30х40».
+  cassette          String
+  /// Число снимков.
+  studyCount        Int    @map("study_count")
+  /// Доза текстом, как в v1: «0.520».
+  radiationDose     String @map("radiation_dose")
+  /// Кто направил: «Терапевт», «Хирург».
+  referredBy        String @map("referred_by")
+  /// Когда строка заведена (ISO-строка; поле нигде не читается).
+  createdAt         String @map("created_at")
+  /// Дата исследования 'YYYY-MM-DD' — по ней список сортируется (свежие сверху).
+  studyDate         String @map("study_date")
+  /// Описание исследования вместе с заключением, многострочный текст; '' — не заполнено.
+  description       String
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, createdAt(sort: Desc), id(sort: Desc)], map: "idx_xray_studies_patient_created_at")
+  @@map("xray_studies")
 }
 
 // Пользовательское напоминание.

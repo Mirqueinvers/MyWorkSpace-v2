@@ -6,7 +6,8 @@ import type {
   PatientInput,
   PatientSearchResult,
   ReminderDto,
-  ReminderInput
+  ReminderInput,
+  XrayStudyDto
 } from '@shared/ipc'
 
 // Кастомный titlebar: методы управления окном и подписка на смену состояния.
@@ -75,11 +76,22 @@ const patients = {
   }
 }
 
+// Рентген: чтение исследований пациента (таблица xray_studies в main process).
+const xray = {
+  studies: (patientId: number): Promise<XrayStudyDto[]> => {
+    return ipcRenderer.invoke('xray:studies', patientId) as Promise<XrayStudyDto[]>
+  },
+  count: (): Promise<number> => {
+    return ipcRenderer.invoke('xray:count') as Promise<number>
+  }
+}
+
 // Явная типизация по контракту: если объект разойдётся с Api, сборка упадёт.
 const api: Api = {
   windowControls,
   reminders,
-  patients
+  patients,
+  xray
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to

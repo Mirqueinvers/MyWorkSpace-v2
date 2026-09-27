@@ -273,11 +273,21 @@ export async function updatePatient(id: number, input: PatientInput): Promise<Pa
 
 /**
  * Удаляет пациента из таблицы v2 (кнопка «Удалить пациента» в правке карточки).
+ *
+ * Вместе с пациентом уходят его рентген-исследования: связь повторяет внешний ключ v1
+ * (ON DELETE CASCADE), но полагаться на него одного нельзя — соединение SQLite открыто
+ * без включённых внешних ключей, и строки исследований остались бы висеть без пациента.
+ * Поэтому чистим их сами, в одной транзакции с удалением карточки.
+ *
  * Кэш разобранных строк сбрасываем сразу, как и у других своих записей: в нём лежит
  * выдача поиска целиком, и держать в ней удалённую строку нечего.
  */
 export async function deletePatient(id: number): Promise<void> {
-  await getPrisma().patient.delete({ where: { id } })
+  const prisma = getPrisma()
+  await prisma.$transaction([
+    prisma.xrayStudy.deleteMany({ where: { patientId: id } }),
+    prisma.patient.delete({ where: { id } })
+  ])
   cache = null
 }
 

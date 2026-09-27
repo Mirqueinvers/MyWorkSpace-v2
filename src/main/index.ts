@@ -13,6 +13,7 @@ import { disconnectPrisma, ensureDatabaseSchema } from './db'
 import type { PatientInput, ReminderInput } from '../shared/ipc'
 import { addPatient, countPatients, deletePatient, searchPatients, updatePatient } from './patients'
 import { addReminder, deleteReminder, listReminders, startReminderScheduler } from './reminders'
+import { countXrayStudies, listXrayStudies } from './xray'
 import { smokeTest } from './smoke'
 
 /**
@@ -101,6 +102,19 @@ function registerPatientIpc(): void {
 
   ipcMain.handle('patients:delete', async (_event, id: number) => {
     await deletePatient(id)
+  })
+}
+
+// Рентген: таблица xray_studies — только чтение. Строки приносит разовый перенос из v1,
+// поэтому из интерфейса ни создания, ни правок нет: вкладка «Рентген» показывает
+// исследования пациента.
+function registerXrayIpc(): void {
+  ipcMain.handle('xray:studies', async (_event, patientId: number) => {
+    return listXrayStudies(patientId)
+  })
+
+  ipcMain.handle('xray:count', async () => {
+    return countXrayStudies()
   })
 }
 
@@ -194,6 +208,7 @@ if (!hasSingleInstanceLock) {
     await ensureDatabaseSchema()
     registerReminderIpc()
     registerPatientIpc()
+    registerXrayIpc()
     createWindow()
     startReminderScheduler(broadcastRemindersChanged)
 

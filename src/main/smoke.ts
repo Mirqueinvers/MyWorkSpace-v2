@@ -10,6 +10,7 @@ import {
   updatePatient
 } from './patients'
 import { addReminder, deleteReminder, listReminders } from './reminders'
+import { countXrayStudies, listXrayStudies } from './xray'
 
 /**
  * Headless-проверка Prisma/SQLite: запускается вместо окна приложения.
@@ -22,6 +23,11 @@ import { addReminder, deleteReminder, listReminders } from './reminders'
  * на ней поиск, правку и удаление и убирает её в конце, поэтому включается так:
  *
  *   $env:SMOKE_TEST='1'; $env:SMOKE_TEST_PATIENTS='1'; npx electron .
+ *
+ * Раздел «Рентген» проверяется так же отдельно — он тоже пишет данные (временный
+ * пациент и два исследования к нему):
+ *
+ *   $env:SMOKE_TEST='1'; $env:SMOKE_TEST_XRAY='1'; npx electron .
  *
  * Печатает отчёт и завершает процесс кодом 0 (успех) или 1 (ошибка).
  */
@@ -80,6 +86,109 @@ async function smokeTestPatients(): Promise<void> {
         // Уже удалено проверкой удаления — не критично для smoke-теста.
       }
       console.log('[smoke] проверочный пациент удалён — база осталась как была')
+    }
+  }
+}
+
+/**
+ * Проверка вкладки «Рентген» на временных данных: заводит пациента, привязывает к нему
+ * два исследования и читает их тем же методом, что и карточка (listXrayStudies).
+ * Проверяем то, на что опирается UI: порядок «свежие сверху», переносы строк в описании,
+ * типы полей, пустое описание и то, что чужие строки в выдачу не попадают.
+ * В конце пациент удаляется — вместе с ним должны уйти и его исследования.
+ */
+async function smokeTestXray(): Promise<void> {
+  const patient = await addPatient({
+    lastName: 'Рентгенов',
+    firstName: 'Иван',
+    patronymic: 'Петрович',
+    birthDate: '03.03.1973',
+    address: 'адрес проверки рентгена',
+    rmisPatientId: ''
+  })
+  const prisma = getPrisma()
+  const description = 'Рентгенография кисти в двух проекциях.\n\nЗаключение: без патологии.'
+  const study = {
+    referralDiagnosis: 'Ушиб кисти',
+    studyArea: 'Верхние конечности',
+    studyType: 'Рентген',
+    cassette: '24х30',
+    studyCount: 2,
+    radiationDose: '0.020',
+    referredBy: 'Травматолог',
+    createdAt: new Date().toISOString(),
+    description
+  }
+
+  try {
+    // Старое исследование: в выдаче должно стоять после нового (2030-05-05).
+    await prisma.xrayStudy.create({
+      data: { ...study, patientId: patient.id, studyDate: '2030-01-01' }
+    })
+    await prisma.xrayStudy.create({
+      data: {
+        ...study,
+        patientId: patient.id,
+        studyDate: '2030-05-05',
+        studyArea: 'Органы грудной клетки',
+        cassette: '35х35',
+        studyCount: 1,
+        radiationDose: '0.520',
+        referredBy: 'Терапевт',
+        referralDiagnosis: 'Профилактический осмотр',
+        description: ''
+      }
+    })
+
+    const studies = await listXrayStudies(patient.id)
+    if (studies.length !== 2) {
+      throw new Error(`[smoke] xray: ждали 2 исследования, получили ${studies.length}`)
+    }
+    if (studies.some((item) => item.patientId !== patient.id)) {
+      throw new Error('[smoke] xray: в выдачу попали исследования другого пациента')
+    }
+    if (studies[0].studyDate !== '2030-05-05' || studies[1].studyDate !== '2030-01-01') {
+      throw new Error(
+        `[smoke] xray: порядок не «свежие сверху» (${studies.map((item) => item.studyDate).join(', ')})`
+      )
+    }
+    if (studies[0].description !== '') {
+      throw new Error('[smoke] xray: пустое описание пришло не пустым')
+    }
+    if (studies[1].description !== description) {
+      throw new Error('[smoke] xray: описание искажено (переносы строк не сохранились)')
+    }
+    const newer = studies[0]
+    if (
+      newer.studyCount !== 1 ||
+      newer.cassette !== '35х35' ||
+      newer.radiationDose !== '0.520' ||
+      newer.referredBy !== 'Терапевт' ||
+      newer.studyType !== 'Рентген' ||
+      newer.studyArea !== 'Органы грудной клетки' ||
+      newer.referralDiagnosis !== 'Профилактический осмотр'
+    ) {
+      throw new Error('[smoke] xray: поля исследования разошлись с записанными')
+    }
+    if ((await countXrayStudies()) < 2) {
+      throw new Error('[smoke] xray: count не увидел заведённые исследования')
+    }
+    console.log('[smoke] xray studies ok (2 исследования, свежие сверху)')
+
+    // Удаление пациента уносит и его исследования: строки не должны остаться без пациента.
+    await deletePatient(patient.id)
+    const orphans = await prisma.xrayStudy.count({ where: { patientId: patient.id } })
+    if (orphans !== 0) {
+      throw new Error(`[smoke] xray: после удаления пациента осталось ${orphans} исследований`)
+    }
+    console.log('[smoke] xray cascade ok (исследования ушли вместе с пациентом)')
+  } finally {
+    // Сюда попадаем, если проверка упала раньше удаления: убираем строки, чтобы база
+    // осталась такой, какой была. Повторное удаление не мешает — записей уже нет.
+    try {
+      await deletePatient(patient.id)
+    } catch {
+      // Пациента уже удалили проверкой выше — не критично для smoke-теста.
     }
   }
 }
@@ -292,6 +401,10 @@ export async function smokeTest(): Promise<void> {
 
     if (process.env.SMOKE_TEST_PATIENTS === '1') {
       await smokeTestPatients()
+    }
+
+    if (process.env.SMOKE_TEST_XRAY === '1') {
+      await smokeTestXray()
     }
 
     app.exit(0)

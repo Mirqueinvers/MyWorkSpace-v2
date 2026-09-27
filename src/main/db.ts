@@ -64,6 +64,7 @@ export async function ensureDatabaseSchema(): Promise<void> {
   `)
   await ensureReminderColumn('firedAt', 'DATETIME')
   await ensurePatientsTable()
+  await ensureXrayStudiesTable()
 }
 
 /**
@@ -93,6 +94,38 @@ async function ensurePatientsTable(): Promise<void> {
   )
   await prisma.$executeRawUnsafe(
     `CREATE INDEX IF NOT EXISTS "idx_patients_created_at" ON "patients"("created_at" DESC, "id" DESC)`
+  )
+}
+
+/**
+ * Рентгенологические исследования пациента. Схема синхронизирована с миграцией
+ * prisma/migrations/*_add_xray_studies/migration.sql: колонки повторяют v1 (строки
+ * приносит перенос «байт в байт»), а внешний ключ — как в источнике, поэтому удаление
+ * пациента уносит и его исследования.
+ */
+async function ensureXrayStudiesTable(): Promise<void> {
+  const prisma = getPrisma()
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "xray_studies" (
+      "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+      "patient_id" INTEGER NOT NULL,
+      "referral_diagnosis" TEXT NOT NULL,
+      "study_area" TEXT NOT NULL,
+      "study_type" TEXT NOT NULL,
+      "cassette" TEXT NOT NULL,
+      "study_count" INTEGER NOT NULL,
+      "radiation_dose" TEXT NOT NULL,
+      "referred_by" TEXT NOT NULL,
+      "created_at" TEXT NOT NULL,
+      "study_date" TEXT NOT NULL DEFAULT '',
+      "description" TEXT NOT NULL DEFAULT '',
+      CONSTRAINT "xray_studies_patient_id_fkey" FOREIGN KEY ("patient_id")
+        REFERENCES "patients" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+    )
+  `)
+  await prisma.$executeRawUnsafe(
+    `CREATE INDEX IF NOT EXISTS "idx_xray_studies_patient_created_at"` +
+      ` ON "xray_studies"("patient_id", "created_at" DESC, "id" DESC)`
   )
 }
 

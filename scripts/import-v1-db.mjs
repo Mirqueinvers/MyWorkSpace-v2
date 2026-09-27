@@ -1,12 +1,18 @@
 #!/usr/bin/env node
 /**
- * Разовый перенос пациентов из базы v1 в собственную таблицу приложения v2 (patients).
- * В v1 та же таблица называется xray_patients, поэтому имена источника и цели разведены
- * (SOURCE_TABLE и TARGET_TABLE) — приложение свою таблицу переименовывать не должно.
+ * Разовый перенос данных из базы v1 в собственные таблицы приложения v2.
  *
- * Приложение ведёт таблицу пациентов само: ищет, правит и создаёт строки. Данные,
+ * Переносятся две таблицы (см. TABLES): пациенты и рентгенологические исследования.
+ * Пациенты в v1 называются xray_patients — имена источника и цели разведены
+ * (source/target), потому что приложение свою таблицу переименовывать не должно;
+ * исследования в обеих базах лежат в xray_studies, поэтому у них имена совпадают.
+ * Порядок заливки — как в TABLES: строки исследований ссылаются на пациента внешним
+ * ключом, поэтому пациенты идут первыми.
+ *
+ * Приложение ведёт таблицу пациентов само: ищет, правит и создаёт строки. Таблица
+ * исследований — только на чтение (вкладка «Рентген» карты пациента). Данные,
  * накопленные в v1, приносит этот скрипт — запускается один раз, после чего v1 больше
- * не нужна. Схему таблицы он берёт из миграции Prisma, поэтому база, наполненная
+ * не нужна. Схему таблиц он берёт из миграций Prisma, поэтому база, наполненная
  * импортом, устроена так же, как созданная приложением «с нуля».
  *
  * Отдельный шаг — id пациента в РМИС: в v1 он лежал внутри ссылки rmis_url (ссылка
@@ -14,7 +20,7 @@
  * колонка rmis_patient_id, из которой приложение собирает ссылки (src/shared/rmis.ts).
  * Поэтому rmis_url не копируется как есть, а разбирается на id.
  *
- * Внимание: импорт перезаписывает таблицу целиком — это разовая заливка данных v1.
+ * Внимание: импорт перезаписывает таблицы целиком — это разовая заливка данных v1.
  * Пациенты, заведённые или отредактированные в v2, при повторном запуске будут
  * затёрты, поэтому после перехода скрипт больше не нужен.
  *
@@ -38,22 +44,50 @@ import { config as loadEnv } from 'dotenv'
 import { PROJECT_ROOT, defaultAppDatabasePath } from './lib/app-paths.mjs'
 import { readRmisPatientId } from './lib/rmis-url.mjs'
 
-/** Таблица приложения v2, в которую заливаются данные: своя, а не зеркало v1. */
-const TARGET_TABLE = 'patients'
-/** Как эта же таблица называется в базе v1: оттуда берётся содержимое. */
-const SOURCE_TABLE = 'xray_patients'
-/** Колонки для переноса: порядок и состав совпадают с миграцией Prisma. */
-const COLUMNS = [
-  'id',
-  'last_name',
-  'first_name',
-  'patronymic',
-  'birth_date',
-  'address',
-  'created_at'
+/**
+ * Что переносим: таблица приложения, её имя в источнике, колонки и суффикс миграции,
+ * из которой берётся DDL. Порядок записи — порядок заливки: строки исследований
+ * ссылаются на пациента внешним ключом, поэтому пациенты идут первыми.
+ */
+const TABLES = [
+  {
+    /** Таблица приложения v2, в которую заливаются данные: своя, а не зеркало v1. */
+    target: 'patients',
+    /** Как эта же таблица называется в базе v1: оттуда берётся содержимое. */
+    source: 'xray_patients',
+    /** Без неё переносить нечего — источник обязан содержать эту таблицу. */
+    required: true,
+    /** Суффикс имени миграции, создающей таблицу. */
+    migrationSuffix: '_add_patients',
+    /** Колонки для переноса: порядок и состав совпадают с миграцией Prisma. */
+    columns: ['id', 'last_name', 'first_name', 'patronymic', 'birth_date', 'address', 'created_at']
+  },
+  {
+    /** Рентгенологические исследования: в v1 и v2 таблица называется одинаково. */
+    target: 'xray_studies',
+    source: 'xray_studies',
+    /** Старая база могла её не иметь — тогда перенос пропускаем с предупреждением. */
+    required: false,
+    migrationSuffix: '_add_xray_studies',
+    columns: [
+      'id',
+      'patient_id',
+      'referral_diagnosis',
+      'study_area',
+      'study_type',
+      'cassette',
+      'study_count',
+      'radiation_dose',
+      'referred_by',
+      'created_at',
+      'study_date',
+      'description'
+    ]
+  }
 ]
-/** Суффикс имени миграции, создающей таблицу. */
-const MIGRATION_SUFFIX = '_add_patients'
+
+/** Пациенты: к ним относятся и ссылка РМИС в источнике, и разбор id из неё. */
+const PATIENTS = TABLES[0]
 /** В v1 id пациента РМИС спрятан внутри ссылки — она переносится в id разбором. */
 const SOURCE_RMIS_URL = 'rmis_url'
 /** Колонка v2, в которую попадает разобранный id (ссылки собирает src/shared/rmis.ts). */
@@ -66,9 +100,9 @@ function fail(message) {
 
 function printUsage() {
   console.log(`
-Перенос пациентов из базы v1 в базу приложения v2.
+Перенос данных из базы v1 в базу приложения v2.
 
-  Таблица v1 ${SOURCE_TABLE} → таблица приложения ${TARGET_TABLE}.
+${TABLES.map((plan) => `  ${plan.source} → ${plan.target}`).join('\n')}
 
   npm run db:import -- "<путь к базе v1>" [<путь к myworkspace.db>]
   npm run db:import -- --src "<путь к базе v1>" [--dst "<путь к myworkspace.db>"]
@@ -106,12 +140,12 @@ function parseArgs(argv) {
 }
 
 /** Читает DDL из миграции Prisma: единственный источник правды по схеме таблицы. */
-function readCreateStatements() {
+function readCreateStatements(migrationSuffix) {
   const migrationsDir = join(PROJECT_ROOT, 'prisma', 'migrations')
   if (!existsSync(migrationsDir)) fail(`не найдена папка миграций: ${migrationsDir}`)
 
-  const migration = readdirSync(migrationsDir).find((name) => name.endsWith(MIGRATION_SUFFIX))
-  if (!migration) fail(`в ${migrationsDir} нет миграции *${MIGRATION_SUFFIX}`)
+  const migration = readdirSync(migrationsDir).find((name) => name.endsWith(migrationSuffix))
+  if (!migration) fail(`в ${migrationsDir} нет миграции *${migrationSuffix}`)
 
   const sql = readFileSync(join(migrationsDir, migration, 'migration.sql'), 'utf8')
   // В миграции только CREATE TABLE и CREATE INDEX — делим по «;» в конце строки
@@ -147,7 +181,7 @@ const INDEX_NAME = /^CREATE(?:\s+UNIQUE)?\s+INDEX\s+"?([^"\s(]+)"?/i
  * Создаёт таблицу и индексы, которых ещё нет. Существующие объекты не трогаем:
  * так импорт не ломает базу, которую уже создало приложение (и наоборот).
  */
-function ensureSchemaObjects(db, statements) {
+function ensureSchemaObjects(db, statements, table) {
   const tables = existingObjects(db, 'table')
   const indexes = existingObjects(db, 'index')
 
@@ -159,9 +193,9 @@ function ensureSchemaObjects(db, statements) {
       indexes.add(indexName)
       continue
     }
-    if (tables.has(TARGET_TABLE)) continue
+    if (tables.has(table)) continue
     db.exec(statement)
-    tables.add(TARGET_TABLE)
+    tables.add(table)
   }
 }
 
@@ -176,9 +210,12 @@ function escapeSqlString(value) {
   return value.replace(/\\/g, '/').replace(/'/g, "''")
 }
 
-/** Заменяет содержимое таблицы приложения данными источника (одной транзакцией). */
-function copyRows(db, sourcePath, columns) {
-  const columnList = columns.map((column) => `"${column}"`).join(', ')
+/**
+ * Заменяет содержимое таблиц приложения данными источника. Все таблицы — в одной
+ * транзакции: база либо обновляется целиком, либо остаётся такой, какой была.
+ * Порядок таблиц — как в TABLES: строки исследований ссылаются на пациента.
+ */
+function replaceTables(db, sourcePath, plans) {
   db.exec(`ATTACH DATABASE '${escapeSqlString(sourcePath)}' AS v1`)
 
   try {
@@ -186,15 +223,20 @@ function copyRows(db, sourcePath, columns) {
     // запуск скрипта (или приложение) не влезет между DELETE и INSERT.
     db.exec('BEGIN IMMEDIATE')
     try {
-      const removed = db.prepare(`DELETE FROM main."${TARGET_TABLE}"`).run().changes
-      const copied = db
-        .prepare(
-          `INSERT INTO main."${TARGET_TABLE}" (${columnList})` +
-            ` SELECT ${columnList} FROM v1."${SOURCE_TABLE}"`
-        )
-        .run().changes
+      const results = []
+      for (const plan of plans) {
+        const columnList = plan.columns.map((column) => `"${column}"`).join(', ')
+        const removed = db.prepare(`DELETE FROM main."${plan.target}"`).run().changes
+        const copied = db
+          .prepare(
+            `INSERT INTO main."${plan.target}" (${columnList})` +
+              ` SELECT ${columnList} FROM v1."${plan.source}"`
+          )
+          .run().changes
+        results.push({ target: plan.target, removed, copied })
+      }
       db.exec('COMMIT')
-      return { removed, copied }
+      return results
     } catch (error) {
       db.exec('ROLLBACK')
       throw error
@@ -216,10 +258,10 @@ function copyRmisPatientIds(db, sourcePath, sourceColumns, targetColumns) {
 
   try {
     const rows = db
-      .prepare(`SELECT "id" AS id, "${SOURCE_RMIS_URL}" AS url FROM v1."${SOURCE_TABLE}"`)
+      .prepare(`SELECT "id" AS id, "${SOURCE_RMIS_URL}" AS url FROM v1."${PATIENTS.source}"`)
       .all()
     const update = db.prepare(
-      `UPDATE main."${TARGET_TABLE}" SET "${TARGET_RMIS_ID}" = ? WHERE "id" = ?`
+      `UPDATE main."${PATIENTS.target}" SET "${TARGET_RMIS_ID}" = ? WHERE "id" = ?`
     )
 
     let moved = 0
@@ -284,54 +326,92 @@ async function main() {
     fail('нужен Node.js 22.13+ — используется встроенный модуль node:sqlite')
   }
 
-  const { migration, statements } = readCreateStatements()
+  // Миграции читаем до открытия баз: отсутствие нужной схемы должно останавливать импорт
+  // сразу, а не после того, как часть таблиц уже перезаписана.
+  const plans = TABLES.map((plan) => ({ ...plan, ...readCreateStatements(plan.migrationSuffix) }))
   const source = new DatabaseSync(sourcePath, { readOnly: true })
   const target = new DatabaseSync(targetPath)
 
   try {
     target.exec('PRAGMA busy_timeout = 5000')
 
-    if (!existingObjects(source, 'table').has(SOURCE_TABLE)) {
-      fail(`в источнике нет таблицы ${SOURCE_TABLE}: ${sourcePath}`)
+    const sourceTables = existingObjects(source, 'table')
+    const required = TABLES.find((plan) => plan.required && !sourceTables.has(plan.source))
+    if (required !== undefined) {
+      fail(`в источнике нет таблицы ${required.source}: ${sourcePath}`)
     }
 
-    console.log(`[db:import] источник  : ${sourcePath} (${SOURCE_TABLE})`)
-    console.log(`[db:import] цель      : ${targetPath} (${TARGET_TABLE})`)
-    console.log(`[db:import] схема     : миграция ${migration}`)
-
-    ensureSchemaObjects(target, statements)
-
-    const sourceColumns = tableColumns(source, 'main', SOURCE_TABLE)
-    const targetColumns = tableColumns(target, 'main', TARGET_TABLE)
-    const skipped = COLUMNS.filter(
-      (column) => !sourceColumns.has(column) || !targetColumns.has(column)
+    console.log(`[db:import] источник  : ${sourcePath}`)
+    console.log(
+      `[db:import] цель      : ${targetPath} (${TABLES.map((plan) => plan.target).join(', ')})`
     )
-    if (skipped.length > 0) {
-      console.warn(
-        `[db:import] внимание  : колонки ${skipped.join(', ')} пропущены (нет в источнике или в цели)`
+
+    // По каждой таблице: создаём недостающую схему в цели и оставляем те колонки,
+    // которые есть и у источника, и у цели (старая база v1 могла не иметь части колонок).
+    const pending = []
+    for (const plan of plans) {
+      if (!sourceTables.has(plan.source)) {
+        console.warn(
+          `[db:import] внимание  : в источнике нет таблицы ${plan.source} — ${plan.target} пропущена`
+        )
+        continue
+      }
+
+      ensureSchemaObjects(target, plan.statements, plan.target)
+
+      const sourceColumns = tableColumns(source, 'main', plan.source)
+      const targetColumns = tableColumns(target, 'main', plan.target)
+      const skipped = plan.columns.filter(
+        (column) => !sourceColumns.has(column) || !targetColumns.has(column)
+      )
+      if (skipped.length > 0) {
+        console.warn(
+          `[db:import] внимание  : ${plan.target}: колонки ${skipped.join(', ')} пропущены` +
+            ' (нет в источнике или в цели)'
+        )
+      }
+      const columns = plan.columns.filter(
+        (column) => sourceColumns.has(column) && targetColumns.has(column)
+      )
+      if (columns.length === 0) {
+        fail(`у таблиц ${plan.source} и ${plan.target} нет общих колонок — проверьте структуру баз`)
+      }
+
+      if (
+        plan.target === PATIENTS.target &&
+        sourceColumns.has(SOURCE_RMIS_URL) &&
+        !targetColumns.has(TARGET_RMIS_ID)
+      ) {
+        fail(
+          `в цели (${targetPath}) нет колонки ${TARGET_RMIS_ID}: схему обновляет приложение —` +
+            ' запустите его хотя бы раз (npm run dev) и повторите импорт'
+        )
+      }
+
+      console.log(`[db:import] схема     : ${plan.target} ← миграция ${plan.migration}`)
+      pending.push({
+        target: plan.target,
+        source: plan.source,
+        columns,
+        sourceColumns,
+        targetColumns
+      })
+    }
+
+    for (const result of replaceTables(target, sourcePath, pending)) {
+      console.log(
+        `[db:import] ${result.target.padEnd(12)}: удалено ${result.removed},` +
+          ` перенесено ${result.copied} строк(и)`
       )
     }
-    const columns = COLUMNS.filter(
-      (column) => sourceColumns.has(column) && targetColumns.has(column)
+
+    const patients = pending.find((plan) => plan.target === PATIENTS.target)
+    const rmisIds = copyRmisPatientIds(
+      target,
+      sourcePath,
+      patients.sourceColumns,
+      patients.targetColumns
     )
-    if (columns.length === 0) fail('у таблиц нет общих колонок — проверьте структуру баз')
-
-    if (sourceColumns.has(SOURCE_RMIS_URL) && !targetColumns.has(TARGET_RMIS_ID)) {
-      fail(
-        `в цели (${targetPath}) нет колонки ${TARGET_RMIS_ID}: схему обновляет приложение —` +
-          ' запустите его хотя бы раз (npm run dev) и повторите импорт'
-      )
-    }
-
-    const { removed, copied } = copyRows(target, sourcePath, columns)
-    const rmisIds = copyRmisPatientIds(target, sourcePath, sourceColumns, targetColumns)
-    const sourceFingerprint = fingerprint(source, SOURCE_TABLE, columns)
-    const targetFingerprint = fingerprint(target, TARGET_TABLE, columns)
-    const integrity = target.prepare('PRAGMA integrity_check').get().integrity_check
-    const sameContent = sourceFingerprint.digest === targetFingerprint.digest
-
-    console.log(`[db:import] удалено   : ${removed} строк(и)`)
-    console.log(`[db:import] перенесено: ${copied} строк(и)`)
     if (rmisIds === null) {
       console.log(`[db:import] id РМИС   : ссылок ${SOURCE_RMIS_URL} в источнике нет`)
     } else {
@@ -342,14 +422,24 @@ async function main() {
             : '')
       )
     }
+
+    // Сверяем содержимое источника и цели по каждой перенесённой таблице.
+    let sameContent = true
+    for (const plan of pending) {
+      const fromSource = fingerprint(source, plan.source, plan.columns)
+      const toTarget = fingerprint(target, plan.target, plan.columns)
+      const matches = fromSource.digest === toTarget.digest && fromSource.count === toTarget.count
+      sameContent = sameContent && matches
+      console.log(
+        `[db:import] проверка  : ${plan.target}: ${toTarget.count} строк(и),` +
+          ` sha256 ${matches ? 'совпадает' : 'НЕ СОВПАДАЕТ'}`
+      )
+    }
     console.log(
-      `[db:import] проверка  : ${targetFingerprint.count} строк(и) в цели, ` +
-        `sha256 ${sameContent ? 'совпадает' : 'НЕ СОВПАДАЕТ'}, integrity_check: ${integrity}`
+      `[db:import] integrity : ${target.prepare('PRAGMA integrity_check').get().integrity_check}`
     )
 
-    if (!sameContent || sourceFingerprint.count !== targetFingerprint.count) {
-      fail('содержимое цели отличается от источника — импорт выполнен некорректно')
-    }
+    if (!sameContent) fail('содержимое цели отличается от источника — импорт выполнен некорректно')
   } finally {
     source.close()
     target.close()

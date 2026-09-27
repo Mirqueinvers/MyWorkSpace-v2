@@ -109,9 +109,45 @@ export interface PatientsApi {
   delete: (id: number) => Promise<void>
 }
 
+/**
+ * Рентгенологическое исследование из таблицы xray_studies — то, что показывает вкладка
+ * «Рентген» в карте пациента. Данные приносит разовый перенос из v1, поэтому строки не
+ * создаются и не правятся из интерфейса: это чтение.
+ */
+export interface XrayStudyDto {
+  id: number
+  patientId: number
+  /** Дата исследования 'YYYY-MM-DD'; пустая строка — дата не заполнена. */
+  studyDate: string
+  /** Вид исследования: «Рентген», «Урография». */
+  studyType: string
+  /** Область исследования: «Верхние конечности», «Органы грудной клетки». */
+  studyArea: string
+  /** Размер кассеты: «30х40». */
+  cassette: string
+  /** Число снимков. */
+  studyCount: number
+  /** Доза текстом, как в v1: «0.520». */
+  radiationDose: string
+  /** Кто направил: «Терапевт», «Хирург». */
+  referredBy: string
+  /** Направительный диагноз: «Перел пр плеч пр лопат». */
+  referralDiagnosis: string
+  /** Описание исследования вместе с заключением, многострочный текст; '' — не заполнено. */
+  description: string
+}
+
+export interface XrayApi {
+  /** Исследования пациента, свежие сверху (по дате исследования). */
+  studies: (patientId: number) => Promise<XrayStudyDto[]>
+  /** Сколько исследований в базе (0 — данные из v1 ещё не перенесены). */
+  count: () => Promise<number>
+}
+
 /** Полный API, который preload отдаёт в renderer как window.api. */
 export interface Api {
   windowControls: WindowControlsApi
   reminders: RemindersApi
   patients: PatientsApi
+  xray: XrayApi
 }

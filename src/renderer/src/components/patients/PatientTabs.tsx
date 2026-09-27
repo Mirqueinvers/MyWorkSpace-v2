@@ -1,35 +1,42 @@
 import { useRef, useState } from 'react'
+import PatientXrayStudies from './PatientXrayStudies'
 
 /**
  * Разделы карты пациента — вкладки контентного окна под кнопками РМИС.
  *
- * Данных за ними пока нет: разделы заведены каркасом, чтобы место под снимки,
- * осмотры и документы было видно уже сейчас, а сами окна не перекраивались,
- * когда появится хранение. `hint` — что именно здесь окажется.
+ * Данные есть только у «Рентгена»: исследования пациента приходят из main (таблица
+ * xray_studies) и рисуются PatientXrayStudies. Остальные разделы — каркас: место под
+ * снимки, осмотры и документы видно уже сейчас, а сами окна не перекраиваются, когда
+ * появится хранение. Подсказка в панели говорит, что здесь окажется.
  */
 const PATIENT_TABS = [
-  { id: 'xray', label: 'Рентген', hint: 'Раздел пока пуст — снимки рентгена появятся здесь.' },
-  {
-    id: 'fluorography',
-    label: 'Флюорография',
-    hint: 'Раздел пока пуст — флюорографии появятся здесь.'
-  },
-  { id: 'ultrasound', label: 'УЗИ', hint: 'Раздел пока пуст — заключения УЗИ появятся здесь.' },
-  {
-    id: 'dermatologist',
-    label: 'Дерматолог',
-    hint: 'Раздел пока пуст — осмотры дерматолога появятся здесь.'
-  },
-  { id: 'checkups', label: 'Мед. осмотры', hint: 'Раздел пока пуст — медосмотры появятся здесь.' },
-  {
-    id: 'sick-leaves',
-    label: 'Больничные листы',
-    hint: 'Раздел пока пуст — больничные листы появятся здесь.'
-  },
-  { id: 'certificates', label: 'Справки', hint: 'Раздел пока пуст — справки появятся здесь.' }
+  { id: 'xray', label: 'Рентген' },
+  { id: 'fluorography', label: 'Флюорография' },
+  { id: 'ultrasound', label: 'УЗИ' },
+  { id: 'dermatologist', label: 'Дерматолог' },
+  { id: 'checkups', label: 'Мед. осмотры' },
+  { id: 'sick-leaves', label: 'Больничные листы' },
+  { id: 'certificates', label: 'Справки' }
 ] as const
 
 type PatientTabId = (typeof PATIENT_TABS)[number]['id']
+
+/** Разделы без данных: id → подсказка, что в них появится. */
+type EmptyTabId = Exclude<PatientTabId, 'xray'>
+
+const EMPTY_TAB_HINTS: Record<EmptyTabId, string> = {
+  fluorography: 'Раздел пока пуст — флюорографии появятся здесь.',
+  ultrasound: 'Раздел пока пуст — заключения УЗИ появятся здесь.',
+  dermatologist: 'Раздел пока пуст — осмотры дерматолога появятся здесь.',
+  checkups: 'Раздел пока пуст — медосмотры появятся здесь.',
+  'sick-leaves': 'Раздел пока пуст — больничные листы появятся здесь.',
+  certificates: 'Раздел пока пуст — справки появятся здесь.'
+}
+
+interface PatientTabsProps {
+  /** id пациента: раздел «Рентген» читает по нему исследования. */
+  patientId: number
+}
 
 /**
  * Активная вкладка — подчёркнутая линией снизу (border-b-2 с отрицательным отступом
@@ -51,7 +58,7 @@ const tabClassName = (isActive: boolean): string =>
  * Переключение сделано по правилам роли `tab`: фокус в списке один (roving tabindex),
  * стрелки и Home/End двигают выбор вместе с фокусом, а Tab уходит из полосы в панель.
  */
-export default function PatientTabs(): React.JSX.Element {
+export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.Element {
   const [activeId, setActiveId] = useState<PatientTabId>('xray')
   /** Кнопки вкладок: стрелкам нужен доступ к соседям, чтобы перевести на них фокус. */
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
@@ -124,7 +131,13 @@ export default function PatientTabs(): React.JSX.Element {
         tabIndex={0}
         className="min-h-0 flex-1 overflow-y-auto p-4 outline-none"
       >
-        <p className="text-sm leading-relaxed text-neutral-500">{activeTab.hint}</p>
+        {activeTab.id === 'xray' ? (
+          <PatientXrayStudies patientId={patientId} />
+        ) : (
+          <p className="text-sm leading-relaxed text-neutral-500">
+            {EMPTY_TAB_HINTS[activeTab.id]}
+          </p>
+        )}
       </div>
     </div>
   )
