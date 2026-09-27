@@ -10,6 +10,8 @@ interface PatientCardProps {
   onBack: () => void
   /** Правки сохранены: карточка и выдача поиска обновляются на месте. */
   onUpdated: (patient: PatientDto) => void
+  /** Пациент удалён: карточка закрывается, поиск убирает строку и показывает плашку. */
+  onDeleted: (id: number) => void
 }
 
 /** Дата рождения из main приходит в формате ДД.ММ.ГГГГ (см. formatBirthDate в main/patients.ts). */
@@ -133,7 +135,8 @@ function getAge(birthDate: string, today: Date = new Date()): number | null {
 export default function PatientCard({
   patient,
   onBack,
-  onUpdated
+  onUpdated,
+  onDeleted
 }: PatientCardProps): React.JSX.Element {
   const [isEditing, setIsEditing] = useState(false)
   // Плашка подтверждения копирования: текст показываем и гасим её через useToast.
@@ -232,6 +235,9 @@ export default function PatientCard({
             onUpdated(updated)
             setIsEditing(false)
           }}
+          // Пациента удалили: карточку снимает экран поиска (onDeleted), он же показывает
+          // плашку — самой карточки к этому моменту на экране уже нет.
+          onDeleted={() => onDeleted(patient.id)}
         />
       )}
 

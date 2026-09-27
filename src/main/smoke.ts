@@ -5,6 +5,7 @@ import {
   PATIENT_SEARCH_LIMIT,
   addPatient,
   countPatients,
+  deletePatient,
   searchPatients,
   updatePatient
 } from './patients'
@@ -17,8 +18,8 @@ import { addReminder, deleteReminder, listReminders } from './reminders'
  *   $env:SMOKE_TEST='1'; npx electron .
  *
  * Пациенты проверяются отдельно, потому что работают с данными: на пустой базе
- * (перенос из v1 ещё не делали) проверка сама заводит проверочную строку и удаляет её
- * в конце, поэтому включается так:
+ * (перенос из v1 ещё не делали) проверка сама заводит проверочную строку, прогоняет
+ * на ней поиск, правку и удаление и убирает её в конце, поэтому включается так:
  *
  *   $env:SMOKE_TEST='1'; $env:SMOKE_TEST_PATIENTS='1'; npx electron .
  *
@@ -40,11 +41,12 @@ async function smokeTestPatients(): Promise<void> {
           rmisPatientId: ''
         })
       : null
+  // Ключ из фамилии и даты проверяет заодно, что дата легла в колонку как ДДММГГГГ.
+  const searchKey = temporary === null ? null : `${temporary.lastName}${temporary.birthDate}`
 
   try {
-    if (temporary !== null) {
-      // Ключ из фамилии и даты проверяет заодно, что дата легла в колонку как ДДММГГГГ.
-      const found = await searchPatients(`${temporary.lastName}${temporary.birthDate}`)
+    if (temporary !== null && searchKey !== null) {
+      const found = await searchPatients(searchKey)
       if (!found.items.some((patient) => patient.id === temporary.id)) {
         throw new Error(
           `[smoke] patient create: пациент ${temporary.id} не находится поиском по фамилии и дате`
@@ -54,11 +56,29 @@ async function smokeTestPatients(): Promise<void> {
     }
 
     await runPatientChecks()
+
+    // Удаление есть в приложении (кнопка «Удалить пациента» в правке карточки): строка
+    // должна уйти и из базы, и из кэша поиска, по которому searchPatients собирает выдачу.
+    // Это же и последний шаг сценария: временную строку убирает именно эта проверка.
+    if (temporary !== null && searchKey !== null) {
+      await deletePatient(temporary.id)
+      const afterDelete = await searchPatients(searchKey)
+      if (afterDelete.items.some((patient) => patient.id === temporary.id)) {
+        throw new Error(
+          `[smoke] patient delete: удалённый пациент ${temporary.id} остался в выдаче поиска`
+        )
+      }
+      console.log(`[smoke] patient delete ok (строка ${temporary.id} больше не находится поиском)`)
+    }
   } finally {
     if (temporary !== null) {
-      // Удаления пациентов в приложении нет (это ручная операция в базе), поэтому
-      // проверочную строку убираем напрямую — база остаётся такой, какой была.
-      await getPrisma().patient.delete({ where: { id: temporary.id } })
+      // В штатном сценарии строку убирает проверка выше; сюда попадаем, если она упала
+      // раньше, — тогда убираем напрямую, чтобы база осталась такой, какой была.
+      try {
+        await getPrisma().patient.delete({ where: { id: temporary.id } })
+      } catch {
+        // Уже удалено проверкой удаления — не критично для smoke-теста.
+      }
       console.log('[smoke] проверочный пациент удалён — база осталась как была')
     }
   }

@@ -69,6 +69,9 @@ const patients = {
   },
   update: (id: number, input: PatientInput): Promise<PatientDto> => {
     return ipcRenderer.invoke('patients:update', id, input) as Promise<PatientDto>
+  },
+  delete: (id: number): Promise<void> => {
+    return ipcRenderer.invoke('patients:delete', id) as Promise<void>
   }
 }
 

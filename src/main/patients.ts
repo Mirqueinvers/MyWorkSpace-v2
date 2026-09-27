@@ -190,9 +190,9 @@ function matchesSegments(patient: IndexedPatient, segments: QuerySegment[]): boo
  * Кэш разобранных строк. Таблица меняется редко: разовым переносом из v1
  * (`npm run db:import`) и правками карточки пациента, поэтому 14 тыс. строк читаем
  * один раз, а свежесть кэша проверяем по числу строк и максимальному id — это
- * дешёвый запрос. Свои записи (addPatient/updatePatient) кэш сбрасывают целиком:
- * в нём лежат уже разобранные ФИО и даты, а total и maxId при изменении строки не
- * менялись бы.
+ * дешёвый запрос. Свои записи (addPatient/updatePatient/deletePatient) кэш сбрасывают
+ * целиком: в нём лежат уже разобранные ФИО и даты, а total и maxId при изменении строки
+ * не менялись бы.
  */
 interface PatientCache {
   total: number
@@ -269,6 +269,16 @@ export async function updatePatient(id: number, input: PatientInput): Promise<Pa
 
   cache = null
   return toIndexedPatient(row).dto
+}
+
+/**
+ * Удаляет пациента из таблицы v2 (кнопка «Удалить пациента» в правке карточки).
+ * Кэш разобранных строк сбрасываем сразу, как и у других своих записей: в нём лежит
+ * выдача поиска целиком, и держать в ней удалённую строку нечего.
+ */
+export async function deletePatient(id: number): Promise<void> {
+  await getPrisma().patient.delete({ where: { id } })
+  cache = null
 }
 
 async function getPatients(): Promise<PatientCache> {

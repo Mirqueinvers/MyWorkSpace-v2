@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PatientDto, PatientSearchResult } from '@shared/ipc'
 import PatientCard from './PatientCard'
 import PatientFormModal from './PatientFormModal'
+import Toast from '../ui/Toast'
+import { useToast } from '../../lib/toast'
 
 function fullName(patient: PatientDto): string {
   return [patient.lastName, patient.firstName, patient.patronymic].filter(Boolean).join(' ')
@@ -40,6 +42,11 @@ export default function PatientsView(): React.JSX.Element {
   const [isAdding, setIsAdding] = useState(false)
   /** Номер последнего запущенного поиска: ответы могут прийти не в том порядке. */
   const requestIdRef = useRef(0)
+  /**
+   * Плашка «Пациент удалён». Живёт здесь, а не в карточке: удаление закрывает карточку,
+   * и её собственный Toast исчез бы с экрана раньше, чем пользователь его увидел.
+   */
+  const { toast, showToast } = useToast()
 
   // Пустая база (данные из v1 ещё не перенесены) — предупреждаем сразу,
   // не дожидаясь пустой выдачи поиска, которая выглядит как «ничего не найдено».
@@ -121,6 +128,25 @@ export default function PatientsView(): React.JSX.Element {
     setSelectedPatient(created)
   }, [])
 
+  // Пациента удалили: убираем его строку из выдачи, возвращаемся к поиску и показываем
+  // плашку. Счётчик уменьшаем — по нему решается, показывать ли баннер о пустой базе.
+  const handlePatientDeleted = useCallback(
+    (id: number): void => {
+      setResult((current) =>
+        current === null
+          ? current
+          : {
+              total: Math.max(0, current.total - 1),
+              items: current.items.filter((item) => item.id !== id)
+            }
+      )
+      setPatientCount((current) => (current === null ? null : Math.max(0, current - 1)))
+      setSelectedPatient(null)
+      showToast({ tone: 'success', text: 'Пациент удалён' })
+    },
+    [showToast]
+  )
+
   const hasSearched = result !== null || error !== null
 
   let results: React.JSX.Element | null = null
@@ -183,6 +209,7 @@ export default function PatientsView(): React.JSX.Element {
         patient={selectedPatient}
         onBack={() => setSelectedPatient(null)}
         onUpdated={handlePatientUpdated}
+        onDeleted={handlePatientDeleted}
       />
     )
   }
@@ -249,6 +276,10 @@ export default function PatientsView(): React.JSX.Element {
           onSaved={handlePatientAdded}
         />
       )}
+
+      {/* Плашка рендерится порталом в body — здесь только точка её монтирования: удаление
+          возвращает на этот экран, поэтому плашка «Пациент удалён» живёт здесь. */}
+      <Toast toast={toast} />
     </div>
   )
 }

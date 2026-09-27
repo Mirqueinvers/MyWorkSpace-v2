@@ -105,6 +105,8 @@ export interface PatientsApi {
   add: (input: PatientInput) => Promise<PatientDto>
   /** Сохраняет правки карточки и возвращает пациента в актуальном виде. */
   update: (id: number, input: PatientInput) => Promise<PatientDto>
+  /** Удаляет пациента: вызывается из правки карточки после подтверждения. */
+  delete: (id: number) => Promise<void>
 }
 
 /** Полный API, который preload отдаёт в renderer как window.api. */

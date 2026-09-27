@@ -11,7 +11,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { disconnectPrisma, ensureDatabaseSchema } from './db'
 import type { PatientInput, ReminderInput } from '../shared/ipc'
-import { addPatient, countPatients, searchPatients, updatePatient } from './patients'
+import { addPatient, countPatients, deletePatient, searchPatients, updatePatient } from './patients'
 import { addReminder, deleteReminder, listReminders, startReminderScheduler } from './reminders'
 import { smokeTest } from './smoke'
 
@@ -97,6 +97,10 @@ function registerPatientIpc(): void {
 
   ipcMain.handle('patients:update', async (_event, id: number, input: PatientInput) => {
     return updatePatient(id, input)
+  })
+
+  ipcMain.handle('patients:delete', async (_event, id: number) => {
+    await deletePatient(id)
   })
 }
 
