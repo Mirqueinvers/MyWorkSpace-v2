@@ -153,35 +153,44 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
         })}
       </div>
 
-      {/* tabIndex={0} — панель доступна с клавиатуры: содержимое разделов может быть
-          длиннее окна, и прокрутить его нужно уметь без мыши. Кольцо фокуса видимое:
-          outline-none без него оставляло панель в фокусе «невидимой».
-          no-scrollbar скрывает полосу прокрутки: она шла бы поверх столбцов таблицы
+      {/* Прокрутка отдана содержимому внутри окна, а не самому окну. Тогда окно держит
+          вертикальный отступ (py-4), и верхняя граница прокрутки проходит ровно по строке
+          заголовков таблицы исследований: при прокрутке шапка не двигается, строки уходят
+          под неё. У самого прокручиваемого блока тот же отступ стал бы неподвижной полосой,
+          в которой виден хвост ушедшей строки, а верхняя граница прокрутки оказалась бы выше
+          шапки — и она «прижималась» бы к верхнему краю окна. Горизонтальный отступ (px-4)
+          взят содержимым: так поле не съедается полосой прокрутки, и колесо работает по всей
+          ширине окна.
+          tabIndex={0} — прокрутка нужна и без мыши, поэтому окно доступно с клавиатуры.
+          Кольцо фокуса видимое: outline-none без него оставляло панель в фокусе «невидимой».
+          no-scrollbar прячет полосу прокрутки: она шла бы поверх столбцов таблицы
           исследований и читалась бы как ещё один столбец. Прокрутка при этом остаётся —
-          колесом, тачпадом и с клавиатуры (панель берёт фокус); так же сделаны окно формы
-          пациента (PatientFormModal) и окно описания исследования (PatientXrayStudyModal).
-          Отступ у содержимого, а не у окна: padding самого прокручиваемого окна остаётся
-          неподвижной полосой, и в ней при прокрутке виден хвост ушедшей строки над
-          закреплённой шапкой таблицы. */}
+          колесом, тачпадом и с клавиатуры; так же сделаны окно формы пациента
+          (PatientFormModal) и окно описания исследования (PatientXrayStudyModal). */}
       <div
         role="tabpanel"
         id={`patient-tabpanel-${activeTab.id}`}
         aria-labelledby={`patient-tab-${activeTab.id}`}
-        tabIndex={0}
         className={
-          'no-scrollbar mt-3 min-h-0 flex-1 overflow-y-auto rounded-xl border border-neutral-200 ' +
-          'bg-white outline-none focus-visible:ring-2 focus-visible:ring-sky-300'
+          'mt-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-neutral-200 ' +
+          'bg-white py-4'
         }
       >
-        {activeTab.id === 'xray' ? (
-          <div className="p-4">
+        <div
+          tabIndex={0}
+          className={
+            'no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 outline-none ' +
+            'focus-visible:ring-2 focus-visible:ring-sky-300'
+          }
+        >
+          {activeTab.id === 'xray' ? (
             <PatientXrayStudies state={xrayState} onRetry={retryXray} />
-          </div>
-        ) : (
-          <p className="p-4 text-sm leading-relaxed text-neutral-500">
-            {EMPTY_TAB_HINTS[activeTab.id]}
-          </p>
-        )}
+          ) : (
+            <p className="text-sm leading-relaxed text-neutral-500">
+              {EMPTY_TAB_HINTS[activeTab.id]}
+            </p>
+          )}
+        </div>
       </div>
     </div>
   )
