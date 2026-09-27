@@ -9,6 +9,9 @@ import type { XrayStudyDto } from '@shared/ipc'
  * Здесь же хук useXrayStudies: исследования нужны сразу двоим — навигатору разделов
  * (счётчик рядом с вкладкой «Рентген») и самой панели раздела, поэтому загрузка живёт
  * в одном месте, а не внутри панели.
+ *
+ * Сборка списка в дерево по дате (groupStudiesByDate) тоже здесь: это разбор данных, а не
+ * разметка, и от того, как строки лягут в ветки, зависит один список — панель раздела.
  */
 
 /** Дата исследования из базы ('YYYY-MM-DD') → «ДД.ММ.ГГГГ»; иной формат вернём как есть. */
@@ -25,6 +28,37 @@ export function formatStudyDate(value: string): string {
  */
 export function fieldValue(value: string): string {
   return value.trim().length === 0 ? '—' : value
+}
+
+/**
+ * Исследования одной даты — ветка дерева в списке: дата уходит в шапку ветки, строки — в её
+ * содержимое.
+ */
+export interface XrayStudyGroup {
+  /** Дата ровно как в базе ('YYYY-MM-DD'; '' — не заполнена). По ней ветки и различаются. */
+  studyDate: string
+  /** Исследования этой даты в том порядке, в каком их отдал main, — свежие сверху. */
+  studies: XrayStudyDto[]
+}
+
+/**
+ * Собирает список в дерево по дате исследования: строки одного дня становятся одной веткой.
+ *
+ * Порядок строк и дат сохраняется (main отдаёт исследования свежими сверху, а Map помнит
+ * порядок вставки), поэтому дерево показывает то же, что и прежний плоский список. Ветки из
+ * одного исследования здесь не отсеиваются: что рисовать строкой, а что веткой, решает список
+ * (PatientXrayStudies), а не разбор данных.
+ */
+export function groupStudiesByDate(studies: XrayStudyDto[]): XrayStudyGroup[] {
+  const groups = new Map<string, XrayStudyDto[]>()
+
+  for (const study of studies) {
+    const sameDate = groups.get(study.studyDate)
+    if (sameDate === undefined) groups.set(study.studyDate, [study])
+    else sameDate.push(study)
+  }
+
+  return [...groups].map(([studyDate, items]) => ({ studyDate, studies: items }))
 }
 
 /**
