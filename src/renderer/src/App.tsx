@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import ClockBlock from './components/ClockBlock'
-import HomeView from './components/HomeView'
-import JournalsView from './components/JournalsView'
-import Navigator, { type ViewId } from './components/Navigator'
-import PatientsView from './components/PatientsView'
-import TitleBar from './components/TitleBar'
+import ClockBlock from './components/layout/ClockBlock'
+import Navigator, { type ViewId } from './components/layout/Navigator'
+import TitleBar from './components/layout/TitleBar'
+import PatientsView from './components/patients/PatientsView'
+import HomeView from './components/views/HomeView'
+import JournalsView from './components/views/JournalsView'
 
 const VIEW_COMPONENTS: Record<ViewId, () => React.JSX.Element> = {
   home: HomeView,

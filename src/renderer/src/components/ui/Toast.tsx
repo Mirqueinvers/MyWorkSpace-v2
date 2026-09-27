@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom'
-import type { ToastMessage, ToastTone } from '../lib/toast'
+import type { ToastMessage, ToastTone } from '../../lib/toast'
 
 /**
  * Где встаёт плашка: по центру контентной колонки (окно минус правая панель —

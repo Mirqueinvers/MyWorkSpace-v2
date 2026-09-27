@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { PatientDto, PatientUpdateInput } from '@shared/ipc'
 import { parseRmisPatientId } from '@shared/rmis'
-import { getDaysInMonth } from '../lib/calendar'
+import { getDaysInMonth } from '../../lib/calendar'
 
 /** Дата рождения в том виде, в каком её показывает карточка: ДД.ММ.ГГГГ. */
 const BIRTH_DATE = /^(\d{2})\.(\d{2})\.(\d{4})$/

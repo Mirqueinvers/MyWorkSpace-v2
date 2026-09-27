@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import Reminders from './Reminders'
-import { WEEKDAY_LABELS, buildCalendarCells, pad2 } from '../lib/calendar'
+import Reminders from '../reminders/Reminders'
+import { WEEKDAY_LABELS, buildCalendarCells, pad2 } from '../../lib/calendar'
 
 const MOSCOW_TIME_ZONE = 'Europe/Moscow'
 

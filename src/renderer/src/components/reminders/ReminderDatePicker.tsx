@@ -5,7 +5,7 @@ import {
   isSameLocalDay,
   pad2,
   startOfDayLocal
-} from '../lib/calendar'
+} from '../../lib/calendar'
 
 const MONTH_LABELS = [
   'янв',

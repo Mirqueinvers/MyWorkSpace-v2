@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { DEFAULT_REMINDER_TIME } from '@shared/ipc'
-import { pad2 } from '../lib/calendar'
+import { pad2 } from '../../lib/calendar'
 
 /** Пустое поле трактуется как DEFAULT_REMINDER_TIME — как в normalizeTime из main. */
 function parseClock(value: string): { hours: number; minutes: number } {

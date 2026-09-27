@@ -51,6 +51,14 @@ src/
     generated/prisma/   Generated Prisma Client (do not edit)
   preload/    Preload scripts (contextBridge); типы берёт из @shared/ipc
   renderer/   React renderer (Tailwind CSS)
+    src/App.tsx         оболочка окна: титлбар, навигатор, активный раздел, правая панель
+    src/components/     компоненты, разложенные по ролям и фичам:
+      layout/             оболочка окна: TitleBar, Navigator, ClockBlock (часы, календарь, напоминания)
+      views/              страницы-разделы верхнего уровня: HomeView, JournalsView
+      patients/           фича «Пациенты»: PatientsView (поиск), PatientCard, PatientEditModal
+      reminders/          фича «Напоминания»: Reminders и его части (пикеры даты/времени/повтора, поле текста)
+      ui/                 переиспользуемые примитивы: Toast (всплывающая плашка)
+    src/lib/            утилиты и хуки: calendar.ts, toast.ts
 scripts/
   import-v1-db.mjs      разовый перенос xray_patients из базы v1
   inspect-db.mjs        диагностика SQLite-базы (таблицы, строки, DDL)
@@ -121,7 +129,7 @@ Preload типизирован как `Api`, поэтому расхождени
 - Клик по ФИО или дате рождения в карточке копирует в буфер ключ поиска того же
   вида, каким его понимает поиск (`кдю12101990`) — по нему пациент находится за один
   запрос. Подтверждение показывает всплывающая плашка по центру рабочей области, чуть
-  ниже навигатора (`components/Toast.tsx` и хук `useToast` из `lib/toast.ts`).
+  ниже навигатора (`components/ui/Toast.tsx` и хук `useToast` из `lib/toast.ts`).
 - Так сделано потому, что v1 держала ссылку целиком (`rmis_url`): у 3039 пациентов это
   был один и тот же текст на ~1.8 КБ (состояние списка услуг — организация, период,
   колонки таблицы), отличавшийся только значением `value=<id>`. В базе это 4.66 МБ

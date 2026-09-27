@@ -10,9 +10,9 @@ import ReminderDatePicker from './ReminderDatePicker'
 import ReminderRepeatPicker from './ReminderRepeatPicker'
 import ReminderTextArea from './ReminderTextArea'
 import ReminderTimePicker from './ReminderTimePicker'
-import Toast from './Toast'
-import { isSameLocalDay, pad2, startOfDayLocal, toISODateString } from '../lib/calendar'
-import { useToast } from '../lib/toast'
+import Toast from '../ui/Toast'
+import { isSameLocalDay, pad2, startOfDayLocal, toISODateString } from '../../lib/calendar'
+import { useToast } from '../../lib/toast'
 
 /** Подписи вариантов повторения; сам список вариантов берём из контракта. */
 const REPEAT_LABELS: Record<ReminderRepeat, string> = {

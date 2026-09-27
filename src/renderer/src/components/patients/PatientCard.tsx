@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import type { PatientDto } from '@shared/ipc'
 import { buildRmisLinks, type RmisLinkKind } from '@shared/rmis'
-import { useToast } from '../lib/toast'
+import { useToast } from '../../lib/toast'
 import PatientEditModal from './PatientEditModal'
-import Toast from './Toast'
+import Toast from '../ui/Toast'
 
 interface PatientCardProps {
   patient: PatientDto
