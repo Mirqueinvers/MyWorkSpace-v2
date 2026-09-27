@@ -2,13 +2,14 @@ import { useCallback, useEffect, useState } from 'react'
 import type { XrayStudyDto } from '@shared/ipc'
 
 /**
- * Помощники раздела «Рентген» (components/patients/PatientXrayStudies.tsx и
- * PatientXrayStudyModal.tsx): список и карточка исследования показывают одни и те же
- * значения, поэтому преобразования вынесены сюда — так они не разъезжаются.
+ * Помощники раздела «Рентген» (components/patients/PatientXrayStudies.tsx,
+ * PatientXrayStudyModal.tsx и PatientXrayStudyFormModal.tsx): список, карточка и форма
+ * показывают одни и те же значения, поэтому преобразования вынесены сюда — так они
+ * не разъезжаются.
  *
- * Здесь же хук useXrayStudies: исследования нужны сразу двоим — навигатору разделов
- * (счётчик рядом с вкладкой «Рентген») и самой панели раздела, поэтому загрузка живёт
- * в одном месте, а не внутри панели.
+ * Здесь же хук useXrayStudies: исследования нужны сразу троим — навигатору разделов
+ * (счётчик рядом с вкладкой «Рентген»), самой панели раздела и обновлению списка после
+ * добавления исследования, поэтому загрузка живёт в одном месте, а не внутри панели.
  *
  * Сборка списка в дерево по дате (groupStudiesByDate) тоже здесь: это разбор данных, а не
  * разметка, и от того, как строки лягут в ветки, зависит один список — панель раздела.
@@ -78,13 +79,19 @@ export type XrayStudiesState =
  * в эффекте нет намеренно — синхронный setState в теле эффекта вызывает каскадный
  * рендер (правило react-hooks/set-state-in-effect). Карточка живёт с одним patientId,
  * а `retry` возвращает загрузку прямо из обработчика клика.
+ *
+ * `refresh` — то же чтение, но без состояния «Загрузка…»: им обновляют список после
+ * добавления исследования (форма в PatientTabs), когда данные уже на экране. Показывать
+ * вместо этого «Загрузка исследований…» значило бы мигнуть пустым разделом и потерять
+ * бейдж у вкладки ровно в тот момент, когда пользователь ждёт появления новой строки.
  */
 export function useXrayStudies(patientId: number): {
   state: XrayStudiesState
   retry: () => void
+  refresh: () => void
 } {
   const [state, setState] = useState<XrayStudiesState>({ status: 'loading' })
-  /** Номер попытки: кнопка «Повторить» перезапускает загрузку. */
+  /** Номер попытки: «Повторить» и refresh перезапускают загрузку. */
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -113,5 +120,10 @@ export function useXrayStudies(patientId: number): {
     setAttempt((value) => value + 1)
   }, [])
 
-  return { state, retry }
+  /** Перечитать список, оставив на экране то, что уже загружено. */
+  const refresh = useCallback((): void => {
+    setAttempt((value) => value + 1)
+  }, [])
+
+  return { state, retry, refresh }
 }

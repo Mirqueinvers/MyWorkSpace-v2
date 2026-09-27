@@ -1,15 +1,24 @@
 import { useRef, useState } from 'react'
 import { useXrayStudies } from '../../lib/xray'
+import { useToast } from '../../lib/toast'
 import PatientXrayStudies from './PatientXrayStudies'
+import PatientXrayStudyFormModal from './PatientXrayStudyFormModal'
+import Toast from '../ui/Toast'
 
 /**
  * Разделы карты пациента — вкладки полосы-навигатора над контентным окном.
  *
  * Данные есть только у «Рентгена»: исследования пациента приходят из main (таблица
  * xray_studies) и рисуются PatientXrayStudies, а их число видно бейджем у самой вкладки.
+ * Новое исследование заводится кнопкой в полосе над окном содержимого — там же, где стоит
+ * бейдж: раздел показывает исследования, а действие, которое создаёт строку, живёт рядом
+ * с навигатором, а не внутри таблицы (в таблице оно терялось бы между столбцами и уезжало
+ * при прокрутке).
+ *
  * Остальные разделы — каркас: место под снимки, осмотры и документы видно уже сейчас, а сами
  * окна не перекраиваются, когда появится хранение. Подсказка в панели говорит, что здесь
- * окажется.
+ * окажется, и кнопка нового исследования им не показывается: окно заводит рентген-строку,
+ * а не документ того раздела.
  */
 const PATIENT_TABS = [
   { id: 'xray', label: 'Рентген' },
@@ -64,6 +73,15 @@ const badgeClassName = (isActive: boolean): string =>
   (isActive ? 'bg-sky-700 text-white' : 'bg-neutral-200 text-neutral-600')
 
 /**
+ * Кнопка «Новое исследование» — та же, что «Добавить пациента» в поиске: действие
+ * равнозначное, и цвет у него тот же. Она стоит над окном раздела, а не внутри таблицы:
+ * внутри она уезжала бы вместе со строками при прокрутке.
+ */
+const addStudyButtonClassName =
+  'rounded-md bg-sky-700 px-3 py-1.5 text-sm font-medium text-white outline-none transition-colors ' +
+  'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300'
+
+/**
  * Разделы карты пациента: полоса-навигатор и окно содержимого — соседние блоки, а не одна
  * рамка. Поэтому заголовки («Рентген», «УЗИ», …) читаются как переключатель, а не сливаются
  * с тем, что показано внутри: у полосы свой фон и своя рамка, у окна — свои.
@@ -82,8 +100,16 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
    * Исследования грузит навигатор, а не панель раздела: счётчик нужен у вкладки сразу,
    * до открытия «Рентгена». Заодно список переживает переключение вкладок — панель получает
    * уже загруженные данные и не запрашивает их заново (панель размонтируется при уходе).
+   *
+   * refresh — тихое обновление после добавления исследования: таблица и бейдж остаются на
+   * месте, меняется только их содержимое (см. useXrayStudies в lib/xray.ts).
    */
-  const { state: xrayState, retry: retryXray } = useXrayStudies(patientId)
+  const { state: xrayState, retry: retryXray, refresh: refreshXray } = useXrayStudies(patientId)
+  /** Открыта форма нового исследования — кнопка в полосе над окном раздела. */
+  const [isAddingStudy, setIsAddingStudy] = useState(false)
+  // Плашку подтверждения показывает сам раздел, в который ушла строка: карточка пациента
+  // о добавлении исследования не знает.
+  const { toast, showToast } = useToast()
   /** Число исследований пациента для бейджа; пока данные не пришли — null (бейджа нет). */
   const xrayCount = xrayState.status === 'loaded' ? xrayState.items.length : null
 
@@ -153,6 +179,21 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
         })}
       </div>
 
+      {/* Кнопка стоит между полосой разделов и окном содержимого — там, где видно и раздел,
+          и его данные. Показывается она только на «Рентгене»: окно заводит рентген-строку,
+          а в остальных разделах она предлагала бы действие, которого там нет. */}
+      {activeTab.id === 'xray' && (
+        <div className="mt-3 flex shrink-0 items-center justify-end">
+          <button
+            type="button"
+            onClick={() => setIsAddingStudy(true)}
+            className={addStudyButtonClassName}
+          >
+            Новое исследование
+          </button>
+        </div>
+      )}
+
       {/* Прокрутка отдана содержимому внутри окна, а не самому окну. Тогда окно держит
           вертикальный отступ (py-4), и верхняя граница прокрутки проходит ровно по строке
           заголовков таблицы исследований: при прокрутке шапка не двигается, строки уходят
@@ -166,7 +207,8 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
           no-scrollbar прячет полосу прокрутки: она шла бы поверх столбцов таблицы
           исследований и читалась бы как ещё один столбец. Прокрутка при этом остаётся —
           колесом, тачпадом и с клавиатуры; так же сделаны окно формы пациента
-          (PatientFormModal) и окно описания исследования (PatientXrayStudyModal). */}
+          (PatientFormModal), окно нового исследования (PatientXrayStudyFormModal) и окно
+          описания исследования (PatientXrayStudyModal). */}
       <div
         role="tabpanel"
         id={`patient-tabpanel-${activeTab.id}`}
@@ -192,6 +234,25 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
           )}
         </div>
       </div>
+
+      {/* Форма нового исследования поверх карточки пациента. После сохранения раздел тихо
+          перечитывает список (refreshXray): новая строка появляется веткой своей даты, бейдж
+          у вкладки обновляется, окно закрывается — подтверждать в нём больше нечего. */}
+      {isAddingStudy && (
+        <PatientXrayStudyFormModal
+          patientId={patientId}
+          onClose={() => setIsAddingStudy(false)}
+          onSaved={() => {
+            setIsAddingStudy(false)
+            refreshXray()
+            showToast({ tone: 'success', text: 'Исследование добавлено' })
+          }}
+        />
+      )}
+
+      {/* Плашка рендерится порталом в body — здесь только точка её монтирования: добавление
+          подтверждается в том разделе, куда строка и ушла. */}
+      <Toast toast={toast} />
     </div>
   )
 }

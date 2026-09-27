@@ -10,10 +10,10 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { disconnectPrisma, ensureDatabaseSchema } from './db'
-import type { PatientInput, ReminderInput } from '../shared/ipc'
+import type { PatientInput, ReminderInput, XrayStudyInput } from '../shared/ipc'
 import { addPatient, countPatients, deletePatient, searchPatients, updatePatient } from './patients'
 import { addReminder, deleteReminder, listReminders, startReminderScheduler } from './reminders'
-import { countXrayStudies, listXrayStudies } from './xray'
+import { addXrayStudy, countXrayStudies, listReferredBy, listXrayStudies } from './xray'
 import { smokeTest } from './smoke'
 
 /**
@@ -105,9 +105,9 @@ function registerPatientIpc(): void {
   })
 }
 
-// Рентген: таблица xray_studies — только чтение. Строки приносит разовый перенос из v1,
-// поэтому из интерфейса ни создания, ни правок нет: вкладка «Рентген» показывает
-// исследования пациента.
+// Рентген: таблица xray_studies — чтение исследований пациента и заведение нового
+// (форма «Новое исследование» в навигаторе разделов карты). Правок и удаления нет: строка
+// исследования — запись о выполненном снимке.
 function registerXrayIpc(): void {
   ipcMain.handle('xray:studies', async (_event, patientId: number) => {
     return listXrayStudies(patientId)
@@ -115,6 +115,15 @@ function registerXrayIpc(): void {
 
   ipcMain.handle('xray:count', async () => {
     return countXrayStudies()
+  })
+
+  // Подсказки поля «Направил»: уникальные значения referred_by по всей базе.
+  ipcMain.handle('xray:referred-by', async () => {
+    return listReferredBy()
+  })
+
+  ipcMain.handle('xray:add', async (_event, input: XrayStudyInput) => {
+    return addXrayStudy(input)
   })
 }
 

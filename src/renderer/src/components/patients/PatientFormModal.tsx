@@ -2,45 +2,15 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { PatientDto, PatientInput } from '@shared/ipc'
 import { parseRmisPatientId } from '@shared/rmis'
-import { getDaysInMonth } from '../../lib/calendar'
+import { maskDisplayDate, toDisplayDateInput, validateDisplayDate } from '../../lib/calendar'
 import ConfirmDialog from '../ui/ConfirmDialog'
 
-/** Дата рождения в том виде, в каком её показывает карточка: ДД.ММ.ГГГГ. */
-const BIRTH_DATE = /^(\d{2})\.(\d{2})\.(\d{4})$/
-
-/** Дата в БД без разделителей: восемь цифр «09111983». */
-const DIGITS_BIRTH_DATE = /^\d{8}$/
-
-/** Оставляет в вводе только цифры и расставляет точки: «12101990» → «12.10.1990». */
-function maskBirthDate(raw: string): string {
-  const digits = raw.replace(/\D/g, '').slice(0, 8)
-  if (digits.length <= 2) return digits
-  if (digits.length <= 4) return `${digits.slice(0, 2)}.${digits.slice(2)}`
-  return `${digits.slice(0, 2)}.${digits.slice(2, 4)}.${digits.slice(4)}`
-}
-
-/** Значение поля даты: восемь цифр из БД разворачиваем в ДД.ММ.ГГГГ, остальное — как есть. */
-function toBirthDateInput(raw: string): string {
-  return DIGITS_BIRTH_DATE.test(raw) ? maskBirthDate(raw) : raw
-}
-
-/** Текст ошибки для даты рождения или null, если дата корректна либо не заполнена. */
-function validateBirthDate(value: string): string | null {
-  if (value.length === 0) return null
-
-  const match = BIRTH_DATE.exec(value)
-  if (match === null) return 'Формат даты: ДД.ММ.ГГГГ'
-
-  const day = Number(match[1])
-  const month = Number(match[2])
-  const year = Number(match[3])
-  // Заодно отсекаем 31.02 и подобное — «Такой даты не существует».
-  if (month < 1 || month > 12 || day < 1 || day > getDaysInMonth(year, month)) {
-    return 'Такой даты не существует'
-  }
-
-  return null
-}
+/**
+ * Дата рождения вводится и показывается в формате ДД.ММ.ГГГГ — тем же набором помощников,
+ * что и дата исследования в форме нового снимка (maskDisplayDate / toDisplayDateInput /
+ * validateDisplayDate в lib/calendar.ts): формат у полей один, и проверка у него общая.
+ * Хранится дата рождения при этом иначе — восемью цифрами ДДММГГГГ (main/patients.ts).
+ */
 
 /**
  * Текст ошибки для поля «id пациента в РМИС» или null, если значение корректно либо
@@ -118,7 +88,7 @@ export default function PatientFormModal(props: PatientFormModalProps): React.JS
   const [lastName, setLastName] = useState(patient?.lastName ?? '')
   const [firstName, setFirstName] = useState(patient?.firstName ?? '')
   const [patronymic, setPatronymic] = useState(patient?.patronymic ?? '')
-  const [birthDate, setBirthDate] = useState(() => toBirthDateInput(patient?.birthDate ?? ''))
+  const [birthDate, setBirthDate] = useState(() => toDisplayDateInput(patient?.birthDate ?? ''))
   const [address, setAddress] = useState(patient?.address ?? '')
   // Поле показывает id числом и само «съедает» вставленную ссылку (см.
   // toRmisPatientIdField): в v1 в этой колонке лежала ссылка целиком.
@@ -176,7 +146,7 @@ export default function PatientFormModal(props: PatientFormModalProps): React.JS
     input.patronymic.length > 0 &&
     input.birthDate.length > 0
 
-  const birthDateError = validateBirthDate(birthDate)
+  const birthDateError = validateDisplayDate(birthDate)
   const showBirthDateError = birthDateTouched && birthDateError !== null
   const rmisPatientIdError = validateRmisPatientId(input.rmisPatientId)
   const showRmisPatientIdError = rmisPatientIdTouched && rmisPatientIdError !== null
@@ -323,7 +293,7 @@ export default function PatientFormModal(props: PatientFormModalProps): React.JS
                     inputMode="numeric"
                     placeholder="ДД.ММ.ГГГГ"
                     aria-invalid={showBirthDateError}
-                    onChange={(event) => setBirthDate(maskBirthDate(event.target.value))}
+                    onChange={(event) => setBirthDate(maskDisplayDate(event.target.value))}
                     onBlur={() => setBirthDateTouched(true)}
                     className={inputClassName}
                   />

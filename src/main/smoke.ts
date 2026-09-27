@@ -1,5 +1,5 @@
 import { app } from 'electron'
-import { DEFAULT_REMINDER_TIME, type ReminderInput } from '../shared/ipc'
+import { DEFAULT_REMINDER_TIME, type ReminderInput, type XrayStudyInput } from '../shared/ipc'
 import { ensureDatabaseSchema, getPrisma, pingDatabase } from './db'
 import {
   PATIENT_SEARCH_LIMIT,
@@ -10,7 +10,7 @@ import {
   updatePatient
 } from './patients'
 import { addReminder, deleteReminder, listReminders } from './reminders'
-import { countXrayStudies, listXrayStudies } from './xray'
+import { addXrayStudy, countXrayStudies, listReferredBy, listXrayStudies } from './xray'
 
 /**
  * Headless-проверка Prisma/SQLite: запускается вместо окна приложения.
@@ -91,10 +91,29 @@ async function smokeTestPatients(): Promise<void> {
 }
 
 /**
+ * Проверяет, что main отказал во входных данных исследования: строка не проходит проверку
+ * и в базу не попадает — поэтому чистить после такого вызова нечего.
+ */
+async function assertAddRejected(label: string, input: XrayStudyInput): Promise<void> {
+  let rejected = false
+  try {
+    await addXrayStudy(input)
+  } catch {
+    rejected = true
+  }
+
+  if (!rejected) throw new Error(`[smoke] xray: ${label} — main принял некорректные данные`)
+  console.log(`[smoke] xray validation ok (${label})`)
+}
+
+/**
  * Проверка вкладки «Рентген» на временных данных: заводит пациента, привязывает к нему
  * два исследования и читает их тем же методом, что и карточка (listXrayStudies).
  * Проверяем то, на что опирается UI: порядок «свежие сверху», переносы строк в описании,
- * типы полей, пустое описание и то, что чужие строки в выдачу не попадают.
+ * типы полей, пустое описание и то, что чужие строки в выдачу не попадают. Второе
+ * исследование заводится боевым путём — addXrayStudy, тот же метод, что стоит за кнопкой
+ * «Новое исследование»; заодно проверяются подсказки поля «Направил» (listReferredBy)
+ * и отказ на некорректных данных.
  * В конце пациент удаляется — вместе с ним должны уйти и его исследования.
  */
 async function smokeTestXray(): Promise<void> {
@@ -125,20 +144,24 @@ async function smokeTestXray(): Promise<void> {
     await prisma.xrayStudy.create({
       data: { ...study, patientId: patient.id, studyDate: '2030-01-01' }
     })
-    await prisma.xrayStudy.create({
-      data: {
-        ...study,
-        patientId: patient.id,
-        studyDate: '2030-05-05',
-        studyArea: 'Органы грудной клетки',
-        cassette: '35х35',
-        studyCount: 1,
-        radiationDose: '0.520',
-        referredBy: 'Терапевт',
-        referralDiagnosis: 'Профилактический осмотр',
-        description: ''
-      }
-    })
+    // Второе исследование заводится боевым путём — тем же методом, что и кнопка «Новое
+    // исследование»: так проверяется и запись, и то, что main сам ставит пустое описание
+    // и created_at.
+    const newStudyInput: XrayStudyInput = {
+      patientId: patient.id,
+      studyDate: '2030-05-05',
+      referralDiagnosis: 'Профилактический осмотр',
+      studyArea: 'Органы грудной клетки',
+      studyType: 'Рентген',
+      cassette: '35х35',
+      studyCount: 1,
+      radiationDose: '0.520',
+      referredBy: 'Терапевт'
+    }
+    const created = await addXrayStudy(newStudyInput)
+    if (created.id <= 0 || created.patientId !== patient.id || created.studyDate !== '2030-05-05') {
+      throw new Error('[smoke] xray: addXrayStudy вернул строку не той формы')
+    }
 
     const studies = await listXrayStudies(patient.id)
     if (studies.length !== 2) {
@@ -174,6 +197,27 @@ async function smokeTestXray(): Promise<void> {
       throw new Error('[smoke] xray: count не увидел заведённые исследования')
     }
     console.log('[smoke] xray studies ok (2 исследования, свежие сверху)')
+
+    // Подсказки поля «Направил»: список собирается из значений колонки (заведённые выше врачи
+    // должны в нём быть — как и значения из v1) и отсортирован по-русски, а не по байтам.
+    const referredBy = await listReferredBy()
+    if (!referredBy.includes('Терапевт') || !referredBy.includes('Травматолог')) {
+      throw new Error(
+        `[smoke] xray: в подсказках «Направил» нет заведённых значений (${referredBy.join(', ')})`
+      )
+    }
+    const sortedReferredBy = [...referredBy].sort((a, b) => a.localeCompare(b, 'ru'))
+    if (referredBy.join('\u0000') !== sortedReferredBy.join('\u0000')) {
+      throw new Error('[smoke] xray: подсказки «Направил» пришли не отсортированными по-русски')
+    }
+    console.log(`[smoke] xray referred-by ok (${referredBy.length} значений, заведённые видны)`)
+
+    // Некорректные данные main не принимает: проверки те же, что стоят на пути формы, и
+    // ни одна из них не доходит до записи — чистить после отказов нечего.
+    await assertAddRejected('дата без такого дня', { ...newStudyInput, studyDate: '2030-02-31' })
+    await assertAddRejected('число снимков вне списка', { ...newStudyInput, studyCount: 7 })
+    await assertAddRejected('область не из списка', { ...newStudyInput, studyArea: 'Что-то своё' })
+    await assertAddRejected('неизвестный пациент', { ...newStudyInput, patientId: -1 })
 
     // Удаление пациента уносит и его исследования: строки не должны остаться без пациента.
     await deletePatient(patient.id)
