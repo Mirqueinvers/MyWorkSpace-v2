@@ -17,23 +17,47 @@ interface PatientXrayStudiesProps {
 }
 
 /**
- * Столбец списка: заголовок шапки и значение поля строки. Порядок и состав — как поля
+ * Столбец списка: заголовок шапки, ширина и классы ячеек. Порядок и состав — как поля
  * исследования в базе (`XrayStudyDto`), кроме служебных `id`, `patientId` и `createdAt`:
  * в карточке пациента они ничего не значат. Описания среди столбцов нет: в строку оно не
  * помещается, и целиком его показывает PatientXrayStudyModal — окно по клику на строку.
+ *
+ * Ширины заданы заранее (`width` уходит в colgroup таблицы): по умолчанию браузер считает их
+ * по содержимому видимых строк, а сворачивание дня уносит его данные из этого расчёта — и все
+ * столбцы прыгают. «Дата» меряется в rem: сжатая доля заставила бы её заезжать на «Вид»,
+ * растянутая оставляла бы в столбце пустоту. Остальные — доли свободного места.
+ *
+ * `wrap-anywhere` — чтобы длинное слово переносилось внутри столбца, а не расширяло его:
+ * расширение одного столбца сдвигало бы остальные ровно так же. Исключение — «Дата»: она
+ * не переносится и держит столбец по своей ширине (перенос даты читался бы как сломанная).
  *
  * Столбец «Дата» строки не заполняют: дату называет шапка ветки дня, а в ячейке стоит только
  * проводник дерева (см. XrayStudyRow). Остальные столбцы — значения полей, как они есть.
  */
 const COLUMNS = [
-  { key: 'studyDate', label: 'Дата', className: 'pr-3 whitespace-nowrap tabular-nums' },
-  { key: 'studyType', label: 'Вид', className: 'px-3' },
-  { key: 'studyArea', label: 'Область', className: 'px-3' },
-  { key: 'cassette', label: 'Кассета', className: 'px-3 whitespace-nowrap' },
-  { key: 'studyCount', label: 'Снимков', className: 'px-3 text-right tabular-nums' },
-  { key: 'radiationDose', label: 'Доза', className: 'px-3 text-right tabular-nums' },
-  { key: 'referredBy', label: 'Направил', className: 'px-3' },
-  { key: 'referralDiagnosis', label: 'Диагноз', className: 'px-3' }
+  {
+    key: 'studyDate',
+    label: 'Дата',
+    width: 'w-[8rem]',
+    className: 'pr-3 whitespace-nowrap tabular-nums'
+  },
+  { key: 'studyType', label: 'Вид', width: 'w-[12%]', className: 'px-3 wrap-anywhere' },
+  { key: 'studyArea', label: 'Область', width: 'w-[17%]', className: 'px-3 wrap-anywhere' },
+  { key: 'cassette', label: 'Кассета', width: 'w-[8%]', className: 'px-3 wrap-anywhere' },
+  {
+    key: 'studyCount',
+    label: 'Снимков',
+    width: 'w-[7%]',
+    className: 'px-3 text-right tabular-nums wrap-anywhere'
+  },
+  {
+    key: 'radiationDose',
+    label: 'Доза',
+    width: 'w-[8%]',
+    className: 'px-3 text-right tabular-nums wrap-anywhere'
+  },
+  { key: 'referredBy', label: 'Направил', width: 'w-[12%]', className: 'px-3 wrap-anywhere' },
+  { key: 'referralDiagnosis', label: 'Диагноз', width: 'w-[36%]', className: 'px-3 wrap-anywhere' }
 ] as const
 
 /** Ключи COLUMNS, значения которых печатает cellValue: «Дата» — забота шапки ветки. */
@@ -288,6 +312,14 @@ export default function PatientXrayStudies({
       {/* Число исследований показывает бейдж у вкладки «Рентген» (PatientTabs): строка со
           счётчиком внутри раздела дублировала бы его и съедала место над таблицей. */}
       <table className="w-full border-collapse text-left text-sm">
+        {/* Ширины столбцов — из colgroup: тогда они зависят только от ширины окна раздела,
+            а не от того, какие строки сейчас видны (иначе столбцы прыгали бы при
+            сворачивании дня). */}
+        <colgroup>
+          {COLUMNS.map((column) => (
+            <col key={column.key} className={column.width} />
+          ))}
+        </colgroup>
         {/* Шапка закреплена: список прокручивается внутри окна раздела, и подписи столбцов
             остаются на виду. bg-white — иначе строки просвечивали бы сквозь шапку. */}
         <thead className="sticky top-0 z-10 bg-white text-xs font-medium text-neutral-400">
