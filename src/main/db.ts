@@ -1,7 +1,6 @@
 import { app } from 'electron'
 import { join } from 'node:path'
 import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
-import { parseRmisPatientId } from '../shared/rmis'
 import { PrismaClient } from './generated/prisma/client'
 
 let prisma: PrismaClient | null = null
@@ -64,20 +63,21 @@ export async function ensureDatabaseSchema(): Promise<void> {
     )
   `)
   await ensureReminderColumn('firedAt', 'DATETIME')
-  await ensureXrayPatientsTable()
-  await ensureRmisPatientIds()
+  await ensurePatientsTable()
 }
 
 /**
- * Зеркало таблицы xray_patients из v1. Строки приносит разовый перенос данных
- * (`npm run db:import`, scripts/import-v1-db.mjs), а правит их карточка пациента
- * в v2 — новых строк приложение не создаёт. DDL синхронизирован с миграцией
- * prisma/migrations/20260920175437_add_xray_patients/migration.sql.
+ * Собственная таблица пациентов v2. Схема синхронизирована с миграцией
+ * prisma/migrations/20260927160248_add_patients/migration.sql: колонки повторяют
+ * формат v1 (birth_date — восемь цифр ДДММГГГГ, created_at — текст), потому что
+ * перенос данных из v1 идёт «байт в байт», а поиск строит ключ из цифр даты.
+ * Строки создаёт и правит приложение, данные из v1 приносит разовый
+ * `npm run db:import` (scripts/import-v1-db.mjs).
  */
-async function ensureXrayPatientsTable(): Promise<void> {
+async function ensurePatientsTable(): Promise<void> {
   const prisma = getPrisma()
   await prisma.$executeRawUnsafe(`
-    CREATE TABLE IF NOT EXISTS "xray_patients" (
+    CREATE TABLE IF NOT EXISTS "patients" (
       "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
       "last_name" TEXT NOT NULL,
       "first_name" TEXT NOT NULL,
@@ -89,10 +89,10 @@ async function ensureXrayPatientsTable(): Promise<void> {
     )
   `)
   await prisma.$executeRawUnsafe(
-    `CREATE INDEX IF NOT EXISTS "idx_xray_patients_birth_date" ON "xray_patients"("birth_date")`
+    `CREATE INDEX IF NOT EXISTS "idx_patients_birth_date" ON "patients"("birth_date")`
   )
   await prisma.$executeRawUnsafe(
-    `CREATE INDEX IF NOT EXISTS "idx_xray_patients_created_at" ON "xray_patients"("created_at" DESC, "id" DESC)`
+    `CREATE INDEX IF NOT EXISTS "idx_patients_created_at" ON "patients"("created_at" DESC, "id" DESC)`
   )
 }
 
@@ -113,43 +113,4 @@ async function ensureReminderColumn(column: string, definition: string): Promise
   const columns = await tableColumns('Reminder')
   if (columns.has(column)) return
   await getPrisma().$executeRawUnsafe(`ALTER TABLE "Reminder" ADD COLUMN "${column}" ${definition}`)
-}
-
-/**
- * Колонка с id пациента в РМИС. В v1 здесь лежала ссылка целиком, поэтому у баз,
- * созданных до перехода, колонки rmis_patient_id нет: добавляем её и разбираем id из
- * ещё не перенесённых ссылок (rmis_url). Саму колонку со ссылкой приложение не удаляет
- * — это делает `npm run db:rmis-id`, чтобы перенос не терял данные молча.
- */
-async function ensureRmisPatientIds(): Promise<void> {
-  const prisma = getPrisma()
-  const columns = await tableColumns('xray_patients')
-
-  if (!columns.has('rmis_patient_id')) {
-    await prisma.$executeRawUnsafe(
-      'ALTER TABLE "xray_patients" ADD COLUMN "rmis_patient_id" INTEGER'
-    )
-  }
-
-  if (!columns.has('rmis_url')) return
-
-  const pending = (await prisma.$queryRawUnsafe(
-    'SELECT "id" AS id, "rmis_url" AS url FROM "xray_patients"' +
-      ' WHERE "rmis_patient_id" IS NULL AND "rmis_url" IS NOT NULL'
-  )) as Array<{ id: number; url: string }>
-  if (pending.length === 0) return
-
-  let moved = 0
-  for (const row of pending) {
-    const patientId = parseRmisPatientId(row.url)
-    if (patientId === null) continue
-    await prisma.$executeRawUnsafe(
-      'UPDATE "xray_patients" SET "rmis_patient_id" = ? WHERE "id" = ?',
-      patientId,
-      row.id
-    )
-    moved += 1
-  }
-
-  console.log(`[db] id РМИС перенесён из ссылок: ${moved} из ${pending.length}`)
 }

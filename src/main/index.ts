@@ -10,8 +10,8 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { disconnectPrisma, ensureDatabaseSchema } from './db'
-import type { PatientUpdateInput, ReminderInput } from '../shared/ipc'
-import { countPatients, searchPatients, updatePatient } from './patients'
+import type { PatientInput, ReminderInput } from '../shared/ipc'
+import { addPatient, countPatients, searchPatients, updatePatient } from './patients'
 import { addReminder, deleteReminder, listReminders, startReminderScheduler } from './reminders'
 import { smokeTest } from './smoke'
 
@@ -80,8 +80,8 @@ function registerReminderIpc(): void {
   })
 }
 
-// Пациенты: xray_patients — зеркало данных v1, приложение его читает и правит
-// (правки карточки пациента), но своих строк туда не добавляет.
+// Пациенты: собственная таблица v2 (patients) — приложение ищет, создаёт и правит
+// строки в ней; данные из v1 приносит разовый `npm run db:import`.
 function registerPatientIpc(): void {
   ipcMain.handle('patients:search', async (_event, query: string) => {
     return searchPatients(query)
@@ -91,7 +91,11 @@ function registerPatientIpc(): void {
     return countPatients()
   })
 
-  ipcMain.handle('patients:update', async (_event, id: number, input: PatientUpdateInput) => {
+  ipcMain.handle('patients:add', async (_event, input: PatientInput) => {
+    return addPatient(input)
+  })
+
+  ipcMain.handle('patients:update', async (_event, id: number, input: PatientInput) => {
     return updatePatient(id, input)
   })
 }

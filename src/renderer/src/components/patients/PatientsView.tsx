@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PatientDto, PatientSearchResult } from '@shared/ipc'
 import PatientCard from './PatientCard'
+import PatientFormModal from './PatientFormModal'
 
 function fullName(patient: PatientDto): string {
   return [patient.lastName, patient.firstName, patient.patronymic].filter(Boolean).join(' ')
 }
+
+/** Кнопка добавления пациента: та же, что «Сохранить» в форме, — действия равнозначные. */
+const addButtonClassName =
+  'rounded-md bg-sky-700 px-3 py-1.5 text-sm font-medium text-white outline-none transition-colors ' +
+  'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300'
 
 function SearchIcon(): React.JSX.Element {
   return (
@@ -30,6 +36,8 @@ export default function PatientsView(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null)
   const [selectedPatient, setSelectedPatient] = useState<PatientDto | null>(null)
   const [patientCount, setPatientCount] = useState<number | null>(null)
+  /** Открыта форма нового пациента (кнопка «Добавить пациента»). */
+  const [isAdding, setIsAdding] = useState(false)
   /** Номер последнего запущенного поиска: ответы могут прийти не в том порядке. */
   const requestIdRef = useRef(0)
 
@@ -99,13 +107,36 @@ export default function PatientsView(): React.JSX.Element {
     )
   }, [])
 
+  // Добавленного пациента показываем в выдаче и сразу открываем его карточку: вернувшись
+  // «назад», пользователь видит новую строку и предложение добавить её не появляется снова.
+  const handlePatientAdded = useCallback((created: PatientDto): void => {
+    setIsAdding(false)
+    setResult((current) =>
+      current === null
+        ? { total: 1, items: [created] }
+        : { total: current.total + 1, items: [created, ...current.items] }
+    )
+    // Раньше база была пуста — после первого пациента баннер про импорт из v1 не нужен.
+    setPatientCount((current) => (current === null ? null : current + 1))
+    setSelectedPatient(created)
+  }, [])
+
   const hasSearched = result !== null || error !== null
 
   let results: React.JSX.Element | null = null
   if (error !== null) {
     results = <p className="text-sm text-red-600">{error}</p>
   } else if (result !== null && result.total === 0) {
-    results = <p className="text-sm text-neutral-500">Ничего не найдено.</p>
+    // Пациента нет в базе — скорее всего он ещё не заведён, и добавить его можно прямо
+    // отсюда, не уходя из поиска.
+    results = (
+      <div className="flex flex-col items-start gap-3">
+        <p className="text-sm text-neutral-500">Ничего не найдено.</p>
+        <button type="button" onClick={() => setIsAdding(true)} className={addButtonClassName}>
+          Добавить пациента
+        </button>
+      </div>
+    )
   } else if (result !== null) {
     results = (
       <>
@@ -196,13 +227,28 @@ export default function PatientsView(): React.JSX.Element {
       </div>
 
       {patientCount === 0 && (
-        <p className="mt-4 shrink-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800">
-          База пациентов пуста: данные из v1 ещё не перенесены. Импорт выполняется командой{' '}
-          <span className="font-mono">npm run db:import</span>.
-        </p>
+        <div className="mt-4 flex shrink-0 flex-col items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
+          <p className="text-xs leading-relaxed text-amber-800">
+            База пациентов пуста: данные из v1 ещё не перенесены. Импорт выполняется командой{' '}
+            <span className="font-mono">npm run db:import</span>.
+          </p>
+          {/* Пока база пуста, пациента можно завести и не дожидаясь переноса из v1. */}
+          <button type="button" onClick={() => setIsAdding(true)} className={addButtonClassName}>
+            Добавить пациента
+          </button>
+        </div>
       )}
 
       {hasSearched && <div className="mt-5 flex min-h-0 flex-1 flex-col">{results}</div>}
+
+      {/* Форма нового пациента — то же окно, что правит карточку, только в режиме создания. */}
+      {isAdding && (
+        <PatientFormModal
+          mode="create"
+          onClose={() => setIsAdding(false)}
+          onSaved={handlePatientAdded}
+        />
+      )}
     </div>
   )
 }

@@ -1,19 +1,22 @@
 #!/usr/bin/env node
 /**
- * Разовый перенос таблицы xray_patients из базы v1 в рантайм-базу приложения v2.
+ * Разовый перенос пациентов из базы v1 в собственную таблицу приложения v2 (patients).
+ * В v1 та же таблица называется xray_patients, поэтому имена источника и цели разведены
+ * (SOURCE_TABLE и TARGET_TABLE) — приложение свою таблицу переименовывать не должно.
  *
- * Приложение эту таблицу читает и правит (правки карточки пациента в v2), но своих
- * строк туда не добавляет, поэтому данные приносит этот скрипт. Схему таблицы он
- * берёт из миграции Prisma — так импортированная база устроена одинаково с базой,
- * созданной приложением «с нуля».
+ * Приложение ведёт таблицу пациентов само: ищет, правит и создаёт строки. Данные,
+ * накопленные в v1, приносит этот скрипт — запускается один раз, после чего v1 больше
+ * не нужна. Схему таблицы он берёт из миграции Prisma, поэтому база, наполненная
+ * импортом, устроена так же, как созданная приложением «с нуля».
  *
  * Отдельный шаг — id пациента в РМИС: в v1 он лежал внутри ссылки rmis_url (ссылка
  * целиком, у всех пациентов одинаковая кроме этого id), а в v2 под него отведена
  * колонка rmis_patient_id, из которой приложение собирает ссылки (src/shared/rmis.ts).
  * Поэтому rmis_url не копируется как есть, а разбирается на id.
  *
- * Внимание: повторный импорт перезаписывает таблицу целиком, поэтому правки,
- * сделанные в карточке пациента, он затирает.
+ * Внимание: импорт перезаписывает таблицу целиком — это разовая заливка данных v1.
+ * Пациенты, заведённые или отредактированные в v2, при повторном запуске будут
+ * затёрты, поэтому после перехода скрипт больше не нужен.
  *
  * Запуск (нужен Node.js 22.13+ — используется встроенный модуль node:sqlite):
  *   npm run db:import -- "C:\path\to\v1.db"          (пути можно и флагами --src/--dst)
@@ -26,7 +29,6 @@
  * Целевая база по умолчанию — та же, что у приложения (%APPDATA%\myworkspace-v2\
  * myworkspace.db в Windows, см. src/main/db.ts). Её создаёт само приложение при первом
  * запуске, поэтому перед импортом приложение нужно хотя бы раз запустить.
- * Повторный запуск скрипта перезаписывает таблицу целиком.
  */
 
 import { createHash } from 'node:crypto'
@@ -36,7 +38,10 @@ import { config as loadEnv } from 'dotenv'
 import { PROJECT_ROOT, defaultAppDatabasePath } from './lib/app-paths.mjs'
 import { readRmisPatientId } from './lib/rmis-url.mjs'
 
-const TABLE = 'xray_patients'
+/** Таблица приложения v2, в которую заливаются данные: своя, а не зеркало v1. */
+const TARGET_TABLE = 'patients'
+/** Как эта же таблица называется в базе v1: оттуда берётся содержимое. */
+const SOURCE_TABLE = 'xray_patients'
 /** Колонки для переноса: порядок и состав совпадают с миграцией Prisma. */
 const COLUMNS = [
   'id',
@@ -48,7 +53,7 @@ const COLUMNS = [
   'created_at'
 ]
 /** Суффикс имени миграции, создающей таблицу. */
-const MIGRATION_SUFFIX = '_add_xray_patients'
+const MIGRATION_SUFFIX = '_add_patients'
 /** В v1 id пациента РМИС спрятан внутри ссылки — она переносится в id разбором. */
 const SOURCE_RMIS_URL = 'rmis_url'
 /** Колонка v2, в которую попадает разобранный id (ссылки собирает src/shared/rmis.ts). */
@@ -61,7 +66,9 @@ function fail(message) {
 
 function printUsage() {
   console.log(`
-Перенос таблицы ${TABLE} из базы v1 в базу приложения v2.
+Перенос пациентов из базы v1 в базу приложения v2.
+
+  Таблица v1 ${SOURCE_TABLE} → таблица приложения ${TARGET_TABLE}.
 
   npm run db:import -- "<путь к базе v1>" [<путь к myworkspace.db>]
   npm run db:import -- --src "<путь к базе v1>" [--dst "<путь к myworkspace.db>"]
@@ -152,15 +159,15 @@ function ensureSchemaObjects(db, statements) {
       indexes.add(indexName)
       continue
     }
-    if (tables.has(TABLE)) continue
+    if (tables.has(TARGET_TABLE)) continue
     db.exec(statement)
-    tables.add(TABLE)
+    tables.add(TARGET_TABLE)
   }
 }
 
 /** Колонки таблицы в указанной схеме БД ('main' или имя подключённой базы). */
-function tableColumns(db, schema) {
-  const rows = db.prepare(`PRAGMA ${schema}.table_info("${TABLE}")`).all()
+function tableColumns(db, schema, table) {
+  const rows = db.prepare(`PRAGMA ${schema}.table_info("${table}")`).all()
   return new Set(rows.map((row) => row.name))
 }
 
@@ -169,7 +176,7 @@ function escapeSqlString(value) {
   return value.replace(/\\/g, '/').replace(/'/g, "''")
 }
 
-/** Заменяет содержимое таблицы данными источника (одной транзакцией). */
+/** Заменяет содержимое таблицы приложения данными источника (одной транзакцией). */
 function copyRows(db, sourcePath, columns) {
   const columnList = columns.map((column) => `"${column}"`).join(', ')
   db.exec(`ATTACH DATABASE '${escapeSqlString(sourcePath)}' AS v1`)
@@ -179,10 +186,11 @@ function copyRows(db, sourcePath, columns) {
     // запуск скрипта (или приложение) не влезет между DELETE и INSERT.
     db.exec('BEGIN IMMEDIATE')
     try {
-      const removed = db.prepare(`DELETE FROM main."${TABLE}"`).run().changes
+      const removed = db.prepare(`DELETE FROM main."${TARGET_TABLE}"`).run().changes
       const copied = db
         .prepare(
-          `INSERT INTO main."${TABLE}" (${columnList}) SELECT ${columnList} FROM v1."${TABLE}"`
+          `INSERT INTO main."${TARGET_TABLE}" (${columnList})` +
+            ` SELECT ${columnList} FROM v1."${SOURCE_TABLE}"`
         )
         .run().changes
       db.exec('COMMIT')
@@ -208,9 +216,11 @@ function copyRmisPatientIds(db, sourcePath, sourceColumns, targetColumns) {
 
   try {
     const rows = db
-      .prepare(`SELECT "id" AS id, "${SOURCE_RMIS_URL}" AS url FROM v1."${TABLE}"`)
+      .prepare(`SELECT "id" AS id, "${SOURCE_RMIS_URL}" AS url FROM v1."${SOURCE_TABLE}"`)
       .all()
-    const update = db.prepare(`UPDATE main."${TABLE}" SET "${TARGET_RMIS_ID}" = ? WHERE "id" = ?`)
+    const update = db.prepare(
+      `UPDATE main."${TARGET_TABLE}" SET "${TARGET_RMIS_ID}" = ? WHERE "id" = ?`
+    )
 
     let moved = 0
     db.exec('BEGIN IMMEDIATE')
@@ -233,9 +243,9 @@ function copyRmisPatientIds(db, sourcePath, sourceColumns, targetColumns) {
 }
 
 /** Хеш содержимого таблицы: так проверяем, что перенос прошёл без потерь. */
-function fingerprint(db, columns) {
+function fingerprint(db, table, columns) {
   const columnList = columns.map((column) => `"${column}"`).join(', ')
-  const rows = db.prepare(`SELECT ${columnList} FROM "${TABLE}" ORDER BY "id"`).all()
+  const rows = db.prepare(`SELECT ${columnList} FROM "${table}" ORDER BY "id"`).all()
   const hash = createHash('sha256')
   for (const row of rows) {
     hash.update(JSON.stringify(columns.map((column) => row[column] ?? null)) + '\n')
@@ -281,18 +291,18 @@ async function main() {
   try {
     target.exec('PRAGMA busy_timeout = 5000')
 
-    if (!existingObjects(source, 'table').has(TABLE)) {
-      fail(`в источнике нет таблицы ${TABLE}: ${sourcePath}`)
+    if (!existingObjects(source, 'table').has(SOURCE_TABLE)) {
+      fail(`в источнике нет таблицы ${SOURCE_TABLE}: ${sourcePath}`)
     }
 
-    console.log(`[db:import] источник  : ${sourcePath}`)
-    console.log(`[db:import] цель      : ${targetPath}`)
+    console.log(`[db:import] источник  : ${sourcePath} (${SOURCE_TABLE})`)
+    console.log(`[db:import] цель      : ${targetPath} (${TARGET_TABLE})`)
     console.log(`[db:import] схема     : миграция ${migration}`)
 
     ensureSchemaObjects(target, statements)
 
-    const sourceColumns = tableColumns(source, 'main')
-    const targetColumns = tableColumns(target, 'main')
+    const sourceColumns = tableColumns(source, 'main', SOURCE_TABLE)
+    const targetColumns = tableColumns(target, 'main', TARGET_TABLE)
     const skipped = COLUMNS.filter(
       (column) => !sourceColumns.has(column) || !targetColumns.has(column)
     )
@@ -315,8 +325,8 @@ async function main() {
 
     const { removed, copied } = copyRows(target, sourcePath, columns)
     const rmisIds = copyRmisPatientIds(target, sourcePath, sourceColumns, targetColumns)
-    const sourceFingerprint = fingerprint(source, columns)
-    const targetFingerprint = fingerprint(target, columns)
+    const sourceFingerprint = fingerprint(source, SOURCE_TABLE, columns)
+    const targetFingerprint = fingerprint(target, TARGET_TABLE, columns)
     const integrity = target.prepare('PRAGMA integrity_check').get().integrity_check
     const sameContent = sourceFingerprint.digest === targetFingerprint.digest
 

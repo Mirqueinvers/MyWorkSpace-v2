@@ -20,11 +20,13 @@ model AppSetting {
   createdAt DateTime @default(now())
 }
 
-// Зеркало таблицы xray_patients из v1: приложение её только читает (поиск пациентов),
-// данные переносятся разово скриптом `npm run db:import` (scripts/import-v1-db.mjs).
-// Колонки описаны «как есть» в v1, поэтому здесь нет дат в типе DateTime:
-// birth_date хранится строкой ДДММГГГГ, created_at — тоже текст (в v2 не используется).
-model XrayPatient {
+// Собственная таблица пациентов v2: приложение ищет, правит и создаёт строки только
+// в ней. Данные из программы v1 приносит разово скрипт `npm run db:import`
+// (scripts/import-v1-db.mjs) — это единственная связь с прошлой базой, после переноса
+// она не нужна. Колонки повторяют формат v1, потому что от него зависит и перенос
+// «байт в байт», и поиск: birth_date хранится строкой ДДММГГГГ (из этих цифр строится
+// ключ «кдю12101990»), created_at — тоже текст (поле нигде не читается).
+model Patient {
   id         Int     @id @default(autoincrement())
   lastName   String  @map("last_name")
   firstName  String  @map("first_name")
@@ -37,9 +39,9 @@ model XrayPatient {
   // у всех пациентов один и тот же текст на ~1.8 КБ, отличавшийся только этим id.
   rmisPatientId Int? @map("rmis_patient_id")
 
-  @@index([birthDate], map: "idx_xray_patients_birth_date")
-  @@index([createdAt(sort: Desc), id(sort: Desc)], map: "idx_xray_patients_created_at")
-  @@map("xray_patients")
+  @@index([birthDate], map: "idx_patients_birth_date")
+  @@index([createdAt(sort: Desc), id(sort: Desc)], map: "idx_patients_created_at")
+  @@map("patients")
 }
 
 // Пользовательское напоминание.

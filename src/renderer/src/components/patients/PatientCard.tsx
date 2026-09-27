@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { PatientDto } from '@shared/ipc'
 import { buildRmisLinks, type RmisLinkKind } from '@shared/rmis'
 import { useToast } from '../../lib/toast'
-import PatientEditModal from './PatientEditModal'
+import PatientFormModal from './PatientFormModal'
 import Toast from '../ui/Toast'
 
 interface PatientCardProps {
@@ -224,7 +224,8 @@ export default function PatientCard({
       </section>
 
       {isEditing && (
-        <PatientEditModal
+        <PatientFormModal
+          mode="edit"
           patient={patient}
           onClose={() => setIsEditing(false)}
           onSaved={(updated) => {

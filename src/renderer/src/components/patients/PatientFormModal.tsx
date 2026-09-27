@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { PatientDto, PatientUpdateInput } from '@shared/ipc'
+import type { PatientDto, PatientInput } from '@shared/ipc'
 import { parseRmisPatientId } from '@shared/rmis'
 import { getDaysInMonth } from '../../lib/calendar'
 
@@ -65,12 +65,21 @@ function toRmisPatientIdField(raw: string): string {
   return patientId === null ? raw : String(patientId)
 }
 
-interface PatientEditModalProps {
-  patient: PatientDto
+interface PatientFormCommonProps {
   onClose: () => void
-  /** Сохранение прошло: карточка обновляет данные и закрывает модалку. */
+  /** Сохранение прошло: карточка показывает данные, а выдача поиска — новую строку. */
   onSaved: (patient: PatientDto) => void
 }
+
+/**
+ * Модальное окно открывается в двух случаях: правка карточки пациента
+ * (иконка карандаша) и создание нового (кнопка «Добавить пациента» в пустой выдаче
+ * поиска). Поля, маски и проверки у них общие, различаются заголовок, признак
+ * «можно сохранять» и вызываемый метод.
+ */
+type PatientFormModalProps =
+  | (PatientFormCommonProps & { mode: 'create' })
+  | (PatientFormCommonProps & { mode: 'edit'; patient: PatientDto })
 
 const labelClassName = 'text-xs font-medium text-neutral-600'
 const inputClassName =
@@ -84,21 +93,21 @@ const submitButtonClassName =
   'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300 ' +
   'disabled:cursor-default disabled:bg-neutral-300'
 
-/** Модальное окно правки пациента: ФИО, дата рождения, адрес и ссылка на карту в РМИС. */
-export default function PatientEditModal({
-  patient,
-  onClose,
-  onSaved
-}: PatientEditModalProps): React.JSX.Element {
-  const [lastName, setLastName] = useState(patient.lastName)
-  const [firstName, setFirstName] = useState(patient.firstName)
-  const [patronymic, setPatronymic] = useState(patient.patronymic)
-  const [birthDate, setBirthDate] = useState(() => toBirthDateInput(patient.birthDate))
-  const [address, setAddress] = useState(patient.address)
+/** Модальное окно формы пациента: ФИО, дата рождения, адрес и id пациента в РМИС. */
+export default function PatientFormModal(props: PatientFormModalProps): React.JSX.Element {
+  const { onClose, onSaved } = props
+  const patient = props.mode === 'edit' ? props.patient : null
+  const isEditing = patient !== null
+
+  const [lastName, setLastName] = useState(patient?.lastName ?? '')
+  const [firstName, setFirstName] = useState(patient?.firstName ?? '')
+  const [patronymic, setPatronymic] = useState(patient?.patronymic ?? '')
+  const [birthDate, setBirthDate] = useState(() => toBirthDateInput(patient?.birthDate ?? ''))
+  const [address, setAddress] = useState(patient?.address ?? '')
   // Поле показывает id числом и само «съедает» вставленную ссылку (см.
   // toRmisPatientIdField): в v1 в этой колонке лежала ссылка целиком.
   const [rmisPatientId, setRmisPatientId] = useState(
-    patient.rmisPatientId === null ? '' : String(patient.rmisPatientId)
+    patient !== null && patient.rmisPatientId !== null ? String(patient.rmisPatientId) : ''
   )
   /** Показываем ошибку даты только после того, как поле покинули или пытались сохранить. */
   const [birthDateTouched, setBirthDateTouched] = useState(false)
@@ -116,7 +125,7 @@ export default function PatientEditModal({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose, saving])
 
-  const input: PatientUpdateInput = {
+  const input: PatientInput = {
     lastName: lastName.trim(),
     firstName: firstName.trim(),
     patronymic: patronymic.trim(),
@@ -125,20 +134,28 @@ export default function PatientEditModal({
     rmisPatientId: rmisPatientId.trim()
   }
 
-  // Пустое сохранение бессмысленно: кнопка оживает только после реальной правки.
+  // При правке пустое сохранение бессмысленно: кнопка оживает только после реальной
+  // правки. При создании — после заполнения обязательных полей (ФИО и дата рождения),
+  // адрес и id РМИС необязательны.
   const isDirty =
-    input.lastName !== patient.lastName ||
-    input.firstName !== patient.firstName ||
-    input.patronymic !== patient.patronymic ||
-    input.birthDate !== patient.birthDate ||
-    input.address !== patient.address ||
-    parseRmisPatientId(input.rmisPatientId) !== patient.rmisPatientId
+    patient !== null &&
+    (input.lastName !== patient.lastName ||
+      input.firstName !== patient.firstName ||
+      input.patronymic !== patient.patronymic ||
+      input.birthDate !== patient.birthDate ||
+      input.address !== patient.address ||
+      parseRmisPatientId(input.rmisPatientId) !== patient.rmisPatientId)
+  const requiredFieldsFilled =
+    input.lastName.length > 0 &&
+    input.firstName.length > 0 &&
+    input.patronymic.length > 0 &&
+    input.birthDate.length > 0
 
   const birthDateError = validateBirthDate(birthDate)
   const showBirthDateError = birthDateTouched && birthDateError !== null
   const rmisPatientIdError = validateRmisPatientId(input.rmisPatientId)
   const showRmisPatientIdError = rmisPatientIdTouched && rmisPatientIdError !== null
-  const canSubmit = isDirty && !saving
+  const canSubmit = !saving && (isEditing ? isDirty : requiredFieldsFilled)
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
@@ -154,11 +171,22 @@ export default function PatientEditModal({
     setSaving(true)
     setError(null)
     try {
-      const updated = await window.api.patients.update(patient.id, input)
-      onSaved(updated)
+      // Пациент создаётся или сохраняется в собственной таблице v2 (main/patients.ts).
+      const saved =
+        patient === null
+          ? await window.api.patients.add(input)
+          : await window.api.patients.update(patient.id, input)
+      onSaved(saved)
     } catch (cause) {
-      console.error('[patients] не удалось сохранить правки:', cause)
-      setError('Не удалось сохранить изменения. Попробуйте ещё раз.')
+      console.error(
+        `[patients] не удалось ${isEditing ? 'сохранить правки' : 'добавить пациента'}:`,
+        cause
+      )
+      setError(
+        isEditing
+          ? 'Не удалось сохранить изменения. Попробуйте ещё раз.'
+          : 'Не удалось добавить пациента. Попробуйте ещё раз.'
+      )
     } finally {
       setSaving(false)
     }
@@ -168,7 +196,7 @@ export default function PatientEditModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Редактирование пациента"
+      aria-label={isEditing ? 'Редактирование пациента' : 'Новый пациент'}
       className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4"
       onClick={() => {
         if (!saving) onClose()
@@ -180,7 +208,7 @@ export default function PatientEditModal({
       >
         <header className="flex shrink-0 items-center justify-between border-b border-neutral-100 px-4 py-2.5">
           <h3 className="text-xs font-semibold tracking-wide text-neutral-800">
-            Редактирование пациента
+            {isEditing ? 'Редактирование пациента' : 'Новый пациент'}
           </h3>
           <button
             type="button"

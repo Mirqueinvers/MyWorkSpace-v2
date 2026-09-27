@@ -1,7 +1,13 @@
 import { app } from 'electron'
 import { DEFAULT_REMINDER_TIME, type ReminderInput } from '../shared/ipc'
-import { ensureDatabaseSchema, pingDatabase } from './db'
-import { PATIENT_SEARCH_LIMIT, searchPatients, updatePatient } from './patients'
+import { ensureDatabaseSchema, getPrisma, pingDatabase } from './db'
+import {
+  PATIENT_SEARCH_LIMIT,
+  addPatient,
+  countPatients,
+  searchPatients,
+  updatePatient
+} from './patients'
 import { addReminder, deleteReminder, listReminders } from './reminders'
 
 /**
@@ -10,16 +16,58 @@ import { addReminder, deleteReminder, listReminders } from './reminders'
  *   npm run build
  *   $env:SMOKE_TEST='1'; npx electron .
  *
- * Поиск по пациентам требует данных, перенесённых из v1, поэтому включается отдельно:
+ * Пациенты проверяются отдельно, потому что работают с данными: на пустой базе
+ * (перенос из v1 ещё не делали) проверка сама заводит проверочную строку и удаляет её
+ * в конце, поэтому включается так:
  *
  *   $env:SMOKE_TEST='1'; $env:SMOKE_TEST_PATIENTS='1'; npx electron .
  *
  * Печатает отчёт и завершает процесс кодом 0 (успех) или 1 (ошибка).
  */
 async function smokeTestPatients(): Promise<void> {
+  // На пустой базе искать нечего — заводим проверочного пациента через тот же метод,
+  // которым это делает кнопка «Добавить пациента», и убираем строку в конце. ФИО выбрано
+  // начинающимся с «а»: поиск сопоставляет приставки частей ФИО, и по этой букве дальше
+  // проверяется вся выдача.
+  const temporary =
+    (await countPatients()) === 0
+      ? await addPatient({
+          lastName: 'Аверин',
+          firstName: 'Антон',
+          patronymic: 'Алексеевич',
+          birthDate: '01.01.1970',
+          address: 'адрес проверки',
+          rmisPatientId: ''
+        })
+      : null
+
+  try {
+    if (temporary !== null) {
+      // Ключ из фамилии и даты проверяет заодно, что дата легла в колонку как ДДММГГГГ.
+      const found = await searchPatients(`${temporary.lastName}${temporary.birthDate}`)
+      if (!found.items.some((patient) => patient.id === temporary.id)) {
+        throw new Error(
+          `[smoke] patient create: пациент ${temporary.id} не находится поиском по фамилии и дате`
+        )
+      }
+      console.log(`[smoke] patient create ok (новая строка ${temporary.id} находится поиском)`)
+    }
+
+    await runPatientChecks()
+  } finally {
+    if (temporary !== null) {
+      // Удаления пациентов в приложении нет (это ручная операция в базе), поэтому
+      // проверочную строку убираем напрямую — база остаётся такой, какой была.
+      await getPrisma().patient.delete({ where: { id: temporary.id } })
+      console.log('[smoke] проверочный пациент удалён — база осталась как была')
+    }
+  }
+}
+
+async function runPatientChecks(): Promise<void> {
   const any = await searchPatients('а')
   if (any.items.length === 0) {
-    throw new Error('[smoke] patient search: в xray_patients нет подходящих данных')
+    throw new Error('[smoke] patient search: в таблице patients нет подходящих данных')
   }
 
   const sample = any.items[0]

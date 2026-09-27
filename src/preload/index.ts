@@ -3,8 +3,8 @@ import { electronAPI } from '@electron-toolkit/preload'
 import type {
   Api,
   PatientDto,
+  PatientInput,
   PatientSearchResult,
-  PatientUpdateInput,
   ReminderDto,
   ReminderInput
 } from '@shared/ipc'
@@ -56,7 +56,7 @@ const reminders = {
   }
 }
 
-// Пациенты: поиск и правки выполняются в main process (там БД).
+// Пациенты: поиск, создание и правки выполняются в main process (там БД).
 const patients = {
   search: (query: string): Promise<PatientSearchResult> => {
     return ipcRenderer.invoke('patients:search', query) as Promise<PatientSearchResult>
@@ -64,7 +64,10 @@ const patients = {
   count: (): Promise<number> => {
     return ipcRenderer.invoke('patients:count') as Promise<number>
   },
-  update: (id: number, input: PatientUpdateInput): Promise<PatientDto> => {
+  add: (input: PatientInput): Promise<PatientDto> => {
+    return ipcRenderer.invoke('patients:add', input) as Promise<PatientDto>
+  },
+  update: (id: number, input: PatientInput): Promise<PatientDto> => {
     return ipcRenderer.invoke('patients:update', id, input) as Promise<PatientDto>
   }
 }

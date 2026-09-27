@@ -1,4 +1,4 @@
-import type { PatientDto, PatientSearchResult, PatientUpdateInput } from '../shared/ipc'
+import type { PatientDto, PatientInput, PatientSearchResult } from '../shared/ipc'
 import { parseRmisPatientId } from '../shared/rmis'
 import { getPrisma } from './db'
 
@@ -6,11 +6,14 @@ import { getPrisma } from './db'
 export const PATIENT_SEARCH_LIMIT = 200
 
 /**
- * Строка таблицы xray_patients (модель XrayPatient в prisma/schema.prisma).
- * В v1 все колонки объявлены как NOT NULL, но исторические данные могут содержать
+ * Строка таблицы patients (модель Patient в prisma/schema.prisma) — собственная
+ * таблица пациентов v2: данные приносит разовый перенос из v1, а дальше строки
+ * ищет, правит и создаёт само приложение.
+ *
+ * Все колонки объявлены как NOT NULL, но исторические данные из v1 могут содержать
  * пустые значения — нормализуем их на всякий случай.
  */
-interface XrayPatientRow {
+interface PatientRow {
   id: number
   lastName: string | null
   firstName: string | null
@@ -64,7 +67,7 @@ function formatBirthDate(raw: string): string {
 /**
  * «09.11.1983» → «09111983» — обратное к formatBirthDate преобразование для записи.
  * В v1 дата рождения хранится восемью цифрами, и колонку не смешиваем форматами:
- * от них зависит и индекс idx_xray_patients_birth_date, и сортировка строк.
+ * от них зависит и индекс idx_patients_birth_date, и сортировка строк.
  */
 function toStorageBirthDate(raw: string): string {
   const match = DISPLAY_BIRTH_DATE.exec(raw)
@@ -90,7 +93,7 @@ function toStorageRmisPatientId(raw: string): number | null {
   return patientId
 }
 
-function toIndexedPatient(row: XrayPatientRow): IndexedPatient {
+function toIndexedPatient(row: PatientRow): IndexedPatient {
   const lastName = row.lastName ?? ''
   const firstName = row.firstName ?? ''
   const patronymic = row.patronymic ?? ''
@@ -187,8 +190,9 @@ function matchesSegments(patient: IndexedPatient, segments: QuerySegment[]): boo
  * Кэш разобранных строк. Таблица меняется редко: разовым переносом из v1
  * (`npm run db:import`) и правками карточки пациента, поэтому 14 тыс. строк читаем
  * один раз, а свежесть кэша проверяем по числу строк и максимальному id — это
- * дешёвый запрос. Свои правки (updatePatient) кэш сбрасывают целиком: в нём лежат
- * уже разобранные ФИО и даты, а total и maxId при изменении строки не меняются.
+ * дешёвый запрос. Свои записи (addPatient/updatePatient) кэш сбрасывают целиком:
+ * в нём лежат уже разобранные ФИО и даты, а total и maxId при изменении строки не
+ * менялись бы.
  */
 interface PatientCache {
   total: number
@@ -200,16 +204,26 @@ let cache: PatientCache | null = null
 
 /** Сколько пациентов в базе (0 — данные из v1 ещё не перенесены). */
 export async function countPatients(): Promise<number> {
-  const stats = await getPrisma().xrayPatient.aggregate({ _count: { _all: true } })
+  const stats = await getPrisma().patient.aggregate({ _count: { _all: true } })
   return stats._count._all
 }
 
+/** Данные формы пациента, приведённые к значениям колонок таблицы. */
+interface PatientRowData {
+  lastName: string
+  firstName: string
+  patronymic: string
+  birthDate: string
+  address: string
+  rmisPatientId: number | null
+}
+
 /**
- * Сохраняет правки карточки пациента и возвращает строку в том же виде, что отдаёт
- * поиск, — renderer обновляет карточку и выдачу, не перезапрашивая данные.
- * Дата рождения в хранилище уходит восемью цифрами (см. toStorageBirthDate).
+ * Проверяет и приводит данные формы к значениям колонок: дата рождения уходит восемью
+ * цифрами (пустая — «дата неизвестна»), id РМИС — из цифр или вставленной из браузера
+ * ссылки. Проверки одинаковые для создания и правки, поэтому живут здесь.
  */
-export async function updatePatient(id: number, input: PatientUpdateInput): Promise<PatientDto> {
+function preparePatientData(input: PatientInput): PatientRowData {
   const birthDate = toStorageBirthDate(input.birthDate.trim())
   // Пустая дата допустима (неизвестна), а всё остальное должно быть восемью цифрами:
   // иначе непонятно, как такую дату показывать и искать по ней.
@@ -217,20 +231,40 @@ export async function updatePatient(id: number, input: PatientUpdateInput): Prom
     throw new Error(`некорректная дата рождения: «${input.birthDate}», ожидался формат ДД.ММ.ГГГГ`)
   }
 
-  // Поле принимает и голый id, и ссылку, скопированную из РМИС: в v1 там была ссылка,
-  // поэтому пользователь может вставить её как есть.
-  const rmisPatientId = toStorageRmisPatientId(input.rmisPatientId)
+  return {
+    lastName: input.lastName.trim(),
+    firstName: input.firstName.trim(),
+    patronymic: input.patronymic.trim(),
+    birthDate,
+    address: input.address.trim(),
+    // Поле принимает и голый id, и ссылку, скопированную из РМИС: в v1 там была ссылка,
+    // поэтому пользователь может вставить её как есть.
+    rmisPatientId: toStorageRmisPatientId(input.rmisPatientId)
+  }
+}
 
-  const row = await getPrisma().xrayPatient.update({
+/**
+ * Создаёт пациента и возвращает строку в том же виде, что отдаёт поиск, — renderer
+ * кладёт её в выдачу без повторного запроса. created_at объявлен NOT NULL без значения
+ * по умолчанию, поэтому заполняем сами — ISO-строкой, как это делала v1.
+ */
+export async function addPatient(input: PatientInput): Promise<PatientDto> {
+  const row = await getPrisma().patient.create({
+    data: { ...preparePatientData(input), createdAt: new Date().toISOString() }
+  })
+
+  cache = null
+  return toIndexedPatient(row).dto
+}
+
+/**
+ * Сохраняет правки карточки пациента и возвращает строку в том же виде, что отдаёт
+ * поиск, — renderer обновляет карточку и выдачу, не перезапрашивая данные.
+ */
+export async function updatePatient(id: number, input: PatientInput): Promise<PatientDto> {
+  const row = await getPrisma().patient.update({
     where: { id },
-    data: {
-      lastName: input.lastName.trim(),
-      firstName: input.firstName.trim(),
-      patronymic: input.patronymic.trim(),
-      birthDate,
-      address: input.address.trim(),
-      rmisPatientId
-    }
+    data: preparePatientData(input)
   })
 
   cache = null
@@ -239,7 +273,7 @@ export async function updatePatient(id: number, input: PatientUpdateInput): Prom
 
 async function getPatients(): Promise<PatientCache> {
   const prisma = getPrisma()
-  const stats = await prisma.xrayPatient.aggregate({
+  const stats = await prisma.patient.aggregate({
     _count: { _all: true },
     _max: { id: true }
   })
@@ -250,7 +284,7 @@ async function getPatients(): Promise<PatientCache> {
 
   // Поиск идёт по ФИО и дате рождения, а SQLite сравнивает кириллицу без учёта
   // регистра только после нашей нормализации — поэтому читаем строки целиком.
-  const rows = await prisma.xrayPatient.findMany({
+  const rows = await prisma.patient.findMany({
     select: {
       id: true,
       lastName: true,

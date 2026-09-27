@@ -62,7 +62,7 @@ export interface WindowControlsApi {
   onMaximizedChange: (listener: (isMaximized: boolean) => void) => () => void
 }
 
-/** Пациент из таблицы xray_patients (данные перенесены из v1). */
+/** Пациент из таблицы patients; данные из v1 приносит разовый перенос. */
 export interface PatientDto {
   id: number
   lastName: string
@@ -81,8 +81,8 @@ export interface PatientSearchResult {
   items: PatientDto[]
 }
 
-/** Данные карточки пациента, которые можно изменить в модальном окне. */
-export interface PatientUpdateInput {
+/** Данные пациента из формы: используются и при создании, и при правке карточки. */
+export interface PatientInput {
   lastName: string
   firstName: string
   patronymic: string
@@ -101,8 +101,10 @@ export interface PatientsApi {
   search: (query: string) => Promise<PatientSearchResult>
   /** Сколько пациентов в базе (0 — данные из v1 ещё не перенесены). */
   count: () => Promise<number>
+  /** Создаёт пациента и возвращает его в том же виде, что отдаёт поиск. */
+  add: (input: PatientInput) => Promise<PatientDto>
   /** Сохраняет правки карточки и возвращает пациента в актуальном виде. */
-  update: (id: number, input: PatientUpdateInput) => Promise<PatientDto>
+  update: (id: number, input: PatientInput) => Promise<PatientDto>
 }
 
 /** Полный API, который preload отдаёт в renderer как window.api. */
