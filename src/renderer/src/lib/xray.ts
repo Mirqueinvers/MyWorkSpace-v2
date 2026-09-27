@@ -19,18 +19,3 @@ export function formatStudyDate(value: string): string {
 export function fieldValue(value: string): string {
   return value.trim().length === 0 ? '—' : value
 }
-
-/** Сколько знаков описания помещаем в столбец списка, прежде чем обрезать. */
-const DESCRIPTION_PREVIEW_LENGTH = 48
-
-/**
- * Начало описания одной строкой — подсказка в списке, что текст у исследования есть
- * (целиком его показывает модальное окно). Переносы строк и повторные пробелы сводим:
- * описание приходит абзацами, и без этого в ячейке оказался бы пустой кусок текста.
- */
-export function descriptionPreview(description: string): string {
-  const flat = description.replace(/\s+/gu, ' ').trim()
-  return flat.length > DESCRIPTION_PREVIEW_LENGTH
-    ? `${flat.slice(0, DESCRIPTION_PREVIEW_LENGTH)}…`
-    : flat
-}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { XrayStudyDto } from '@shared/ipc'
-import { descriptionPreview, fieldValue, formatStudyDate } from '../../lib/xray'
+import { fieldValue, formatStudyDate } from '../../lib/xray'
 import PatientXrayStudyModal from './PatientXrayStudyModal'
 
 interface PatientXrayStudiesProps {
@@ -21,8 +21,8 @@ type XrayStudiesState =
 /**
  * Столбец списка: заголовок шапки и значение поля строки. Порядок и состав — как поля
  * исследования в базе (`XrayStudyDto`), кроме служебных `id`, `patientId` и `createdAt`:
- * в карточке пациента они ничего не значат. Описания среди столбцов нет — ему отведён
- * последний столбец с началом текста, а целиком его показывает PatientXrayStudyModal.
+ * в карточке пациента они ничего не значат. Описания среди столбцов нет: в строку оно не
+ * помещается, и целиком его показывает PatientXrayStudyModal — окно по клику на строку.
  */
 const COLUMNS = [
   { key: 'studyDate', label: 'Дата', className: 'pr-3 whitespace-nowrap tabular-nums' },
@@ -61,9 +61,14 @@ function cellValue(columnKey: (typeof COLUMNS)[number]['key'], study: XrayStudyD
   }
 }
 
-const linkButtonClassName =
-  'max-w-full truncate font-medium text-sky-700 outline-none transition-colors duration-100 ' +
-  'hover:text-sky-900 focus-visible:ring-2 focus-visible:ring-sky-300'
+/**
+ * Строка списка: кликабельна целиком — это единственный вход в карточку исследования.
+ * Фокус виден рамкой: с клавиатуры до строки добираются Tab, а открывает её Enter.
+ */
+const rowClassName =
+  'cursor-pointer border-b border-neutral-100 align-top outline-none transition-colors ' +
+  'duration-100 last:border-b-0 hover:bg-neutral-50 focus-visible:bg-neutral-50 ' +
+  'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-300'
 
 /**
  * Вкладка «Рентген» карты пациента: исследования из таблицы xray_studies, свежие сверху.
@@ -175,45 +180,29 @@ export default function PatientXrayStudies({
                 {column.label}
               </th>
             ))}
-            <th scope="col" className="pb-1.5 pl-3 text-right font-medium">
-              Описание
-            </th>
           </tr>
         </thead>
         <tbody>
           {items.map((study) => (
-            // Клик по строке открывает карточку исследования: столбцов много, и врезка с
-            // описанием растянула бы каждую строку на пол-экрана.
+            // Карточку исследования открывает строка целиком: описания в списке нет,
+            // а сами столбцы ничего не раскрывают.
             <tr
               key={study.id}
+              tabIndex={0}
               onClick={() => setOpenedStudy(study)}
-              className="cursor-pointer border-b border-neutral-100 align-top transition-colors duration-100 last:border-b-0 hover:bg-neutral-50"
+              onKeyDown={(event) => {
+                // Enter и пробел — как у кнопки: строка здесь единственное, что нажимается.
+                if (event.key !== 'Enter' && event.key !== ' ') return
+                event.preventDefault()
+                setOpenedStudy(study)
+              }}
+              className={rowClassName}
             >
               {COLUMNS.map((column) => (
                 <td key={column.key} className={`py-2 text-neutral-700 ${column.className}`}>
                   {cellValue(column.key, study)}
                 </td>
               ))}
-              <td className="max-w-48 py-2 pl-3 text-right">
-                {/* Та же карточка, но доступная с клавиатуры: у строки таблицы своей роли
-                    в разметке нет, поэтому фокус в списке держит эта кнопка. */}
-                <button
-                  type="button"
-                  onClick={(event) => {
-                    // Клик по кнопке не должен срабатывать второй раз через строку.
-                    event.stopPropagation()
-                    setOpenedStudy(study)
-                  }}
-                  title={descriptionPreview(study.description) || 'Описание не заполнено'}
-                  className={linkButtonClassName}
-                >
-                  {study.description.trim().length > 0 ? (
-                    descriptionPreview(study.description)
-                  ) : (
-                    <span className="font-normal text-neutral-300">—</span>
-                  )}
-                </button>
-              </td>
             </tr>
           ))}
         </tbody>
