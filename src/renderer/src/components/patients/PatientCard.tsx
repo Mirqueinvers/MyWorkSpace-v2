@@ -3,6 +3,7 @@ import type { PatientDto } from '@shared/ipc'
 import { buildRmisLinks, type RmisLinkKind } from '@shared/rmis'
 import { useToast } from '../../lib/toast'
 import PatientFormModal from './PatientFormModal'
+import PatientTabs from './PatientTabs'
 import Toast from '../ui/Toast'
 
 interface PatientCardProps {
@@ -170,8 +171,8 @@ export default function PatientCard({
   return (
     // Карта открывается вместо поиска и занимает всю ширину рабочей области,
     // поднимаясь выше его — без рамки, чтобы читалась как страница, а не как блок.
-    // Текст отступает от края: pt-10 сверху, px-20 по бокам.
-    <div className="flex h-full w-full flex-col px-20 pt-10">
+    // Текст отступает от края: pt-10 сверху, px-20 по бокам, pb-6 снизу — под окном разделов.
+    <div className="flex h-full w-full flex-col px-20 pt-10 pb-6">
       <div className="flex shrink-0 items-center gap-3">
         <button
           type="button"
@@ -187,7 +188,9 @@ export default function PatientCard({
         </button>
       </div>
 
-      <section className="mt-3 min-h-0 flex-1 overflow-y-auto">
+      {/* Шапка карточки не прокручивается: высоту делят она и окно разделов ниже,
+          которое растягивается на остаток (PatientTabs). */}
+      <section className="mt-3 shrink-0">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h2
             onClick={handleCopy}
@@ -225,6 +228,10 @@ export default function PatientCard({
 
         <RmisButtons patientId={patient.rmisPatientId} />
       </section>
+
+      {/* Окно разделов пациента: вкладки по верхнему краю переключают содержимое
+          внутри окна, высота ограничена остатком карточки. */}
+      <PatientTabs />
 
       {isEditing && (
         <PatientFormModal
