@@ -161,18 +161,22 @@ function XrayStudyGroupRows({ group, onOpen }: XrayStudyGroupRowsProps): React.J
   // нужно вернуть списку прежний вид, — как в дереве файлов.
   const [expanded, setExpanded] = useState(true)
   const lastIndex = group.studies.length - 1
+  const toggle = (): void => setExpanded((value) => !value)
 
   return (
     <>
-      <tr className="border-b border-neutral-100 bg-neutral-50">
-        {/* Шапка ветки — одна ячейка во всю ширину: дата относится к ветке целиком,
-            а не к какому-то её столбцу. */}
-        <td colSpan={COLUMNS.length} className="px-3 py-1.5">
+      {/* Строка даты: сворачивает её и клик мимо даты, поэтому курсор-указатель на всей
+          строке, а не только на кнопке. */}
+      <tr className="cursor-pointer border-b border-neutral-100 bg-neutral-50">
+        {/* Дата стоит в своём столбце «Дата», как и в прежнем плоском списке: во всю ширину
+            строки она заезжала бы на соседние столбцы — шапка ветки лежит на той же сетке,
+            что и строки «Дата · Вид · …». */}
+        <td className="pr-3 whitespace-nowrap tabular-nums">
           <button
             type="button"
             aria-expanded={expanded}
             title={expanded ? 'Свернуть исследования даты' : 'Развернуть исследования даты'}
-            onClick={() => setExpanded((value) => !value)}
+            onClick={toggle}
             className={
               'flex w-full items-center gap-2 rounded-md text-left text-sm font-medium ' +
               'text-neutral-800 outline-none transition-colors duration-100 hover:text-sky-800 ' +
@@ -180,9 +184,12 @@ function XrayStudyGroupRows({ group, onOpen }: XrayStudyGroupRowsProps): React.J
             }
           >
             <BranchChevron expanded={expanded} />
-            <span className="tabular-nums">{fieldValue(formatStudyDate(group.studyDate))}</span>
+            <span>{fieldValue(formatStudyDate(group.studyDate))}</span>
           </button>
         </td>
+        {/* Остальные столбцы — одна пустая ячейка: без неё дата выпадала бы из сетки таблицы.
+            Её клик сворачивает ветку так же, как клик по дате, а клавиатуре хватает кнопки. */}
+        <td colSpan={COLUMNS.length - 1} onClick={toggle} />
       </tr>
 
       {expanded &&
