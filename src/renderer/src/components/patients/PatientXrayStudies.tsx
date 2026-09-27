@@ -22,8 +22,8 @@ interface PatientXrayStudiesProps {
  * в карточке пациента они ничего не значат. Описания среди столбцов нет: в строку оно не
  * помещается, и целиком его показывает PatientXrayStudyModal — окно по клику на строку.
  *
- * Столбец «Дата» — единственный, чьё содержимое зависит от дерева: у строки внутри ветки
- * вместо даты стоит только проводник (см. XrayStudyRow), сама дата написана в шапке ветки.
+ * Столбец «Дата» строки не заполняют: дату называет шапка ветки дня, а в ячейке стоит только
+ * проводник дерева (см. XrayStudyRow). Остальные столбцы — значения полей, как они есть.
  */
 const COLUMNS = [
   { key: 'studyDate', label: 'Дата', className: 'pr-3 whitespace-nowrap tabular-nums' },
@@ -36,15 +36,16 @@ const COLUMNS = [
   { key: 'referralDiagnosis', label: 'Диагноз', className: 'px-3' }
 ] as const
 
+/** Ключи COLUMNS, значения которых печатает cellValue: «Дата» — забота шапки ветки. */
+type ValueColumnKey = Exclude<(typeof COLUMNS)[number]['key'], 'studyDate'>
+
 /**
- * Значение ячейки: дата переводится в ДД.ММ.ГГГГ, число снимков показывается как есть,
- * остальное — текстом, пустое поле прочерком. Колонки описаны строками выше, поэтому
- * значение выбирается по ключу поля, а не по месту в разметке.
+ * Значение ячейки: число снимков показывается как есть, остальное — текстом, пустое поле
+ * прочерком. Колонки описаны строками выше, поэтому значение выбирается по ключу поля, а не
+ * по месту в разметке. Даты среди ключей нет: её печатает шапка ветки (XrayStudyGroupRows).
  */
-function cellValue(columnKey: (typeof COLUMNS)[number]['key'], study: XrayStudyDto): string {
+function cellValue(columnKey: ValueColumnKey, study: XrayStudyDto): string {
   switch (columnKey) {
-    case 'studyDate':
-      return formatStudyDate(study.studyDate)
     case 'studyCount':
       return String(study.studyCount)
     case 'studyType':
@@ -69,8 +70,8 @@ type BranchGuide = '├' | '└'
  * Строка списка: кликабельна целиком — это единственный вход в карточку исследования.
  * Фокус виден рамкой: с клавиатуры до строки добираются Tab, а открывает её Enter.
  *
- * Одна и та же строка служит и одиночной записи, и строке внутри ветки: `branch` лишь
- * заменяет дату проводником дерева — дату уже назвала шапка ветки.
+ * Дата в строке не печатается: её назвала шапка ветки, а на месте даты стоит проводник
+ * дерева — так строки одной даты читаются как одна ветка.
  */
 const rowClassName =
   'cursor-pointer border-b border-neutral-100 align-top outline-none transition-colors ' +
@@ -81,8 +82,8 @@ interface XrayStudyRowProps {
   study: XrayStudyDto
   /** Куда уходит клик по строке: карточка исследования. */
   onOpen: (study: XrayStudyDto) => void
-  /** Проводник ветки; null — запись из одного исследования (дата стоит в своей ячейке). */
-  branch: BranchGuide | null
+  /** Проводник ветки: '├' — не последняя строка дня, '└' — последняя. */
+  branch: BranchGuide
 }
 
 function XrayStudyRow({ study, onOpen, branch }: XrayStudyRowProps): React.JSX.Element {
@@ -102,7 +103,7 @@ function XrayStudyRow({ study, onOpen, branch }: XrayStudyRowProps): React.JSX.E
     >
       {COLUMNS.map((column) => (
         <td key={column.key} className={`py-2 text-neutral-700 ${column.className}`}>
-          {column.key === 'studyDate' && branch !== null ? (
+          {column.key === 'studyDate' ? (
             // Проводник — знак дерева, а не данные: читать его незачем, дату назвала шапка.
             <span aria-hidden="true" className="pl-3 text-neutral-300">
               {branch}
@@ -114,16 +115,6 @@ function XrayStudyRow({ study, onOpen, branch }: XrayStudyRowProps): React.JSX.E
       ))}
     </tr>
   )
-}
-
-/** Сколько исследований в ветке: «2 исследования» читается, а «2 исследование» — нет. */
-function studiesCountLabel(count: number): string {
-  const tens = count % 100
-  const ones = count % 10
-  if (tens >= 11 && tens <= 14) return `${count} исследований`
-  if (ones === 1) return `${count} исследование`
-  if (ones >= 2 && ones <= 4) return `${count} исследования`
-  return `${count} исследований`
 }
 
 /**
@@ -157,12 +148,13 @@ interface XrayStudyGroupRowsProps {
 }
 
 /**
- * Ветка дерева — исследования одной даты: шапка с датой и строки под ней.
+ * Ветка дерева — исследования одной даты: шапка с датой и строки под ней. Ветку получает
+ * каждый день, в том числе с единственным исследованием: список тогда выглядит однородно,
+ * а строка одного дня не выбивается из дерева.
  *
  * Шапка сделана кнопкой (aria-expanded): она сворачивает и разворачивает содержимое, а дата
- * и число исследований остаются на виду и у свёрнутой ветки — по шапке видно, что внутри,
- * и раскрывать её ради этого не нужно. Строки ветки открывают карточку так же, как обычные
- * строки списка.
+ * остаётся на виду и у свёрнутой ветки — по ней видно, что эта ветка скрывает. Строки ветки
+ * открывают карточку так же, как любые строки списка.
  */
 function XrayStudyGroupRows({ group, onOpen }: XrayStudyGroupRowsProps): React.JSX.Element {
   // Ветка развёрнута сразу: свёрнутая прячет данные за лишний клик, а сворачивают её, когда
@@ -173,7 +165,7 @@ function XrayStudyGroupRows({ group, onOpen }: XrayStudyGroupRowsProps): React.J
   return (
     <>
       <tr className="border-b border-neutral-100 bg-neutral-50">
-        {/* Шапка ветки — одна ячейка во всю ширину: дата и счётчик относятся к ветке целиком,
+        {/* Шапка ветки — одна ячейка во всю ширину: дата относится к ветке целиком,
             а не к какому-то её столбцу. */}
         <td colSpan={COLUMNS.length} className="px-3 py-1.5">
           <button
@@ -189,9 +181,6 @@ function XrayStudyGroupRows({ group, onOpen }: XrayStudyGroupRowsProps): React.J
           >
             <BranchChevron expanded={expanded} />
             <span className="tabular-nums">{fieldValue(formatStudyDate(group.studyDate))}</span>
-            <span className="text-xs font-normal text-neutral-400">
-              {studiesCountLabel(group.studies.length)}
-            </span>
           </button>
         </td>
       </tr>
@@ -222,10 +211,11 @@ function XrayStudyGroupRows({ group, onOpen }: XrayStudyGroupRowsProps): React.J
  * до её открытия. Здесь остаётся показ: три состояния рисуются по-разному, а «Повторить»
  * поднимается наверх обработчиком из навигатора.
  *
- * Список — дерево по дате: несколько исследований одного дня собираются в ветку с шапкой
- * «дата и число исследований» (XrayStudyGroupRows), запись из одного исследования остаётся
- * обычной строкой. Ветки строит groupStudiesByDate (lib/xray.ts), строку рисует XrayStudyRow;
- * карточку исследования открывает любая строка, шапка ветки только сворачивает её.
+ * Список — дерево по дате: каждый день собирается в ветку с шапкой-датой (XrayStudyGroupRows),
+ * и день с несколькими исследованиями, и день с одним: список тогда выглядит однородно, а
+ * строка одного исследования не выпадает из дерева. Ветки строит groupStudiesByDate
+ * (lib/xray.ts), строку рисует XrayStudyRow; карточку исследования открывает любая строка,
+ * а шапка ветки только сворачивает её.
  */
 export default function PatientXrayStudies({
   state,
@@ -305,24 +295,14 @@ export default function PatientXrayStudies({
         </thead>
         <tbody>
           {groups.map((group) => {
-            const [firstStudy] = group.studies
             // Ключ — дата вместе с пациентом: панель разделов не пересоздаётся при выборе
             // другого пациента, и без patientId свёрнутая ветка «перешла» бы пациенту
             // с исследованиями той же даты.
-            const groupKey = `${firstStudy.patientId}:${group.studyDate}`
+            const groupKey = `${group.studies[0].patientId}:${group.studyDate}`
 
-            // Запись из одного исследования остаётся обычной строкой: ветка ради одной строки
-            // добавила бы уровень вложенности, ничего не сгруппировав.
-            return group.studies.length === 1 ? (
-              <XrayStudyRow
-                key={groupKey}
-                study={firstStudy}
-                onOpen={setOpenedStudy}
-                branch={null}
-              />
-            ) : (
-              <XrayStudyGroupRows key={groupKey} group={group} onOpen={setOpenedStudy} />
-            )
+            // Ветку получает каждый день — и с одним исследованием тоже: список выглядит
+            // однородно, и строка одного дня не выпадает из дерева.
+            return <XrayStudyGroupRows key={groupKey} group={group} onOpen={setOpenedStudy} />
           })}
         </tbody>
       </table>
