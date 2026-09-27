@@ -155,21 +155,30 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
 
       {/* tabIndex={0} — панель доступна с клавиатуры: содержимое разделов может быть
           длиннее окна, и прокрутить его нужно уметь без мыши. Кольцо фокуса видимое:
-          outline-none без него оставляло панель в фокусе «невидимой». */}
+          outline-none без него оставляло панель в фокусе «невидимой».
+          no-scrollbar скрывает полосу прокрутки: она шла бы поверх столбцов таблицы
+          исследований и читалась бы как ещё один столбец. Прокрутка при этом остаётся —
+          колесом, тачпадом и с клавиатуры (панель берёт фокус); так же сделаны окно формы
+          пациента (PatientFormModal) и окно описания исследования (PatientXrayStudyModal).
+          Отступ у содержимого, а не у окна: padding самого прокручиваемого окна остаётся
+          неподвижной полосой, и в ней при прокрутке виден хвост ушедшей строки над
+          закреплённой шапкой таблицы. */}
       <div
         role="tabpanel"
         id={`patient-tabpanel-${activeTab.id}`}
         aria-labelledby={`patient-tab-${activeTab.id}`}
         tabIndex={0}
         className={
-          'mt-3 min-h-0 flex-1 overflow-y-auto rounded-xl border border-neutral-200 bg-white ' +
-          'p-4 outline-none focus-visible:ring-2 focus-visible:ring-sky-300'
+          'no-scrollbar mt-3 min-h-0 flex-1 overflow-y-auto rounded-xl border border-neutral-200 ' +
+          'bg-white outline-none focus-visible:ring-2 focus-visible:ring-sky-300'
         }
       >
         {activeTab.id === 'xray' ? (
-          <PatientXrayStudies state={xrayState} onRetry={retryXray} />
+          <div className="p-4">
+            <PatientXrayStudies state={xrayState} onRetry={retryXray} />
+          </div>
         ) : (
-          <p className="text-sm leading-relaxed text-neutral-500">
+          <p className="p-4 text-sm leading-relaxed text-neutral-500">
             {EMPTY_TAB_HINTS[activeTab.id]}
           </p>
         )}
