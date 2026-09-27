@@ -1,13 +1,15 @@
 import { useRef, useState } from 'react'
+import { useXrayStudies } from '../../lib/xray'
 import PatientXrayStudies from './PatientXrayStudies'
 
 /**
- * Разделы карты пациента — вкладки контентного окна под кнопками РМИС.
+ * Разделы карты пациента — вкладки полосы-навигатора над контентным окном.
  *
  * Данные есть только у «Рентгена»: исследования пациента приходят из main (таблица
- * xray_studies) и рисуются PatientXrayStudies. Остальные разделы — каркас: место под
- * снимки, осмотры и документы видно уже сейчас, а сами окна не перекраиваются, когда
- * появится хранение. Подсказка в панели говорит, что здесь окажется.
+ * xray_studies) и рисуются PatientXrayStudies, а их число видно бейджем у самой вкладки.
+ * Остальные разделы — каркас: место под снимки, осмотры и документы видно уже сейчас, а сами
+ * окна не перекраиваются, когда появится хранение. Подсказка в панели говорит, что здесь
+ * окажется.
  */
 const PATIENT_TABS = [
   { id: 'xray', label: 'Рентген' },
@@ -39,21 +41,35 @@ interface PatientTabsProps {
 }
 
 /**
- * Активная вкладка — подчёркнутая линией снизу (border-b-2 с отрицательным отступом
- * ложится поверх линии окна), неактивная — серая. Ширина линии у обеих одинаковая,
- * поэтому при переключении подписи не смещаются.
+ * Вкладка навигатора — «таблетка»: активная выделена белым фоном с рамкой и тенью,
+ * неактивная — серым текстом. Подчёркивания с отрицательным отступом (`-mb-px`) здесь нет
+ * намеренно: полоса вкладок больше не лежит на верхнем краю окна, подмешиваться к его рамке
+ * нечему, а разделение видно по отступу до окна. Рамка у активной вкладки — ring, а не
+ * border, чтобы размер таблетки не менялся при переключении и подписи не смещались.
  */
 const tabClassName = (isActive: boolean): string =>
-  'inline-flex shrink-0 items-center rounded-t-md px-3 py-2 text-sm outline-none ' +
+  'inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm outline-none ' +
   'transition-colors duration-100 focus-visible:ring-2 focus-visible:ring-sky-300 ' +
   (isActive
-    ? '-mb-px border-b-2 border-sky-700 font-medium text-sky-800'
-    : 'border-b-2 border-transparent text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900')
+    ? 'bg-white font-medium text-sky-800 shadow-sm ring-1 ring-neutral-200'
+    : 'text-neutral-600 hover:bg-white hover:text-neutral-900')
 
 /**
- * Контентное окно карты пациента: по верхнему краю переключаются разделы, тело окна
- * растягивается на остаток высоты карточки и прокручивается внутри себя — шапка с ФИО
- * и кнопками РМИС при этом остаётся на месте.
+ * Счётчик исследований у вкладки — бейдж, как у запланированных напоминаний в Reminders:
+ * цифра видна сразу в полосе, а имя вкладки озвучивает её целиком (aria-label ниже).
+ */
+const badgeClassName = (isActive: boolean): string =>
+  'inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[0.65rem] ' +
+  'leading-none font-semibold tabular-nums ' +
+  (isActive ? 'bg-sky-700 text-white' : 'bg-neutral-200 text-neutral-600')
+
+/**
+ * Разделы карты пациента: полоса-навигатор и окно содержимого — соседние блоки, а не одна
+ * рамка. Поэтому заголовки («Рентген», «УЗИ», …) читаются как переключатель, а не сливаются
+ * с тем, что показано внутри: у полосы свой фон и своя рамка, у окна — свои.
+ *
+ * Высоту делит окно: оно растягивается на остаток высоты карточки и прокручивается внутри
+ * себя — шапка с ФИО и кнопками РМИС при этом остаётся на месте.
  *
  * Переключение сделано по правилам роли `tab`: фокус в списке один (roving tabindex),
  * стрелки и Home/End двигают выбор вместе с фокусом, а Tab уходит из полосы в панель.
@@ -62,6 +78,14 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
   const [activeId, setActiveId] = useState<PatientTabId>('xray')
   /** Кнопки вкладок: стрелкам нужен доступ к соседям, чтобы перевести на них фокус. */
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
+  /**
+   * Исследования грузит навигатор, а не панель раздела: счётчик нужен у вкладки сразу,
+   * до открытия «Рентгена». Заодно список переживает переключение вкладок — панель получает
+   * уже загруженные данные и не запрашивает их заново (панель размонтируется при уходе).
+   */
+  const { state: xrayState, retry: retryXray } = useXrayStudies(patientId)
+  /** Число исследований пациента для бейджа; пока данные не пришли — null (бейджа нет). */
+  const xrayCount = xrayState.status === 'loaded' ? xrayState.items.length : null
 
   // Индексы вместо прямого поиска по id: стрелкам нужен номер вкладки, а не её ключ.
   const activeIndex = Math.max(
@@ -91,16 +115,20 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
   }
 
   return (
-    <div className="mt-6 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white">
+    <div className="mt-6 flex min-h-0 flex-1 flex-col">
+      {/* Полоса разделов: своя рамка и светлый фон. Окно содержимого идёт отдельной карточкой
+          ниже (см. tabpanel) — так заголовки не сливаются с тем, что в окне показано. */}
       <div
         role="tablist"
         aria-label="Разделы карты пациента"
         onKeyDown={handleKeyDown}
         // flex-wrap: узкое окно переносит вкладки во вторую строку, а не обрезает их.
-        className="flex shrink-0 flex-wrap items-center gap-x-1 border-b border-neutral-200 px-2 pt-1.5"
+        className="flex shrink-0 flex-wrap items-center gap-1 rounded-xl border border-neutral-200 bg-neutral-50 p-1"
       >
         {PATIENT_TABS.map((tab, index) => {
           const isActive = tab.id === activeId
+          // Счётчик есть только у «Рентгена»: остальные разделы данных пока не имеют.
+          const count = tab.id === 'xray' ? xrayCount : null
           return (
             <button
               key={tab.id}
@@ -112,27 +140,34 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
               id={`patient-tab-${tab.id}`}
               aria-selected={isActive}
               aria-controls={`patient-tabpanel-${tab.id}`}
+              // Имя вкладки повторяет цифру бейджа словами: «Рентген, исследований: 3».
+              aria-label={count === null ? undefined : `${tab.label}, исследований: ${count}`}
               tabIndex={isActive ? 0 : -1}
               onClick={() => selectTab(index)}
               className={tabClassName(isActive)}
             >
               {tab.label}
+              {count !== null && <span className={badgeClassName(isActive)}>{count}</span>}
             </button>
           )
         })}
       </div>
 
       {/* tabIndex={0} — панель доступна с клавиатуры: содержимое разделов может быть
-          длиннее окна, и прокрутить его нужно уметь без мыши. */}
+          длиннее окна, и прокрутить его нужно уметь без мыши. Кольцо фокуса видимое:
+          outline-none без него оставляло панель в фокусе «невидимой». */}
       <div
         role="tabpanel"
         id={`patient-tabpanel-${activeTab.id}`}
         aria-labelledby={`patient-tab-${activeTab.id}`}
         tabIndex={0}
-        className="min-h-0 flex-1 overflow-y-auto p-4 outline-none"
+        className={
+          'mt-3 min-h-0 flex-1 overflow-y-auto rounded-xl border border-neutral-200 bg-white ' +
+          'p-4 outline-none focus-visible:ring-2 focus-visible:ring-sky-300'
+        }
       >
         {activeTab.id === 'xray' ? (
-          <PatientXrayStudies patientId={patientId} />
+          <PatientXrayStudies state={xrayState} onRetry={retryXray} />
         ) : (
           <p className="text-sm leading-relaxed text-neutral-500">
             {EMPTY_TAB_HINTS[activeTab.id]}

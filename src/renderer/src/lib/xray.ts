@@ -1,7 +1,14 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { XrayStudyDto } from '@shared/ipc'
+
 /**
- * Помощники вкладки «Рентген» (components/patients/PatientXrayStudies.tsx и
+ * Помощники раздела «Рентген» (components/patients/PatientXrayStudies.tsx и
  * PatientXrayStudyModal.tsx): список и карточка исследования показывают одни и те же
  * значения, поэтому преобразования вынесены сюда — так они не разъезжаются.
+ *
+ * Здесь же хук useXrayStudies: исследования нужны сразу двоим — навигатору разделов
+ * (счётчик рядом с вкладкой «Рентген») и самой панели раздела, поэтому загрузка живёт
+ * в одном месте, а не внутри панели.
  */
 
 /** Дата исследования из базы ('YYYY-MM-DD') → «ДД.ММ.ГГГГ»; иной формат вернём как есть. */
@@ -18,4 +25,59 @@ export function formatStudyDate(value: string): string {
  */
 export function fieldValue(value: string): string {
   return value.trim().length === 0 ? '—' : value
+}
+
+/**
+ * Что знает раздел о данных: загрузка, готовый список и ошибка чтения.
+ * `total` — число исследований во всей базе: по нему отличаем «нет переноса из v1»
+ * (0) от «у пациента нет исследований».
+ */
+export type XrayStudiesState =
+  | { status: 'loading' }
+  | { status: 'loaded'; items: XrayStudyDto[]; total: number }
+  | { status: 'error' }
+
+/**
+ * Исследования пациента для карты: свежие сверху плюс число строк во всей таблице.
+ *
+ * Три состояния раздела одним значением: загрузка, данные и ошибка. Сброса состояния
+ * в эффекте нет намеренно — синхронный setState в теле эффекта вызывает каскадный
+ * рендер (правило react-hooks/set-state-in-effect). Карточка живёт с одним patientId,
+ * а `retry` возвращает загрузку прямо из обработчика клика.
+ */
+export function useXrayStudies(patientId: number): {
+  state: XrayStudiesState
+  retry: () => void
+} {
+  const [state, setState] = useState<XrayStudiesState>({ status: 'loading' })
+  /** Номер попытки: кнопка «Повторить» перезапускает загрузку. */
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+
+    void Promise.all([window.api.xray.studies(patientId), window.api.xray.count()])
+      .then(([items, total]) => {
+        if (cancelled) return
+        setState({ status: 'loaded', items, total })
+      })
+      .catch((cause) => {
+        if (cancelled) return
+        console.error('[xray] не удалось прочитать исследования:', cause)
+        setState({ status: 'error' })
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [patientId, attempt])
+
+  // Ссылка стабильна: «Повторить» уходит в панель раздела как есть, и её перерисовка
+  // (например, при переключении вкладок) не перезапускает загрузку исследований.
+  const retry = useCallback((): void => {
+    setState({ status: 'loading' })
+    setAttempt((value) => value + 1)
+  }, [])
+
+  return { state, retry }
 }

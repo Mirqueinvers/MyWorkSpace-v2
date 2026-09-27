@@ -1,22 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { XrayStudyDto } from '@shared/ipc'
-import { fieldValue, formatStudyDate } from '../../lib/xray'
+import { fieldValue, formatStudyDate, type XrayStudiesState } from '../../lib/xray'
 import PatientXrayStudyModal from './PatientXrayStudyModal'
 
 interface PatientXrayStudiesProps {
-  /** id пациента в таблице patients — по нему main выбирает исследования. */
-  patientId: number
+  /** Что известно об исследованиях: состояние грузит навигатор разделов (useXrayStudies). */
+  state: XrayStudiesState
+  /** Повторить загрузку — кнопка в ветке ошибки. */
+  onRetry: () => void
 }
-
-/**
- * Что знает раздел о данных: загрузка, готовый список и ошибка чтения.
- * `total` — число исследований во всей базе: по нему отличаем «нет переноса из v1»
- * (0) от «у пациента нет исследований».
- */
-type XrayStudiesState =
-  | { status: 'loading' }
-  | { status: 'loaded'; items: XrayStudyDto[]; total: number }
-  | { status: 'error' }
 
 /**
  * Столбец списка: заголовок шапки и значение поля строки. Порядок и состав — как поля
@@ -77,43 +69,18 @@ const rowClassName =
  * поэтому новых исследований здесь не заводят (в v1 их писал журнал рентгена). Пустая
  * таблица и пустой список пациента — разные случаи, и подсказки у них разные: какой
  * именно, подсказывает count из main (0 — переноса ещё не было).
+ *
+ * Состояние раздела приходит готовым: его грузит навигатор разделов (useXrayStudies
+ * в lib/xray.ts) — счётчик исследований стоит рядом с вкладкой «Рентген», и данные нужны
+ * до её открытия. Здесь остаётся показ: три состояния рисуются по-разному, а «Повторить»
+ * поднимается наверх обработчиком из навигатора.
  */
 export default function PatientXrayStudies({
-  patientId
+  state,
+  onRetry
 }: PatientXrayStudiesProps): React.JSX.Element {
-  // Три состояния раздела одним значением: загрузка, данные и ошибка. Сброса состояния
-  // в эффекте нет намеренно — синхронный setState в теле эффекта вызывает каскадный
-  // рендер (правило react-hooks/set-state-in-effect). Карточка живёт с одним patientId,
-  // а «Повторить» возвращает загрузку прямо из обработчика клика.
-  const [state, setState] = useState<XrayStudiesState>({ status: 'loading' })
-  /** Номер попытки: кнопка «Повторить» перезапускает загрузку. */
-  const [attempt, setAttempt] = useState(0)
   /** Исследование, открытое в карточке (модальное окно с полным описанием). */
   const [openedStudy, setOpenedStudy] = useState<XrayStudyDto | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-
-    void Promise.all([window.api.xray.studies(patientId), window.api.xray.count()])
-      .then(([items, total]) => {
-        if (cancelled) return
-        setState({ status: 'loaded', items, total })
-      })
-      .catch((cause) => {
-        if (cancelled) return
-        console.error('[xray] не удалось прочитать исследования:', cause)
-        setState({ status: 'error' })
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [patientId, attempt])
-
-  const retry = (): void => {
-    setState({ status: 'loading' })
-    setAttempt((value) => value + 1)
-  }
 
   if (state.status === 'error') {
     return (
@@ -123,7 +90,7 @@ export default function PatientXrayStudies({
         </p>
         <button
           type="button"
-          onClick={retry}
+          onClick={onRetry}
           className={
             'rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium ' +
             'text-neutral-700 outline-none transition-colors duration-100 hover:bg-neutral-100 ' +
@@ -164,12 +131,10 @@ export default function PatientXrayStudies({
   }
 
   return (
-    <div className="flex flex-col">
-      <p className="text-xs text-neutral-400">
-        Исследований: <span className="tabular-nums">{items.length}</span>
-      </p>
-
-      <table className="mt-2 w-full border-collapse text-left text-sm">
+    <>
+      {/* Число исследований показывает бейдж у вкладки «Рентген» (PatientTabs): строка со
+          счётчиком внутри раздела дублировала бы его и съедала место над таблицей. */}
+      <table className="w-full border-collapse text-left text-sm">
         {/* Шапка закреплена: список прокручивается внутри окна раздела, и подписи столбцов
             остаются на виду. bg-white — иначе строки просвечивали бы сквозь шапку. */}
         <thead className="sticky top-0 z-10 bg-white text-xs font-medium text-neutral-400">
@@ -212,6 +177,6 @@ export default function PatientXrayStudies({
       {openedStudy !== null && (
         <PatientXrayStudyModal study={openedStudy} onClose={() => setOpenedStudy(null)} />
       )}
-    </div>
+    </>
   )
 }
