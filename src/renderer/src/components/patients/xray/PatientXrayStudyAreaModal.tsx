@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import PatientXrayStudyDetailModal from './PatientXrayStudyDetailModal'
 
 interface PatientXrayStudyAreaModalProps {
   /** Close the modal: Escape, the backdrop and «✕». */
@@ -207,11 +208,14 @@ function BackIcon(): React.JSX.Element {
  * area, one button for one area and eight for another (STUDY_AREA_SUB_OPTIONS). It replaces the list
  * of areas: the sub-option is chosen after the area, the levels are never needed at once, and twenty
  * areas would otherwise push the second set out of the modal. Back to the areas: the back button (it
- * carries the open area's name and so doubles as the modal's title) or a keystroke in the search
- * the open area's name and so doubles as the modal's title) and a keystroke in the search field — a
- * query is about areas, therefore it closes the second set instead of filtering it. «Универсальный»
- * has no second set — that is the study without a refined area — so a click on it leaves the list in
- * place.
+ * carries the open area's name and so doubles as the modal's title) and a keystroke in the search
+ * field — a query is about areas, therefore it closes the second set instead of filtering it.
+ * «Универсальный» has no second set — that is the study without a refined area — so a click on it
+ * leaves the list in place.
+ *
+ * A click on a sub-option is one step further rather than a third level: it opens a window over this
+ * modal (PatientXrayStudyDetailModal) with the fields of the chosen projection. That window brings
+ * its own backdrop and its own «✕», so the modal behind stays on screen unchanged while it is up.
  *
  * Studies cannot be edited in v2: a row is a record of a taken image, and the new-study form
  * (PatientXrayStudyFormModal) in the card's section navigator creates it.
@@ -222,15 +226,24 @@ export default function PatientXrayStudyAreaModal({
   const [query, setQuery] = useState('')
   /** Open area — its second set replaced the list of areas; null while the list is on screen. */
   const [activeArea, setActiveArea] = useState<StudyAreaLabel | null>(null)
+  /**
+   * Sub-option the detail window was opened for, together with the area it belongs to; null while
+   * that window is closed.
+   */
+  const [selectedSubOption, setSelectedSubOption] = useState<{
+    area: StudyAreaLabel
+    label: string
+  } | null>(null)
 
-  // Escape closes the modal — as in the app's other modals.
+  // Escape closes the modal — as in the app's other modals. While the detail window is on top the
+  // key belongs to it (it closes itself), so the modal stays open behind it.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape' && selectedSubOption === null) onClose()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose])
+  }, [onClose, selectedSubOption])
 
   const areas = filterStudyAreas(query)
   const subOptions = activeArea === null ? [] : subOptionsFor(activeArea)
@@ -261,9 +274,14 @@ export default function PatientXrayStudyAreaModal({
     activeArea !== null ? (
       <div className="grid grid-cols-2 gap-2">
         {subOptions.map((label, index) => (
-          // The sub-options do nothing yet: a button carries its label. The key is the position —
-          // the labels are hand-written, and the same name may stand in a list twice.
-          <button key={index} type="button" className={choiceButtonClassName}>
+          // A click opens the window of this sub-option (PatientXrayStudyDetailModal). The key is
+          // the position — the labels are hand-written, and the same name may stand in a list twice.
+          <button
+            key={index}
+            type="button"
+            onClick={() => setSelectedSubOption({ area: activeArea, label })}
+            className={choiceButtonClassName}
+          >
             {label}
           </button>
         ))}
@@ -352,6 +370,18 @@ export default function PatientXrayStudyAreaModal({
             Only this part scrolls, the search field and the header stay in place. no-scrollbar — as
             in the app's other modals. */}
         <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-3">{levelContent}</div>
+
+        {/* The window of the chosen sub-option: it is not a level of this modal but a window over
+            it, with its own backdrop and its own «✕» — hence a portal of its own. It sits inside
+            the panel's tree so that the panel's stopPropagation shields the modal's backdrop from
+            the window's clicks: the modal must stay open while the window is up. */}
+        {selectedSubOption !== null && (
+          <PatientXrayStudyDetailModal
+            areaLabel={selectedSubOption.area}
+            subOptionLabel={selectedSubOption.label}
+            onClose={() => setSelectedSubOption(null)}
+          />
+        )}
       </div>
     </div>,
     document.body

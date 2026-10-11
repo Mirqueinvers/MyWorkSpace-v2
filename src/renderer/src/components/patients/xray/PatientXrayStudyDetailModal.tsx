@@ -1,0 +1,101 @@
+import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
+
+interface PatientXrayStudyDetailModalProps {
+  /** Area of the chosen sub-option — names the window together with the sub-option itself. */
+  areaLabel: string
+  /** Sub-option the window was opened for: a projection, e.g. «В прямой проекции». */
+  subOptionLabel: string
+  /** Close the window: Escape, its own backdrop and its own «✕». */
+  onClose: () => void
+}
+
+/** Field of the window — the frame the app's other modals give their inputs. */
+const fieldClassName =
+  'w-full rounded-md border border-neutral-300 bg-white px-2.5 py-1.5 text-sm text-neutral-900 ' +
+  'outline-none transition-colors duration-100 placeholder:text-neutral-400 focus:border-neutral-500'
+
+const closeButtonClassName =
+  'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-sm leading-none ' +
+  'text-neutral-500 transition-colors duration-100 hover:bg-neutral-200 hover:text-neutral-900 ' +
+  'focus-visible:bg-neutral-200 focus-visible:text-neutral-900 focus-visible:outline-none'
+
+/**
+ * Window of the chosen sub-option: a click on a sub-option button at the second level of the area
+ * modal (PatientXrayStudyAreaModal) opens it over that modal — its own backdrop, its own «✕», and
+ * Escape closes only this window, the area modal stays behind it untouched.
+ *
+ * Nothing is filled in yet: the window defines the shape of the next step the way the area modal
+ * itself once defined the shape of the choice. Three quarters of the width hold the fields — a
+ * multi-line one that takes the free height and a one-line one under it — and the fourth quarter is
+ * deliberately left empty for now. Both fields are placeholders: nothing is typed in yet and
+ * nothing is saved.
+ */
+export default function PatientXrayStudyDetailModal({
+  areaLabel,
+  subOptionLabel,
+  onClose
+}: PatientXrayStudyDetailModalProps): React.JSX.Element {
+  // Escape closes the window — and only it: the area modal behind listens for the same key but
+  // ignores it while this window is on screen.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [onClose])
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Исследование: ${areaLabel} — ${subOptionLabel}`}
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-neutral-900/40 p-4"
+      onClick={onClose}
+    >
+      {/* The window is wider than the area modal under it: three quarters of it must fit the fields
+          and the empty quarter must stay visible next to them. */}
+      <div
+        className="flex h-[32rem] max-h-full w-full max-w-[48rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl"
+        onClick={(event) => event.stopPropagation()}
+      >
+        {/* The bar names the window — the area together with the sub-option, there is nothing else
+            to call it after — and holds its own «✕». */}
+        <header className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
+          <span className="min-w-0 truncate text-sm text-neutral-700">
+            {areaLabel} · {subOptionLabel}
+          </span>
+          <button
+            type="button"
+            aria-label="Закрыть"
+            title="Закрыть"
+            onClick={onClose}
+            className={`ml-auto ${closeButtonClassName}`}
+          >
+            ✕
+          </button>
+        </header>
+
+        {/* Three quarters for the fields and one for the empty place: that split is the window's
+            whole content so far. The multi-line field fills the free height, so it needs min-h-0 —
+            otherwise the flex floor keeps the textarea from shrinking and it pushes past the
+            window instead. */}
+        <div className="grid min-h-0 flex-1 grid-cols-4">
+          <div className="col-span-3 flex min-h-0 flex-col gap-3 p-4">
+            <textarea
+              autoFocus
+              aria-label="Текстовое поле"
+              className={`${fieldClassName} min-h-0 flex-1 resize-none`}
+            />
+            <input type="text" aria-label="Поле ввода" className={fieldClassName} />
+          </div>
+          {/* The fourth quarter stays empty on purpose: it is the place of whatever will stand
+              next to the fields. */}
+          <div className="col-span-1 border-l border-neutral-100" />
+        </div>
+      </div>
+    </div>,
+    document.body
+  )
+}
