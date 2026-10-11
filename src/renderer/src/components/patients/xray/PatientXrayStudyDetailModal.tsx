@@ -22,8 +22,9 @@ const closeButtonClassName =
 
 /**
  * Window of the chosen sub-option: a click on a sub-option button at the second level of the area
- * modal (PatientXrayStudyAreaModal) opens it over that modal — its own backdrop, its own «✕», and
- * Escape closes only this window, the area modal stays behind it untouched.
+ * modal (PatientXrayStudyAreaModal) opens it in place of that modal — the area modal's own window is
+ * closed while this one is up, so the two are never stacked. It brings its own backdrop and its own
+ * «✕», and Escape closes only this window.
  *
  * Nothing is filled in yet: the window defines the shape of the next step the way the area modal
  * itself once defined the shape of the choice. Three quarters of the width hold the fields — a
@@ -36,8 +37,8 @@ export default function PatientXrayStudyDetailModal({
   subOptionLabel,
   onClose
 }: PatientXrayStudyDetailModalProps): React.JSX.Element {
-  // Escape closes the window — and only it: the area modal behind listens for the same key but
-  // ignores it while this window is on screen.
+  // Escape closes the window — and only it: the area modal behind is closed while this window is up
+  // and listens for the same key, but stays out of the way as long as a sub-option is chosen.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') onClose()
@@ -51,11 +52,12 @@ export default function PatientXrayStudyDetailModal({
       role="dialog"
       aria-modal="true"
       aria-label={`Исследование: ${areaLabel} — ${subOptionLabel}`}
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-neutral-900/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4"
       onClick={onClose}
     >
-      {/* The window is wider than the area modal under it: three quarters of it must fit the fields
-          and the empty quarter must stay visible next to them. */}
+      {/* The window stands alone (the area modal closed when this one opened), so it can afford the
+          width: three quarters of it must fit the fields and the empty quarter must stay visible
+          next to them. */}
       <div
         className="flex h-[32rem] max-h-full w-full max-w-[48rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl"
         onClick={(event) => event.stopPropagation()}
