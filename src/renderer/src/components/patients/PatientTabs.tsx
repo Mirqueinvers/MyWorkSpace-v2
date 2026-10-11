@@ -208,7 +208,7 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
           исследований и читалась бы как ещё один столбец. Прокрутка при этом остаётся —
           колесом, тачпадом и с клавиатуры; так же сделаны окно формы пациента
           (PatientFormModal), окно нового исследования (PatientXrayStudyFormModal) и окно
-          исследования (PatientXrayStudyModal). */}
+          области исследования (PatientXrayStudyAreaModal). */}
       <div
         role="tabpanel"
         id={`patient-tabpanel-${activeTab.id}`}
