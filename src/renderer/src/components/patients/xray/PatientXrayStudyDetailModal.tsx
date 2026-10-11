@@ -1,10 +1,12 @@
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
+import { studyDescriptionDraft } from '../../../lib/xray'
 
 interface PatientXrayStudyDetailModalProps {
   /**
-   * Area of the chosen sub-option. The window shows no title, so the area and the sub-option only
-   * name the dialog for assistive tech.
+   * Area of the chosen sub-option: together with the sub-option it names the dialog for assistive
+   * tech (the window carries no visible title) and picks the draft of the description
+   * (studyDescriptionDraft).
    */
   areaLabel: string
   /** Sub-option the window was opened for: a projection, e.g. «В прямой проекции». */
@@ -30,11 +32,13 @@ const closeButtonClassName =
  * (PatientXrayStudies): the area modal only reports the chosen projection, and the list closes it
  * before opening this one. Closing this window therefore ends the flow — nothing opens back.
  *
- * Nothing is filled in yet: the window defines the shape of the next step the way the area modal
- * itself once defined the shape of the choice. Three quarters of the width hold the fields — a
- * multi-line one that takes the free height and a one-line one under it — and the fourth quarter is
- * deliberately left empty for now. Both fields are placeholders: nothing is typed in yet and
- * nothing is saved.
+ * The window defines the shape of the next step the way the area modal itself once defined the
+ * shape of the choice. Three quarters of the width hold the fields — a multi-line one that takes the
+ * free height and a one-line one under it — and the fourth quarter is deliberately left empty for
+ * now. The multi-line field does not open blank: it carries the choice of the previous step written
+ * out (studyDescriptionDraft in lib/xray.ts) — the drafts are filled in area by area and so far only
+ * for the knee joints, so any other area leaves the field empty. The one-line field under it has no
+ * draft yet. Nothing is validated and nothing is saved.
  */
 export default function PatientXrayStudyDetailModal({
   areaLabel,
@@ -50,6 +54,11 @@ export default function PatientXrayStudyDetailModal({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
+
+  // The phrase this step starts with: the area and the projection that were chosen in the previous
+  // window. The field is uncontrolled (defaultValue rather than value) — it is a draft the user edits
+  // by hand, and the list mounts this window anew for every choice, so the phrase cannot go stale.
+  const descriptionDraft = studyDescriptionDraft(areaLabel, subOptionLabel)
 
   return createPortal(
     <div
@@ -85,12 +94,14 @@ export default function PatientXrayStudyDetailModal({
         {/* Three quarters for the fields and one for the empty place: that split is the window's
             whole content so far. The multi-line field fills the free height, so it needs min-h-0 —
             otherwise the flex floor keeps the textarea from shrinking and it pushes past the
-            window instead. */}
+            window instead. It opens with descriptionDraft and stays an ordinary editable field:
+            the draft is a starting point, not a fixed value. */}
         <div className="grid min-h-0 flex-1 grid-cols-4">
           <div className="col-span-3 flex min-h-0 flex-col gap-3 p-4">
             <textarea
               autoFocus
               aria-label="Текстовое поле"
+              defaultValue={descriptionDraft}
               className={`${fieldClassName} min-h-0 flex-1 resize-none`}
             />
             <input type="text" aria-label="Поле ввода" className={fieldClassName} />

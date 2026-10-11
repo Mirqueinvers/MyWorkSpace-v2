@@ -31,6 +31,38 @@ export function fieldValue(value: string): string {
 }
 
 /**
+ * Drafts of the study description for the window of the chosen projection
+ * (PatientXrayStudyDetailModal): the step just taken — the area together with its projection — is
+ * turned into the phrase the description opens with, e.g. the knee joints in the direct projection
+ * become «Рентгенография коленных суставов в прямой проекции».
+ *
+ * The keys are the very Russian strings the area modal offers on its buttons
+ * (STUDY_AREA_PLACEHOLDERS / STUDY_AREA_SUB_OPTIONS in PatientXrayStudyAreaModal): the flow passes
+ * the choice on as text, so there is no id to match the two tables by — a renamed button has to be
+ * renamed here as well. Areas are written out one at a time, the knee joints first, therefore a
+ * missing row is a normal state and not an error (see studyDescriptionDraft).
+ */
+const STUDY_DESCRIPTION_DRAFTS: Record<string, Record<string, string> | undefined> = {
+  'Коленных суставов': {
+    'В прямой проекции': 'Рентгенография коленных суставов в прямой проекции',
+    'В прямой и боковой проекциях': 'Рентгенография коленных суставов в прямой и боковой проекциях',
+    'Правый прямая + боковая':
+      'Рентгенография правого коленного сустава в прямой и боковой проекциях',
+    'Левый прямая + боковая': 'Рентгенография левого коленного сустава в прямой и боковой проекциях'
+  }
+}
+
+/**
+ * The phrase the multi-line field of the detail window starts with: the choice of the previous step
+ * written out. An area without drafts yet — and any choice the table does not know — give an empty
+ * string, so that step opens with a blank field: a half-written phrase would have to be corrected by
+ * hand, a blank one is simply typed.
+ */
+export function studyDescriptionDraft(areaLabel: string, subOptionLabel: string): string {
+  return STUDY_DESCRIPTION_DRAFTS[areaLabel]?.[subOptionLabel] ?? ''
+}
+
+/**
  * Исследования одной даты — ветка дерева в списке: дата уходит в шапку ветки, строки — в её
  * содержимое.
  */
