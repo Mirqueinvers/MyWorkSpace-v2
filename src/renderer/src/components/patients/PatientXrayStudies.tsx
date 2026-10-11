@@ -20,7 +20,8 @@ interface PatientXrayStudiesProps {
  * Столбец списка: заголовок шапки, ширина и классы ячеек. Порядок и состав — как поля
  * исследования в базе (`XrayStudyDto`), кроме служебных `id`, `patientId` и `createdAt`:
  * в карточке пациента они ничего не значат. Описания среди столбцов нет: в строку оно не
- * помещается, и целиком его показывает PatientXrayStudyModal — окно по клику на строку.
+ * помещается (в v1 до ~1300 знаков вместе с заключением), а окно по клику на строку
+ * (PatientXrayStudyModal) показывает поиск и действия, а не поля исследования.
  *
  * Ширины заданы заранее (`width` уходит в colgroup таблицы): по умолчанию браузер считает их
  * по содержимому видимых строк, а сворачивание дня уносит его данные из этого расчёта — и все
@@ -91,7 +92,8 @@ function cellValue(columnKey: ValueColumnKey, study: XrayStudyDto): string {
 type BranchGuide = '├' | '└'
 
 /**
- * Строка списка: кликабельна целиком — это единственный вход в карточку исследования.
+ * Строка списка: кликабельна целиком — это единственный вход в окно исследования
+ * (PatientXrayStudyModal) с поиском и действиями.
  * Фокус виден рамкой: с клавиатуры до строки добираются Tab, а открывает её Enter.
  *
  * Дата в строке не печатается: её назвала шапка ветки, а на месте даты стоит проводник
@@ -104,7 +106,7 @@ const rowClassName =
 
 interface XrayStudyRowProps {
   study: XrayStudyDto
-  /** Куда уходит клик по строке: карточка исследования. */
+  /** Куда уходит клик по строке: окно исследования с поиском и действиями. */
   onOpen: (study: XrayStudyDto) => void
   /** Проводник ветки: '├' — не последняя строка дня, '└' — последняя. */
   branch: BranchGuide
@@ -167,7 +169,7 @@ function BranchChevron({ expanded }: { expanded: boolean }): React.JSX.Element {
 
 interface XrayStudyGroupRowsProps {
   group: XrayStudyGroup
-  /** Куда уходит клик по строке ветки: карточка исследования. */
+  /** Куда уходит клик по строке ветки: окно исследования с поиском и действиями. */
   onOpen: (study: XrayStudyDto) => void
 }
 
@@ -178,7 +180,7 @@ interface XrayStudyGroupRowsProps {
  *
  * Шапка сделана кнопкой (aria-expanded): она сворачивает и разворачивает содержимое, а дата
  * остаётся на виду и у свёрнутой ветки — по ней видно, что эта ветка скрывает. Строки ветки
- * открывают карточку так же, как любые строки списка.
+ * открывают окно исследования так же, как любые строки списка.
  */
 function XrayStudyGroupRows({ group, onOpen }: XrayStudyGroupRowsProps): React.JSX.Element {
   // Ветка развёрнута сразу: свёрнутая прячет данные за лишний клик, а сворачивают её, когда
@@ -247,14 +249,14 @@ function XrayStudyGroupRows({ group, onOpen }: XrayStudyGroupRowsProps): React.J
  * Список — дерево по дате: каждый день собирается в ветку с шапкой-датой (XrayStudyGroupRows),
  * и день с несколькими исследованиями, и день с одним: список тогда выглядит однородно, а
  * строка одного исследования не выпадает из дерева. Ветки строит groupStudiesByDate
- * (lib/xray.ts), строку рисует XrayStudyRow; карточку исследования открывает любая строка,
+ * (lib/xray.ts), строку рисует XrayStudyRow; окно исследования открывает любая строка,
  * а шапка ветки только сворачивает её.
  */
 export default function PatientXrayStudies({
   state,
   onRetry
 }: PatientXrayStudiesProps): React.JSX.Element {
-  /** Исследование, открытое в карточке (модальное окно с полным описанием). */
+  /** Исследование, для которого открыто окно (модальное окно с поиском и действиями). */
   const [openedStudy, setOpenedStudy] = useState<XrayStudyDto | null>(null)
 
   if (state.status === 'error') {
@@ -350,7 +352,7 @@ export default function PatientXrayStudies({
         </tbody>
       </table>
 
-      {/* Описание исследования целиком — отдельным окном поверх карточки пациента. */}
+      {/* Окно исследования — поверх карточки пациента: поиск и действия по строке. */}
       {openedStudy !== null && (
         <PatientXrayStudyModal study={openedStudy} onClose={() => setOpenedStudy(null)} />
       )}

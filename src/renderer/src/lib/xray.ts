@@ -3,9 +3,9 @@ import type { XrayStudyDto } from '@shared/ipc'
 
 /**
  * Помощники раздела «Рентген» (components/patients/PatientXrayStudies.tsx,
- * PatientXrayStudyModal.tsx и PatientXrayStudyFormModal.tsx): список, карточка и форма
- * показывают одни и те же значения, поэтому преобразования вынесены сюда — так они
- * не разъезжаются.
+ * PatientXrayStudyModal.tsx и PatientXrayStudyFormModal.tsx): поля строки печатает список,
+ * дату называет заголовок окна исследования, а форма отдаёт те же значения в main —
+ * поэтому преобразования вынесены сюда: так они не разъезжаются.
  *
  * Здесь же хук useXrayStudies: исследования нужны сразу троим — навигатору разделов
  * (счётчик рядом с вкладкой «Рентген»), самой панели раздела и обновлению списка после

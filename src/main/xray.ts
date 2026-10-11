@@ -135,7 +135,7 @@ function prepareStudyData(input: XrayStudyInput): PreparedStudy {
     radiationDose: input.radiationDose.trim(),
     referredBy: input.referredBy.trim(),
     // Описания в форме нет: его пишут по ходу снимка. Пустая строка — то же, что у части
-    // строк v1; карточка исследования показывает «Описание не заполнено».
+    // строк v1; ни список, ни окно исследования описания не показывают.
     description: ''
   }
 }
