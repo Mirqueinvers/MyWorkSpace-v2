@@ -220,15 +220,16 @@ export default function PatientXrayStudyFormModal({
               <DatePicker value={studyDate} onSelect={setStudyDate} disabled={saving} />
             </div>
 
+            {/* Диагноз пишут сокращениями и он длиннее строки ввода — поле в две строки,
+                как «Адрес» в форме пациента; подсказку-пример убрали, она только мешала. */}
             <label className="col-span-2 flex flex-col gap-1">
               <span className={labelClassName}>Направительный диагноз</span>
-              <input
-                type="text"
+              <textarea
+                rows={2}
                 value={referralDiagnosis}
                 disabled={saving}
-                placeholder="например, Перелом правой плечевой кости"
                 onChange={(event) => setReferralDiagnosis(event.target.value)}
-                className={inputClassName}
+                className={`${inputClassName} resize-none`}
               />
             </label>
 
