@@ -105,7 +105,7 @@ const dayCellClassName = (isSelected: boolean, isToday: boolean): string =>
       ? 'font-medium text-sky-700 ring-1 ring-sky-500 ring-inset hover:bg-sky-50 focus-visible:bg-sky-50'
       : 'text-neutral-700 hover:bg-neutral-100 focus-visible:bg-neutral-100')
 
-interface PatientXrayStudyDatePickerProps {
+interface DatePickerProps {
   /** Выбранная дата — её показывает поле и подсвечивает календарь. */
   value: Date
   onSelect: (date: Date) => void
@@ -113,11 +113,11 @@ interface PatientXrayStudyDatePickerProps {
   disabled?: boolean
 }
 
-export default function PatientXrayStudyDatePicker({
+export default function DatePicker({
   value,
   onSelect,
   disabled = false
-}: PatientXrayStudyDatePickerProps): React.JSX.Element {
+}: DatePickerProps): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const [view, setView] = useState<CalendarView>('days')
   const [viewYear, setViewYear] = useState(value.getFullYear())

@@ -9,7 +9,7 @@ import {
 } from '@shared/ipc'
 import { startOfDayLocal, toISODateString } from '../../lib/calendar'
 import PatientXrayReferredByPicker from './PatientXrayReferredByPicker'
-import PatientXrayStudyDatePicker from './PatientXrayStudyDatePicker'
+import DatePicker from '../ui/DatePicker'
 
 const labelClassName = 'text-xs font-medium text-neutral-600'
 const inputClassName =
@@ -217,11 +217,7 @@ export default function PatientXrayStudyFormModal({
           <div className="no-scrollbar grid min-h-0 flex-1 grid-cols-2 gap-2.5 overflow-y-auto px-4 py-3">
             <div className="col-span-2 flex flex-col gap-1">
               <span className={labelClassName}>Дата исследования</span>
-              <PatientXrayStudyDatePicker
-                value={studyDate}
-                onSelect={setStudyDate}
-                disabled={saving}
-              />
+              <DatePicker value={studyDate} onSelect={setStudyDate} disabled={saving} />
             </div>
 
             <label className="col-span-2 flex flex-col gap-1">
