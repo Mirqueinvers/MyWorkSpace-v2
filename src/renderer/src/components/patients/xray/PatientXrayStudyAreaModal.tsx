@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import PatientXrayStudyDetailModal from './PatientXrayStudyDetailModal'
 
 interface PatientXrayStudyAreaModalProps {
   /** Close the modal: Escape, the backdrop and «✕». */
   onClose: () => void
+  /**
+   * A sub-option was chosen: the modal only reports it — the parent closes this modal and opens the
+   * detail window (PatientXrayStudyDetailModal) in its place, so the two are never stacked.
+   */
+  onSubOptionSelect: (area: StudyAreaLabel, label: string) => void
 }
 
 /** The area without a second set: the study is not refined to a part of the body. */
@@ -213,39 +217,31 @@ function BackIcon(): React.JSX.Element {
  * «Универсальный» has no second set — that is the study without a refined area — so a click on it
  * leaves the list in place.
  *
- * A click on a sub-option is one step further rather than a third level: it opens a window
- * (PatientXrayStudyDetailModal) with the fields of the chosen projection. That window replaces this
- * one — the modal's own window is closed while the detail is up, so the two are never stacked — and
- * closing the detail brings this level back.
+ * A click on a sub-option is one step further rather than a third level: it hands the chosen
+ * projection to the parent (onSubOptionSelect), which closes this modal and opens a window of its
+ * own (PatientXrayStudyDetailModal) in its place. The choice is over for this modal at that point —
+ * the detail window never brings it back.
  *
  * Studies cannot be edited in v2: a row is a record of a taken image, and the new-study form
  * (PatientXrayStudyFormModal) in the card's section navigator creates it.
  */
 export default function PatientXrayStudyAreaModal({
-  onClose
+  onClose,
+  onSubOptionSelect
 }: PatientXrayStudyAreaModalProps): React.JSX.Element {
   const [query, setQuery] = useState('')
   /** Open area — its second set replaced the list of areas; null while the list is on screen. */
   const [activeArea, setActiveArea] = useState<StudyAreaLabel | null>(null)
-  /**
-   * Sub-option the detail window was opened for, together with the area it belongs to; null while
-   * that window is closed.
-   */
-  const [selectedSubOption, setSelectedSubOption] = useState<{
-    area: StudyAreaLabel
-    label: string
-  } | null>(null)
 
-  // Escape closes the modal — as in the app's other modals. While a sub-option is chosen this
-  // modal's window is not on screen at all (the detail window replaced it) and the key belongs to
-  // that window: closing the modal here would take the detail down with it.
+  // Escape closes the modal — as in the app's other modals. Once a sub-option is chosen the parent
+  // unmounts the modal, so this is the only listener the key can still reach.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape' && selectedSubOption === null) onClose()
+      if (event.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose, selectedSubOption])
+  }, [onClose])
 
   const areas = filterStudyAreas(query)
   const subOptions = activeArea === null ? [] : subOptionsFor(activeArea)
@@ -276,12 +272,13 @@ export default function PatientXrayStudyAreaModal({
     activeArea !== null ? (
       <div className="grid grid-cols-2 gap-2">
         {subOptions.map((label, index) => (
-          // A click opens the window of this sub-option (PatientXrayStudyDetailModal). The key is
-          // the position — the labels are hand-written, and the same name may stand in a list twice.
+          // A click hands the projection to the parent, which opens the detail window
+          // (PatientXrayStudyDetailModal) in place of this modal. The key is the position — the
+          // labels are hand-written, and the same name may stand in a list twice.
           <button
             key={index}
             type="button"
-            onClick={() => setSelectedSubOption({ area: activeArea, label })}
+            onClick={() => onSubOptionSelect(activeArea, label)}
             className={choiceButtonClassName}
           >
             {label}
@@ -306,19 +303,6 @@ export default function PatientXrayStudyAreaModal({
         ))}
       </div>
     )
-
-  // The detail window replaces this one: as soon as a sub-option is chosen, the modal's own window
-  // is closed and only the detail window stays on screen — the two are never stacked. Closing the
-  // detail brings this level back.
-  if (selectedSubOption !== null) {
-    return (
-      <PatientXrayStudyDetailModal
-        areaLabel={selectedSubOption.area}
-        subOptionLabel={selectedSubOption.label}
-        onClose={() => setSelectedSubOption(null)}
-      />
-    )
-  }
 
   return createPortal(
     <div

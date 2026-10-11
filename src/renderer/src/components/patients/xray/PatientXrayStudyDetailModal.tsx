@@ -22,9 +22,10 @@ const closeButtonClassName =
 
 /**
  * Window of the chosen sub-option: a click on a sub-option button at the second level of the area
- * modal (PatientXrayStudyAreaModal) opens it in place of that modal — the area modal's own window is
- * closed while this one is up, so the two are never stacked. It brings its own backdrop and its own
- * «✕», and Escape closes only this window.
+ * modal (PatientXrayStudyAreaModal) opens it in place of that modal — the area modal is already
+ * closed by then, so the two are never stacked. Both windows belong to the list that renders them
+ * (PatientXrayStudies): the area modal only reports the chosen projection, and the list closes it
+ * before opening this one. Closing this window therefore ends the flow — nothing opens back.
  *
  * Nothing is filled in yet: the window defines the shape of the next step the way the area modal
  * itself once defined the shape of the choice. Three quarters of the width hold the fields — a
@@ -37,8 +38,8 @@ export default function PatientXrayStudyDetailModal({
   subOptionLabel,
   onClose
 }: PatientXrayStudyDetailModalProps): React.JSX.Element {
-  // Escape closes the window — and only it: the area modal behind is closed while this window is up
-  // and listens for the same key, but stays out of the way as long as a sub-option is chosen.
+  // Escape closes the window, as in the app's other modals. It brings its own backdrop and its own
+  // «✕» for the same reason: it is the only window on screen, so nothing else listens for the key.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') onClose()

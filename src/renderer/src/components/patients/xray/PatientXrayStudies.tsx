@@ -8,32 +8,36 @@ import {
   type XrayStudyGroup
 } from '../../../lib/xray'
 import PatientXrayStudyAreaModal from './PatientXrayStudyAreaModal'
+import PatientXrayStudyDetailModal from './PatientXrayStudyDetailModal'
 
 interface PatientXrayStudiesProps {
-  /** Что известно об исследованиях: состояние грузит навигатор разделов (useXrayStudies). */
+  /** What is known about the studies: the section navigator loads the state (useXrayStudies). */
   state: XrayStudiesState
-  /** Повторить загрузку — кнопка в ветке ошибки. */
+  /** Retry the load — the button in the error branch. */
   onRetry: () => void
 }
 
 /**
- * Столбец списка: заголовок шапки, ширина и классы ячеек. Порядок и состав — как поля
- * исследования в базе (`XrayStudyDto`), кроме служебных `id`, `patientId` и `createdAt`:
- * в карточке пациента они ничего не значат. Описания среди столбцов нет: в строку оно не
- * помещается (в v1 до ~1300 знаков вместе с заключением), а окно по клику на строку
- * (PatientXrayStudyAreaModal) определяет область исследования, полей же не показывает.
+ * List column: the header caption, the width and the cell classes. The order and the set follow the
+ * study fields in the database (`XrayStudyDto`), except the service ones — `id`, `patientId` and
+ * `createdAt`, which mean nothing in a patient card. There is no description column: it does not fit
+ * into a row (in v1 it was up to ~1300 characters together with the conclusion), and the window
+ * opened by a click on a row (PatientXrayStudyAreaModal) defines the study area without showing any
+ * fields.
  *
- * Ширины заданы заранее (`width` уходит в colgroup таблицы): по умолчанию браузер считает их
- * по содержимому видимых строк, а сворачивание дня уносит его данные из этого расчёта — и все
- * столбцы прыгают. «Дата» меряется в rem: сжатая доля заставила бы её заезжать на «Вид»,
- * растянутая оставляла бы в столбце пустоту. Остальные — доли свободного места.
+ * The widths are set in advance (`width` goes to the table's colgroup): by default the browser
+ * computes them from the content of the visible rows, and collapsing a day takes its data out of
+ * that computation — and all the columns jump. «Дата» is measured in rem: a fractional width would
+ * make it run over «Вид», a roomy one would leave empty space in the column. The rest are fractions
+ * of the free width.
  *
- * `wrap-anywhere` — чтобы длинное слово переносилось внутри столбца, а не расширяло его:
- * расширение одного столбца сдвигало бы остальные ровно так же. Исключение — «Дата»: она
- * не переносится и держит столбец по своей ширине (перенос даты читался бы как сломанная).
+ * `wrap-anywhere` — so that a long word breaks inside its column instead of widening it: widening
+ * one column would shift the others in exactly the same way. «Дата» is the exception: it does not
+ * wrap and keeps the column at its own width (a wrapped date would read as a broken one).
  *
- * Столбец «Дата» строки не заполняют: дату называет шапка ветки дня, а в ячейке стоит только
- * проводник дерева (см. XrayStudyRow). Остальные столбцы — значения полей, как они есть.
+ * The «Дата» column of a row is left empty: the header of the day's branch names the date, and the
+ * cell holds only the tree guide (see XrayStudyRow). The other columns hold the field values as they
+ * are.
  */
 const COLUMNS = [
   {
@@ -61,13 +65,14 @@ const COLUMNS = [
   { key: 'referralDiagnosis', label: 'Диагноз', width: 'w-[36%]', className: 'px-3 wrap-anywhere' }
 ] as const
 
-/** Ключи COLUMNS, значения которых печатает cellValue: «Дата» — забота шапки ветки. */
+/** COLUMNS keys whose values cellValue prints: «Дата» is the branch header's business. */
 type ValueColumnKey = Exclude<(typeof COLUMNS)[number]['key'], 'studyDate'>
 
 /**
- * Значение ячейки: число снимков показывается как есть, остальное — текстом, пустое поле
- * прочерком. Колонки описаны строками выше, поэтому значение выбирается по ключу поля, а не
- * по месту в разметке. Даты среди ключей нет: её печатает шапка ветки (XrayStudyGroupRows).
+ * Cell value: the number of images is printed as it is, the rest as text, an empty field as a dash.
+ * The columns are described by the rows above, therefore the value is chosen by the field key and
+ * not by its place in the markup. There is no date among the keys: the branch header prints it
+ * (XrayStudyGroupRows).
  */
 function cellValue(columnKey: ValueColumnKey, study: XrayStudyDto): string {
   switch (columnKey) {
@@ -88,16 +93,16 @@ function cellValue(columnKey: ValueColumnKey, study: XrayStudyDto): string {
   }
 }
 
-/** Проводник ветки дерева: '├' — не последняя строка даты, '└' — последняя. */
+/** Tree branch guide: '├' — not the last row of the date, '└' — the last one. */
 type BranchGuide = '├' | '└'
 
 /**
- * Строка списка: кликабельна целиком — это единственный вход в окно области исследования
+ * List row: the whole row is clickable — it is the only way into the study area window
  * (PatientXrayStudyAreaModal).
- * Фокус виден рамкой: с клавиатуры до строки добираются Tab, а открывает её Enter.
+ * The focus is shown by a ring: the keyboard reaches the row with Tab and opens it with Enter.
  *
- * Дата в строке не печатается: её назвала шапка ветки, а на месте даты стоит проводник
- * дерева — так строки одной даты читаются как одна ветка.
+ * The date is not printed in the row: the branch header has named it, and the place of the date is
+ * taken by the tree guide — that is how the rows of one date read as one branch.
  */
 const rowClassName =
   'cursor-pointer border-b border-neutral-100 align-top outline-none transition-colors ' +
@@ -106,9 +111,9 @@ const rowClassName =
 
 interface XrayStudyRowProps {
   study: XrayStudyDto
-  /** Куда уходит клик по строке: окно области исследования (PatientXrayStudyAreaModal). */
+  /** Where a click on the row goes: the study area window (PatientXrayStudyAreaModal). */
   onOpen: (study: XrayStudyDto) => void
-  /** Проводник ветки: '├' — не последняя строка дня, '└' — последняя. */
+  /** Branch guide: '├' — not the last row of the day, '└' — the last one. */
   branch: BranchGuide
 }
 
@@ -120,7 +125,7 @@ function XrayStudyRow({ study, onOpen, branch }: XrayStudyRowProps): React.JSX.E
       tabIndex={0}
       onClick={open}
       onKeyDown={(event) => {
-        // Enter и пробел — как у кнопки: строка здесь единственное, что нажимается.
+        // Enter and Space, as on a button: the row is the only thing to press here.
         if (event.key !== 'Enter' && event.key !== ' ') return
         event.preventDefault()
         open()
@@ -130,7 +135,8 @@ function XrayStudyRow({ study, onOpen, branch }: XrayStudyRowProps): React.JSX.E
       {COLUMNS.map((column) => (
         <td key={column.key} className={`py-2 text-neutral-700 ${column.className}`}>
           {column.key === 'studyDate' ? (
-            // Проводник — знак дерева, а не данные: читать его незачем, дату назвала шапка.
+            // The guide is a tree glyph rather than data: there is nothing to read in it, the
+            // header has named the date.
             <span aria-hidden="true" className="pl-3 text-neutral-300">
               {branch}
             </span>
@@ -144,9 +150,9 @@ function XrayStudyRow({ study, onOpen, branch }: XrayStudyRowProps): React.JSX.E
 }
 
 /**
- * Стрелка ветки: вправо у свёрнутой, вниз у развёрнутой. Приём тот же, что у выпадающих
- * списков напоминаний (ReminderRepeatPicker, ReminderTimePicker), — шеврон поворотом, только
- * на 90°, а не на 180°.
+ * Branch arrow: pointing right when collapsed, down when expanded. The trick is the same as in the
+ * reminder drop-downs (ReminderRepeatPicker, ReminderTimePicker) — the chevron turns, only by 90°
+ * instead of 180°.
  */
 function BranchChevron({ expanded }: { expanded: boolean }): React.JSX.Element {
   return (
@@ -169,34 +175,34 @@ function BranchChevron({ expanded }: { expanded: boolean }): React.JSX.Element {
 
 interface XrayStudyGroupRowsProps {
   group: XrayStudyGroup
-  /** Куда уходит клик по строке ветки: окно области исследования (PatientXrayStudyAreaModal). */
+  /** Where a click on a branch row goes: the study area window (PatientXrayStudyAreaModal). */
   onOpen: (study: XrayStudyDto) => void
 }
 
 /**
- * Ветка дерева — исследования одной даты: шапка с датой и строки под ней. Ветку получает
- * каждый день, в том числе с единственным исследованием: список тогда выглядит однородно,
- * а строка одного дня не выбивается из дерева.
+ * Tree branch — the studies of one date: a header with the date and the rows under it. Every day
+ * gets a branch, a day with a single study included: the list then looks uniform, and the row of a
+ * single day does not stand out of the tree.
  *
- * Шапка сделана кнопкой (aria-expanded): она сворачивает и разворачивает содержимое, а дата
- * остаётся на виду и у свёрнутой ветки — по ней видно, что эта ветка скрывает. Строки ветки
- * открывают окно области исследования так же, как любые строки списка.
+ * The header is a button (aria-expanded): it collapses and expands the content, while the date
+ * stays in sight even for a collapsed branch — it shows what that branch hides. The rows of a
+ * branch open the study area window just like any other rows of the list.
  */
 function XrayStudyGroupRows({ group, onOpen }: XrayStudyGroupRowsProps): React.JSX.Element {
-  // Ветка развёрнута сразу: свёрнутая прячет данные за лишний клик, а сворачивают её, когда
-  // нужно вернуть списку прежний вид, — как в дереве файлов.
+  // The branch is expanded from the start: a collapsed one hides the data behind an extra click,
+  // and it is collapsed when the list has to go back to its former look — as in a file tree.
   const [expanded, setExpanded] = useState(true)
   const lastIndex = group.studies.length - 1
   const toggle = (): void => setExpanded((value) => !value)
 
   return (
     <>
-      {/* Строка даты: сворачивает её и клик мимо даты, поэтому курсор-указатель на всей
-          строке, а не только на кнопке. */}
+      {/* Date row: a click beside the date collapses it too, hence the pointer cursor on the whole
+          row and not only on the button. */}
       <tr className="cursor-pointer border-b border-neutral-100 bg-neutral-50">
-        {/* Дата стоит в своём столбце «Дата», как и в прежнем плоском списке: во всю ширину
-            строки она заезжала бы на соседние столбцы — шапка ветки лежит на той же сетке,
-            что и строки «Дата · Вид · …». */}
+        {/* The date stands in its own «Дата» column, as in the former flat list: across the whole
+            width of the row it would run over the neighbouring columns — the branch header lies on
+            the same grid as the «Дата · Вид · …» rows. */}
         <td className="pr-3 whitespace-nowrap tabular-nums">
           <button
             type="button"
@@ -213,8 +219,9 @@ function XrayStudyGroupRows({ group, onOpen }: XrayStudyGroupRowsProps): React.J
             <span>{fieldValue(formatStudyDate(group.studyDate))}</span>
           </button>
         </td>
-        {/* Остальные столбцы — одна пустая ячейка: без неё дата выпадала бы из сетки таблицы.
-            Её клик сворачивает ветку так же, как клик по дате, а клавиатуре хватает кнопки. */}
+        {/* The remaining columns are one empty cell: without it the date would fall out of the
+            table grid. A click on it collapses the branch like a click on the date, while the
+            keyboard is served by the button. */}
         <td colSpan={COLUMNS.length - 1} onClick={toggle} />
       </tr>
 
@@ -232,32 +239,51 @@ function XrayStudyGroupRows({ group, onOpen }: XrayStudyGroupRowsProps): React.J
 }
 
 /**
- * Вкладка «Рентген» карты пациента: исследования из таблицы xray_studies, свежие сверху.
+ * «Рентген» tab of the patient card: the studies from the xray_studies table, the freshest on top.
  *
- * Строки приходят двумя путями: разовым переносом из v1 (`npm run db:import`) и формой
- * «Новое исследование» — кнопкой в навигаторе разделов (PatientTabs), поэтому сама панель
- * только показывает данные, а заводит их навигатор. Пустая таблица и пустой список пациента —
- * разные случаи, и подсказки у них разные: какой именно, подсказывает count из main
- * (0 — переноса ещё не было).
+ * The rows come in two ways: by the one-shot import from v1 (`npm run db:import`) and by the «Новое
+ * исследование» form — a button in the section navigator (PatientTabs) — therefore the panel itself
+ * only shows the data while the navigator creates it. An empty table and an empty list of the
+ * patient are different cases, and their hints differ: which one it is, the count from main tells
+ * (0 — nothing has been imported yet).
  *
- * Состояние раздела приходит готовым: его грузит навигатор разделов (useXrayStudies
- * в lib/xray.ts) — счётчик исследований стоит рядом с вкладкой «Рентген», и данные нужны
- * до её открытия. Здесь остаётся показ: три состояния рисуются по-разному, а «Повторить»
- * и тихое обновление списка после добавления исследования поднимаются наверх обработчиками
- * из навигатора.
+ * The state of the section comes ready-made: the section navigator loads it (useXrayStudies in
+ * lib/xray.ts) — the study counter stands next to the «Рентген» tab, and the data is needed before
+ * it is opened. What is left here is the display: the three states are drawn differently, while
+ * «Повторить» and the silent refresh of the list after a study is added are lifted up as handlers
+ * from the navigator.
  *
- * Список — дерево по дате: каждый день собирается в ветку с шапкой-датой (XrayStudyGroupRows),
- * и день с несколькими исследованиями, и день с одним: список тогда выглядит однородно, а
- * строка одного исследования не выпадает из дерева. Ветки строит groupStudiesByDate
- * (lib/xray.ts), строку рисует XrayStudyRow; окно области исследования открывает любая строка,
- * а шапка ветки только сворачивает её.
+ * The list is a tree by date: every day is gathered into a branch with a date header
+ * (XrayStudyGroupRows), a day with several studies and a day with one alike: the list then looks
+ * uniform, and the row of a single study does not fall out of the tree. The branches are built by
+ * groupStudiesByDate (lib/xray.ts), the row is drawn by XrayStudyRow; any row opens the study area
+ * window, while the branch header only collapses the branch.
+ *
+ * Both windows of the flow live here rather than in the rows: a row only reports that it was opened.
+ * The area window (PatientXrayStudyAreaModal) is followed by the window of the chosen projection
+ * (PatientXrayStudyDetailModal), and the first is closed before the second opens — the steps are
+ * never stacked.
  */
 export default function PatientXrayStudies({
   state,
   onRetry
 }: PatientXrayStudiesProps): React.JSX.Element {
-  /** Открыто ли окно области исследования (PatientXrayStudyAreaModal). */
+  /** Whether the study area window is open (PatientXrayStudyAreaModal). */
   const [areaModalOpen, setAreaModalOpen] = useState(false)
+  /**
+   * The projection chosen in the area window together with its area: the detail window
+   * (PatientXrayStudyDetailModal) is open for it; null while that window is closed.
+   */
+  const [studyDetail, setStudyDetail] = useState<{ area: string; label: string } | null>(null)
+
+  /**
+   * A projection was chosen: the area window is closed for good — a step is always replaced by the
+   * next one, never stacked on it — and the window of the projection takes its place.
+   */
+  const selectSubOption = (area: string, label: string): void => {
+    setAreaModalOpen(false)
+    setStudyDetail({ area, label })
+  }
 
   if (state.status === 'error') {
     return (
@@ -287,8 +313,8 @@ export default function PatientXrayStudies({
   const { items, total } = state
 
   if (items.length === 0) {
-    // Переноса ещё не было — об этом говорит пустая таблица целиком, а не пустой список
-    // пациента: без этой подсказки пустой раздел выглядел бы как «у пациента нет снимков».
+    // Nothing has been imported yet — the whole table is empty, not the list of the patient: without
+    // this hint an empty section would read as «this patient has no images».
     if (total === 0) {
       return (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
@@ -307,30 +333,30 @@ export default function PatientXrayStudies({
     )
   }
 
-  // Дерево по дате: строки одного дня становятся одной веткой. Порядок при этом не меняется —
-  // groupStudiesByDate сохраняет тот, в котором исследования пришли из main (свежие сверху).
+  // A tree by date: the rows of one day become one branch. The order does not change —
+  // groupStudiesByDate keeps the one in which the studies came from main (the freshest on top).
   const groups = groupStudiesByDate(items)
 
   return (
     <>
-      {/* Число исследований показывает бейдж у вкладки «Рентген» (PatientTabs): строка со
-          счётчиком внутри раздела дублировала бы его и съедала место над таблицей. */}
+      {/* The study count is shown by the badge next to the «Рентген» tab (PatientTabs): a row with
+          a counter inside the section would duplicate it and eat the space above the table. */}
       <table className="w-full border-collapse text-left text-sm">
-        {/* Ширины столбцов — из colgroup: тогда они зависят только от ширины окна раздела,
-            а не от того, какие строки сейчас видны (иначе столбцы прыгали бы при
-            сворачивании дня). */}
+        {/* The column widths come from the colgroup: that way they depend only on the width of the
+            section window and not on which rows are visible right now (otherwise the columns would
+            jump when a day is collapsed). */}
         <colgroup>
           {COLUMNS.map((column) => (
             <col key={column.key} className={column.width} />
           ))}
         </colgroup>
-        {/* Шапка закреплена: прокручивается не окно раздела, а содержимое внутри него, и
-            верхняя граница прокрутки проходит ровно по строке заголовков — поэтому при
-            прокрутке шапка стоит на месте, а строки уходят под неё. bg-white — иначе строки
-            просвечивали бы сквозь шапку. */}
+        {/* The header is pinned: what scrolls is the content inside the section window, not the
+            window itself, and the top edge of the scroll area runs exactly along the header row —
+            therefore the header stays in place while scrolling and the rows go under it. bg-white —
+            otherwise the rows would show through the header. */}
         <thead className="sticky top-0 z-10 bg-white text-xs font-medium text-neutral-400">
           <tr className="border-b border-neutral-200">
-            {/* Столбцы — те поля исследования, что лежат в базе. */}
+            {/* The columns are the study fields that lie in the database. */}
             {COLUMNS.map((column) => (
               <th key={column.key} scope="col" className={`pb-1.5 font-medium ${column.className}`}>
                 {column.label}
@@ -340,18 +366,18 @@ export default function PatientXrayStudies({
         </thead>
         <tbody>
           {groups.map((group) => {
-            // Ключ — дата вместе с пациентом: панель разделов не пересоздаётся при выборе
-            // другого пациента, и без patientId свёрнутая ветка «перешла» бы пациенту
-            // с исследованиями той же даты.
+            // The key is the date together with the patient: the section panel is not recreated
+            // when another patient is picked, and without patientId a collapsed branch would «move
+            // over» to a patient with studies of the same date.
             const groupKey = `${group.studies[0].patientId}:${group.studyDate}`
 
-            // Ветку получает каждый день — и с одним исследованием тоже: список выглядит
-            // однородно, и строка одного дня не выпадает из дерева.
+            // Every day gets a branch — a day with a single study included: the list looks uniform,
+            // and the row of a single day does not fall out of the tree.
             return (
               <XrayStudyGroupRows
                 key={groupKey}
                 group={group}
-                // Исследование строки окну не нужно: оно определяет область по кнопкам.
+                // The window does not need the row's study: it defines the area by buttons.
                 onOpen={() => setAreaModalOpen(true)}
               />
             )
@@ -359,10 +385,26 @@ export default function PatientXrayStudies({
         </tbody>
       </table>
 
-      {/* Окно области исследования — поверх карточки пациента: поиск и две колонки кнопок.
-          Исследование окну не передаётся: своих полей оно не показывает, область выбирают
-          по кнопкам. */}
-      {areaModalOpen && <PatientXrayStudyAreaModal onClose={() => setAreaModalOpen(false)} />}
+      {/* The study area window, over the patient card: a search field and two columns of buttons.
+          The window does not get the study: it shows no fields of its own, the area is chosen by
+          buttons. */}
+      {areaModalOpen && (
+        <PatientXrayStudyAreaModal
+          onClose={() => setAreaModalOpen(false)}
+          onSubOptionSelect={selectSubOption}
+        />
+      )}
+
+      {/* The window of the chosen projection: it takes the place of the area window instead of
+          standing on top of it — the area window is already closed by then. Escape, the backdrop and
+          «✕» close it, and that is where the choice ends: nothing opens back. */}
+      {studyDetail !== null && (
+        <PatientXrayStudyDetailModal
+          areaLabel={studyDetail.area}
+          subOptionLabel={studyDetail.label}
+          onClose={() => setStudyDetail(null)}
+        />
+      )}
     </>
   )
 }
