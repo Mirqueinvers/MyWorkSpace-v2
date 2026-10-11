@@ -2,7 +2,10 @@ import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 
 interface PatientXrayStudyDetailModalProps {
-  /** Area of the chosen sub-option — names the window together with the sub-option itself. */
+  /**
+   * Area of the chosen sub-option. The window shows no title, so the area and the sub-option only
+   * name the dialog for assistive tech.
+   */
   areaLabel: string
   /** Sub-option the window was opened for: a projection, e.g. «В прямой проекции». */
   subOptionLabel: string
@@ -64,12 +67,10 @@ export default function PatientXrayStudyDetailModal({
         className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
-        {/* The bar names the window — the area together with the sub-option, there is nothing else
-            to call it after — and holds its own «✕». */}
-        <header className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
-          <span className="min-w-0 truncate text-sm text-neutral-700">
-            {areaLabel} · {subOptionLabel}
-          </span>
+        {/* The bar carries no heading: what was chosen is already known from where the window was
+            opened, and repeating it here only takes the space. What is left is the window's own
+            «✕» — ml-auto keeps it at the right edge. */}
+        <header className="flex shrink-0 items-center border-b border-neutral-100 px-4 py-2.5">
           <button
             type="button"
             aria-label="Закрыть"
