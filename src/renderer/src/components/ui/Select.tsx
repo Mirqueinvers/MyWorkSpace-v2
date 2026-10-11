@@ -12,6 +12,11 @@ const triggerClassName =
   'hover:border-neutral-400 focus-visible:border-neutral-500 ' +
   'disabled:cursor-default disabled:bg-neutral-100 disabled:hover:border-neutral-300'
 
+const searchInputClassName =
+  'w-full rounded-md border border-neutral-200 bg-neutral-50 px-2 py-1 text-xs text-neutral-900 ' +
+  'outline-none transition-colors duration-100 placeholder:text-neutral-400 ' +
+  'focus:border-neutral-400 focus:bg-white'
+
 const optionRowClassName = (isSelected: boolean): string =>
   'flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs outline-none ' +
   'transition-colors duration-75 ' +
@@ -36,6 +41,11 @@ interface SelectProps<T extends string> {
   label?: string
   /** Идёт сохранение: поле ждёт ответа и не открывает список. */
   disabled?: boolean
+  /**
+   * Строка поиска над списком. По умолчанию выключена: коротким спискам (повторение,
+   * кассета) поиск только мешает — включают там, где вариантов много.
+   */
+  searchable?: boolean
 }
 
 /**
@@ -46,23 +56,32 @@ interface SelectProps<T extends string> {
  *
  * Пустой вариант («Не выбрано») — это обычная опция со значением '': отдельной
  * подсказки у компонента нет, потому что значение селекта всегда реально выбрано.
+ * Поиск (searchable) фильтрует опции по подписи и по умолчанию выключен.
  */
 export default function Select<T extends string>({
   value,
   options,
   onChange,
   label,
-  disabled = false
+  disabled = false,
+  searchable = false
 }: SelectProps<T>): React.JSX.Element {
   const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
   const triggerRef = useRef<HTMLButtonElement | null>(null)
   const panelRef = useRef<HTMLDivElement | null>(null)
   const listRef = useRef<HTMLDivElement | null>(null)
+  const searchInputRef = useRef<HTMLInputElement | null>(null)
 
-  const selectedIndex = Math.max(
-    0,
-    options.findIndex((option) => option.value === value)
-  )
+  // Поиск фильтрует варианты по подписи; пустой запрос показывает весь список.
+  const normalizedQuery = query.trim().toLowerCase()
+  const visibleOptions = searchable
+    ? options.filter((option) => option.label.toLowerCase().includes(normalizedQuery))
+    : options
+
+  // Индекс выбранного среди видимых: поиск мог убрать его из списка — тогда -1,
+  // и стрелки начинают с края, а не с середины.
+  const selectedIndex = visibleOptions.findIndex((option) => option.value === value)
 
   const currentLabel =
     options.find((option) => option.value === value)?.label ?? options[0]?.label ?? ''
@@ -86,8 +105,10 @@ export default function Select<T extends string>({
     panel.style.left = `${clamp(triggerRect.left, 8, window.innerWidth - width - 8)}px`
     panel.style.top = `${top}px`
 
-    listRef.current?.focus()
-  }, [open])
+    // Фокус — в поиск, если он есть: так сразу можно начать набирать; иначе — в список.
+    if (searchable) searchInputRef.current?.focus()
+    else listRef.current?.focus()
+  }, [open, searchable])
 
   // Закрытие по клику вне панели, Escape и ресайзу окна.
   useEffect(() => {
@@ -117,7 +138,7 @@ export default function Select<T extends string>({
   }, [open])
 
   const choose = (index: number, close: boolean): void => {
-    const option = options[index]
+    const option = visibleOptions[index]
     if (option !== undefined) onChange(option.value)
     if (close) {
       setOpen(false)
@@ -125,8 +146,15 @@ export default function Select<T extends string>({
     }
   }
 
-  const handleListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
-    if (event.key === 'Enter' || event.key === ' ') {
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      setOpen(false)
+      triggerRef.current?.focus()
+      return
+    }
+    // Пробел закрывает список только без поиска: в строке поиска он набирает пробел.
+    if (event.key === ' ' && !searchable) {
       event.preventDefault()
       setOpen(false)
       triggerRef.current?.focus()
@@ -137,12 +165,17 @@ export default function Select<T extends string>({
       return
     }
     let nextIndex: number | null = null
-    if (event.key === 'ArrowDown') nextIndex = (selectedIndex + 1) % options.length
+    if (event.key === 'ArrowDown')
+      nextIndex = selectedIndex === -1 ? 0 : (selectedIndex + 1) % visibleOptions.length
     else if (event.key === 'ArrowUp')
-      nextIndex = (selectedIndex - 1 + options.length) % options.length
-    else if (event.key === 'Home') nextIndex = 0
-    else if (event.key === 'End') nextIndex = options.length - 1
-    if (nextIndex !== null) {
+      nextIndex =
+        selectedIndex === -1
+          ? visibleOptions.length - 1
+          : (selectedIndex - 1 + visibleOptions.length) % visibleOptions.length
+    // Home/End листают только список без поиска: в строке поиска они двигают курсор.
+    else if (event.key === 'Home' && !searchable) nextIndex = 0
+    else if (event.key === 'End' && !searchable) nextIndex = visibleOptions.length - 1
+    if (nextIndex !== null && visibleOptions.length > 0) {
       event.preventDefault()
       choose(nextIndex, false)
     }
@@ -150,7 +183,13 @@ export default function Select<T extends string>({
 
   const toggleOpen = (): void => {
     if (disabled) return
-    setOpen((current) => !current)
+    if (open) {
+      setOpen(false)
+      return
+    }
+    // Каждое открытие начинается с чистого поиска: прошлый запрос уже неактуален.
+    setQuery('')
+    setOpen(true)
   }
 
   return (
@@ -192,49 +231,69 @@ export default function Select<T extends string>({
             ref={panelRef}
             role="group"
             aria-label={label ?? 'Выбор значения'}
+            onKeyDown={handleKeyDown}
             className="fixed top-0 left-0 z-[60] overflow-hidden rounded-xl border border-neutral-200 bg-white py-1 shadow-[0_16px_40px_-16px_rgb(0_0_0/0.3)]"
           >
+            {searchable && (
+              <div className="px-1.5 pt-0.5 pb-1">
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={query}
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-label={label === undefined ? 'Поиск' : `Поиск: ${label}`}
+                  placeholder="Поиск…"
+                  onChange={(event) => setQuery(event.target.value)}
+                  className={searchInputClassName}
+                />
+              </div>
+            )}
+
             <div
               ref={listRef}
               role="listbox"
               aria-label={label ?? 'Варианты'}
-              tabIndex={0}
-              onKeyDown={handleListKeyDown}
+              tabIndex={searchable ? -1 : 0}
               className="max-h-64 overflow-y-auto outline-none"
             >
-              {options.map((option, index) => {
-                const isSelected = option.value === value
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    tabIndex={-1}
-                    onClick={() => choose(index, true)}
-                    className={optionRowClassName(isSelected)}
-                  >
-                    <span className="min-w-0 truncate">{option.label}</span>
-                    <span
-                      aria-hidden="true"
-                      className="flex h-3.5 w-3.5 shrink-0 items-center justify-center"
+              {visibleOptions.length === 0 ? (
+                <p className="px-3 py-2 text-xs text-neutral-400">Ничего не найдено</p>
+              ) : (
+                visibleOptions.map((option, index) => {
+                  const isSelected = option.value === value
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      tabIndex={-1}
+                      onClick={() => choose(index, true)}
+                      className={optionRowClassName(isSelected)}
                     >
-                      {isSelected && (
-                        <svg viewBox="0 0 12 12" className="h-3 w-3 text-neutral-900">
-                          <path
-                            d="M2.5 6.5 5 9l4.5-6"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="1.4"
-                          />
-                        </svg>
-                      )}
-                    </span>
-                  </button>
-                )
-              })}
+                      <span className="min-w-0 truncate">{option.label}</span>
+                      <span
+                        aria-hidden="true"
+                        className="flex h-3.5 w-3.5 shrink-0 items-center justify-center"
+                      >
+                        {isSelected && (
+                          <svg viewBox="0 0 12 12" className="h-3 w-3 text-neutral-900">
+                            <path
+                              d="M2.5 6.5 5 9l4.5-6"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth="1.4"
+                            />
+                          </svg>
+                        )}
+                      </span>
+                    </button>
+                  )
+                })
+              )}
             </div>
           </div>,
           document.body
