@@ -1,11 +1,8 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { XrayStudyDto } from '@shared/ipc'
-import { formatStudyDate } from '../../lib/xray'
 
 interface PatientXrayStudyAreaModalProps {
-  /** Исследование, открытое кликом в списке: для него окно определяет область. */
-  study: XrayStudyDto
+  /** Закрыть окно: Escape, клик по фону и «✕». */
   onClose: () => void
 }
 
@@ -61,20 +58,19 @@ const closeButtonClassName =
 
 /**
  * Окно области исследования: оно определяет область — поиск сверху, кнопки-области под ним.
- * Своих данных окно не показывает и ничего не сохраняет: выбор ещё не наполнен.
+ * Своих данных окно не показывает и ничего не хранит: выбор ещё не наполнен, а полей
+ * исследования в окне нет — они все есть в строке списка, из которой окно и открывается.
  *
- * Открывается кликом по строке списка (PatientXrayStudies) поверх карточки пациента; клик
- * приносит исследование, потому что область определяется именно для него, — отсюда заголовок с
- * датой исследования. Остальных его полей в окне нет: они все есть в строке списка, а строка
- * открыта только ради области. Кнопки пока стоят заглушками и ничего не делают: окно задаёт
- * форму будущего выбора (две колонки под полем поиска и место самого поиска), а подписи кнопок —
- * названия областей — появятся вместе с наполнением раздела.
+ * Открывается кликом по строке списка (PatientXrayStudies) поверх карточки пациента, а самого
+ * исследования не получает: заголовка у окна нет, потому что называть его нечем — единственным
+ * его содержимым были поля исследования. Кнопки пока стоят заглушками и ничего не делают: окно
+ * задаёт форму будущего выбора (две колонки под полем поиска и место самого поиска), а подписи
+ * кнопок — названия областей — появятся вместе с наполнением раздела.
  *
  * Правок исследования в v2 нет: строка — запись о выполненном снимке, и заводится она формой
  * «Новое исследование» (PatientXrayStudyFormModal) в навигаторе разделов карты.
  */
 export default function PatientXrayStudyAreaModal({
-  study,
   onClose
 }: PatientXrayStudyAreaModalProps): React.JSX.Element {
   const [query, setQuery] = useState('')
@@ -88,14 +84,13 @@ export default function PatientXrayStudyAreaModal({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
 
-  const title = `Исследование от ${formatStudyDate(study.studyDate)}`
   const areas = filterStudyAreas(query)
 
   return createPortal(
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={title}
+      aria-label="Область исследования"
       className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4"
       onClick={onClose}
     >
@@ -103,10 +98,11 @@ export default function PatientXrayStudyAreaModal({
         className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-neutral-100 px-4 py-2.5">
-          <h3 className="text-xs font-semibold tracking-wide text-neutral-800">{title}</h3>
-          {/* Фокус достаётся полю поиска: оно первое в порядке обхода и в нём начинают работу
-              с окном, поэтому кнопка «Закрыть» его не перехватывает. */}
+        {/* Полоса нужна ради «✕»: остального содержимого у шапки нет — заголовок ушёл из окна
+            вместе с полями исследования, а выход из модального окна должен стоять на месте. */}
+        <header className="flex shrink-0 items-center justify-end border-b border-neutral-100 px-4 py-2.5">
+          {/* Фокус достаётся полю поиска (autoFocus): в нём начинают работу с окном, поэтому
+              кнопка «Закрыть» его не перехватывает. */}
           <button
             type="button"
             aria-label="Закрыть"

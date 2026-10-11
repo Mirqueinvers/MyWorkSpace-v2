@@ -256,8 +256,8 @@ export default function PatientXrayStudies({
   state,
   onRetry
 }: PatientXrayStudiesProps): React.JSX.Element {
-  /** Исследование, для которого открыто окно области (PatientXrayStudyAreaModal). */
-  const [openedStudy, setOpenedStudy] = useState<XrayStudyDto | null>(null)
+  /** Открыто ли окно области исследования (PatientXrayStudyAreaModal). */
+  const [areaModalOpen, setAreaModalOpen] = useState(false)
 
   if (state.status === 'error') {
     return (
@@ -347,15 +347,22 @@ export default function PatientXrayStudies({
 
             // Ветку получает каждый день — и с одним исследованием тоже: список выглядит
             // однородно, и строка одного дня не выпадает из дерева.
-            return <XrayStudyGroupRows key={groupKey} group={group} onOpen={setOpenedStudy} />
+            return (
+              <XrayStudyGroupRows
+                key={groupKey}
+                group={group}
+                // Исследование строки окну не нужно: оно определяет область по кнопкам.
+                onOpen={() => setAreaModalOpen(true)}
+              />
+            )
           })}
         </tbody>
       </table>
 
-      {/* Окно области исследования — поверх карточки пациента: поиск и две колонки кнопок. */}
-      {openedStudy !== null && (
-        <PatientXrayStudyAreaModal study={openedStudy} onClose={() => setOpenedStudy(null)} />
-      )}
+      {/* Окно области исследования — поверх карточки пациента: поиск и две колонки кнопок.
+          Исследование окну не передаётся: своих полей оно не показывает, область выбирают
+          по кнопкам. */}
+      {areaModalOpen && <PatientXrayStudyAreaModal onClose={() => setAreaModalOpen(false)} />}
     </>
   )
 }
