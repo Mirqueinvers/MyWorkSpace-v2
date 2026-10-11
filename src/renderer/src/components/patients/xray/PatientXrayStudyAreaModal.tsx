@@ -75,8 +75,8 @@ const STUDY_AREA_SUB_OPTIONS: Record<RefinedStudyAreaLabel, readonly string[]> =
 
 /**
  * Second set of an area: its four buttons, or an empty list for «Универсальный» — that study has
- * nothing to refine, so a click on it leaves the modal without a set (the previous one goes away
- * together with the area it belonged to).
+ * nothing to refine, therefore a click on it does not open a set either and the list of areas stays
+ * on screen.
  */
 function subOptionsFor(area: StudyAreaLabel): readonly string[] {
   return area === UNIVERSAL_AREA_LABEL ? [] : STUDY_AREA_SUB_OPTIONS[area]
@@ -102,28 +102,55 @@ const searchInputClassName =
   'outline-none transition-colors duration-100 placeholder:text-neutral-400 focus:border-neutral-500'
 
 /**
- * Button of an area: frame and hover as in the app's secondary buttons («Повторить» in
- * PatientXrayStudies), the label centred — the buttons sit in a two-column grid, so a label is
- * aligned to its own column rather than to the modal's left edge. The active area is filled with
- * sky: its second set is shown right under the list, and without the mark it is not clear whose
- * buttons those are.
+ * Button of a choice — an area at the first level and a sub-option at the second one, where the
+ * second set takes the place of the first: the modal then looks the same at both levels, and only
+ * the back button tells them apart. Frame and hover are as in the app's secondary buttons
+ * («Повторить» in PatientXrayStudies), the label is centred — the buttons sit in a two-column grid,
+ * so a label is aligned to its own column rather than to the modal's left edge.
  */
-const areaButtonClassName = (isActive: boolean): string =>
-  'flex items-center justify-center rounded-md border px-3 py-2 text-center text-sm font-medium ' +
-  'outline-none transition-colors duration-100 focus-visible:ring-2 focus-visible:ring-sky-300 ' +
-  (isActive
-    ? 'border-sky-700 bg-sky-700 text-white'
-    : 'border-neutral-300 text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900')
+const choiceButtonClassName =
+  'flex items-center justify-center rounded-md border border-neutral-300 px-3 py-2 text-center ' +
+  'text-sm font-medium text-neutral-700 outline-none transition-colors duration-100 ' +
+  'hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-sky-300'
+
+/**
+ * Back button in the header: the way out of the second set and back to the areas. It carries the
+ * name of the open area — the modal has no title of its own, and this is the one place where the
+ * current level can be named.
+ */
+const backButtonClassName =
+  'flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-sm text-neutral-700 ' +
+  'outline-none transition-colors duration-100 hover:bg-neutral-100 hover:text-neutral-900 ' +
+  'focus-visible:ring-2 focus-visible:ring-sky-300'
 
 const closeButtonClassName =
   'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-sm leading-none ' +
   'text-neutral-500 transition-colors duration-100 hover:bg-neutral-200 hover:text-neutral-900 ' +
   'focus-visible:bg-neutral-200 focus-visible:text-neutral-900 focus-visible:outline-none'
 
+/** Arrow of the back button — the card's hand-written glyph (PatientCard), same size and stroke. */
+function BackIcon(): React.JSX.Element {
+  return (
+    <svg
+      aria-hidden="true"
+      className="h-4 w-4 shrink-0"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M19 12H5" />
+      <path d="m12 19-7-7 7-7" />
+    </svg>
+  )
+}
+
 /**
- * Study area modal: it defines the area — a search field on top, area buttons under it. The modal
- * shows no data of its own and stores none: the choice is not filled in yet, and the study fields
- * are not here either — they all live in the list row the modal is opened from.
+ * Study area modal: it defines the area — a search field on top, the buttons of one level under it.
+ * The modal shows no data of its own and stores none: the choice is not filled in yet, and the study
+ * fields are not here either — they all live in the list row the modal is opened from.
  *
  * Opened by a click on a list row (PatientXrayStudies) over the patient card, and it does not get
  * the study itself: the modal has no title, because there is nothing to call it after — its only
@@ -132,11 +159,13 @@ const closeButtonClassName =
  * search itself), while the button labels — the area names — come with the section's content.
  *
  * A click on an area button opens the second set — four buttons of that area, individual for every
- * area and stubs as well (STUDY_AREA_SUB_OPTIONS). It stands in a strip under the list: both levels
- * are visible at once, and the neighbouring areas stay in sight while their sub-option is chosen.
- * «Универсальный» has no second set — that is the study without a refined area, and a click on it
- * leaves the strip empty. The clicked area stays marked, which is what tells whose buttons those
- * are, and the previous set goes away with the click.
+ * area and stubs as well (STUDY_AREA_SUB_OPTIONS). It replaces the list of areas: the sub-option is
+ * chosen after the area, the levels are never needed at once, and twenty areas would otherwise push
+ * the four buttons out of the modal. Back to the areas: the back button in the header (it carries
+ * the open area's name and so doubles as the modal's title) and a keystroke in the search field — a
+ * query is about areas, therefore it closes the second set instead of filtering it. «Универсальный»
+ * has no second set — that is the study without a refined area — so a click on it leaves the list in
+ * place.
  *
  * Studies cannot be edited in v2: a row is a record of a taken image, and the new-study form
  * (PatientXrayStudyFormModal) in the card's section navigator creates it.
@@ -145,7 +174,7 @@ export default function PatientXrayStudyAreaModal({
   onClose
 }: PatientXrayStudyAreaModalProps): React.JSX.Element {
   const [query, setQuery] = useState('')
-  /** Clicked area button — whose second set is on screen; null while nothing is clicked yet. */
+  /** Open area — its second set replaced the list of areas; null while the list is on screen. */
   const [activeArea, setActiveArea] = useState<StudyAreaLabel | null>(null)
 
   // Escape closes the modal — as in the app's other modals.
@@ -160,6 +189,59 @@ export default function PatientXrayStudyAreaModal({
   const areas = filterStudyAreas(query)
   const subOptions = activeArea === null ? [] : subOptionsFor(activeArea)
 
+  /**
+   * Only an area with a second set can be opened: «Универсальный» would replace the list with an
+   * empty level, so a click on it is left without an answer — the universal study is taken as it is.
+   */
+  const selectArea = (area: StudyAreaLabel): void => {
+    if (subOptionsFor(area).length === 0) return
+    setActiveArea(area)
+  }
+
+  /**
+   * Typing at the second level brings the areas back: the search is about areas only, so a query
+   * cannot filter a set of four buttons — it closes the set and shows the matching areas.
+   */
+  const search = (value: string): void => {
+    setQuery(value)
+    setActiveArea(null)
+  }
+
+  /**
+   * Buttons of the current level and nothing else: the areas until one is opened — or «Ничего не
+   * найдено.», if the search matched none — and the four buttons of the open area after that.
+   */
+  const levelContent: React.JSX.Element =
+    activeArea !== null ? (
+      <div className="grid grid-cols-2 gap-2">
+        {subOptions.map((label, index) => (
+          // The sub-options are stubs as well: a button carries its label and does nothing. The key
+          // is the position: the labels are placeholders to be rewritten by hand, and hand-written
+          // names may repeat.
+          <button key={index} type="button" className={choiceButtonClassName}>
+            {label}
+          </button>
+        ))}
+      </div>
+    ) : areas.length === 0 ? (
+      <p className="text-sm italic text-neutral-400">Ничего не найдено.</p>
+    ) : (
+      <div className="grid grid-cols-2 gap-2">
+        {areas.map((label) => (
+          // The label is the key: for the modal the areas are only labels, and main also compares
+          // the chosen area with the list by its text.
+          <button
+            key={label}
+            type="button"
+            onClick={() => selectArea(label)}
+            className={choiceButtonClassName}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    )
+
   return createPortal(
     <div
       role="dialog"
@@ -170,24 +252,38 @@ export default function PatientXrayStudyAreaModal({
     >
       {/* The height is fixed (h-[36.25rem] — a full list of twenty buttons in two columns): the
           search shortens the list, but the modal must not shrink with it, otherwise it jumps on
-          every typed character. The strip of the second set appears outside the scrolling part and
-          takes its height from the list, so the modal does not change its size either. On a short
-          screen max-h-full caps it, and then the list itself scrolls. */}
+          every typed character. The second level does not change the height either: the body keeps
+          its size and simply has fewer buttons to show. On a short screen max-h-full caps it, and
+          then the level itself scrolls. */}
       <div
         className="flex h-[36.25rem] max-h-full w-full max-w-[41.6rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
-        {/* The bar exists for the «✕»: the header has nothing else — the title left the modal
-            together with the study fields, while the way out of a modal has to stay in place. */}
-        <header className="flex shrink-0 items-center justify-end border-b border-neutral-100 px-4 py-2.5">
+        {/* The bar holds the «✕», and the back button appears in it while the second set has
+            replaced the areas: that is the only way back, and it also names the open area — the
+            modal itself has no title. */}
+        <header className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
+          {activeArea !== null && (
+            <button
+              type="button"
+              aria-label="Назад к областям"
+              title="Назад к областям"
+              onClick={() => setActiveArea(null)}
+              className={backButtonClassName}
+            >
+              <BackIcon />
+              <span className="truncate">{activeArea}</span>
+            </button>
+          )}
           {/* Focus goes to the search field (autoFocus): the work with the modal starts there,
-              therefore the «Закрыть» button does not take it over. */}
+              therefore the «Закрыть» button does not take it over. ml-auto keeps it at the right
+              edge whether or not the back button is next to it. */}
           <button
             type="button"
             aria-label="Закрыть"
             title="Закрыть"
             onClick={onClose}
-            className={closeButtonClassName}
+            className={`ml-auto ${closeButtonClassName}`}
           >
             ✕
           </button>
@@ -202,53 +298,15 @@ export default function PatientXrayStudyAreaModal({
             autoFocus
             placeholder="Поиск"
             aria-label="Поиск области исследования"
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => search(event.target.value)}
             className={searchInputClassName}
           />
         </div>
 
-        {/* Area buttons — a two-column grid. Only this part scrolls: the search field and the
-            header stay in place. no-scrollbar — as in the app's other modals. */}
-        <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-3">
-          {areas.length === 0 ? (
-            <p className="text-sm italic text-neutral-400">Ничего не найдено.</p>
-          ) : (
-            <div className="grid grid-cols-2 gap-2">
-              {areas.map((label) => (
-                // The label is the key: for the modal the areas are only labels, and main also
-                // compares the chosen area with the list by its text.
-                <button
-                  key={label}
-                  type="button"
-                  aria-pressed={label === activeArea}
-                  onClick={() => setActiveArea(label)}
-                  className={areaButtonClassName(label === activeArea)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* The second set — four buttons of the clicked area — is a strip of its own under the
-            list, outside the scrolling part: the list is twenty buttons high, exactly as tall as
-            the modal, so inside it the strip would always land below the fold and a click on the
-            bottom area would look like it did nothing. The strip takes its height from the list
-            (min-h-0 flex-1 above), therefore the modal itself neither grows nor jumps. It belongs
-            to the clicked button and not to the visible list, so filtering the list keeps it. */}
-        {subOptions.length > 0 && (
-          <div className="grid shrink-0 grid-cols-4 gap-2 border-t border-neutral-100 px-4 py-3">
-            {subOptions.map((label, index) => (
-              // The sub-options are stubs as well: a button carries its label and does nothing.
-              // The key is the position: the labels are placeholders that will be rewritten by
-              // hand, and hand-written names may repeat.
-              <button key={index} type="button" className={areaButtonClassName(false)}>
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
+        {/* The buttons of one level — and only one: the second set stands where the areas stood.
+            Only this part scrolls, the search field and the header stay in place. no-scrollbar — as
+            in the app's other modals. */}
+        <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-3">{levelContent}</div>
       </div>
     </div>,
     document.body
