@@ -10,13 +10,13 @@ import {
 import { startOfDayLocal, toISODateString } from '../../lib/calendar'
 import PatientXrayReferredByPicker from './PatientXrayReferredByPicker'
 import DatePicker from '../ui/DatePicker'
+import Select from '../ui/Select'
 
 const labelClassName = 'text-xs font-medium text-neutral-600'
 const inputClassName =
   'w-full rounded-md border border-neutral-300 bg-white px-2.5 py-1.5 text-sm text-neutral-900 ' +
   'outline-none transition-colors duration-100 placeholder:text-neutral-400 focus:border-neutral-500 ' +
   'disabled:cursor-default disabled:bg-neutral-100'
-const selectClassName = `${inputClassName} cursor-pointer`
 const cancelButtonClassName =
   'rounded-md px-3 py-1.5 text-sm font-medium text-neutral-600 outline-none transition-colors ' +
   'duration-100 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-sky-300 ' +
@@ -67,23 +67,18 @@ function StudyFieldSelect({
   disabled,
   placeholder
 }: StudyFieldSelectProps): React.JSX.Element {
+  // Подсказка пустого варианта — такая же опция со значением '': отдельного режима
+  // «ничего не выбрано» у Select нет, значение всегда реально выбрано.
+  const selectOptions = [
+    ...(placeholder !== undefined ? [{ value: '', label: placeholder }] : []),
+    ...options.map((option) => ({ value: option, label: option }))
+  ]
+
   return (
-    <label className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1">
       <span className={labelClassName}>{label}</span>
-      <select
-        value={value}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
-        className={selectClassName}
-      >
-        {placeholder !== undefined && <option value="">{placeholder}</option>}
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
-    </label>
+      <Select value={value} options={selectOptions} onChange={onChange} disabled={disabled} />
+    </div>
   )
 }
 
