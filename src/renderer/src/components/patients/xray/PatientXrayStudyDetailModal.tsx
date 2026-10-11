@@ -58,9 +58,10 @@ export default function PatientXrayStudyDetailModal({
     >
       {/* The window stands alone (the area modal closed when this one opened), so it can afford the
           width: three quarters of it must fit the fields and the empty quarter must stay visible
-          next to them. */}
+          next to them. max-h-full and w-full are the real limit in a small app window: at the default
+          900 × 670 the visible size is set by the backdrop's p-4, not by these rem values. */}
       <div
-        className="flex h-[32rem] max-h-full w-full max-w-[48rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl"
+        className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
         {/* The bar names the window — the area together with the sub-option, there is nothing else
