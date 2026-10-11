@@ -13,14 +13,26 @@ interface PatientXrayStudyAreaModalProps {
  * поиск.
  */
 const STUDY_AREA_PLACEHOLDERS = [
-  'Кнопка 1',
-  'Кнопка 2',
-  'Кнопка 3',
-  'Кнопка 4',
-  'Кнопка 5',
-  'Кнопка 6',
-  'Кнопка 7',
-  'Кнопка 8'
+  'Универсальный',
+  'Коленных суставов',
+  'Тазобедренных суставов',
+  'Кистей',
+  'Стоп',
+  'Поясничный отдел позвоночника',
+  'Грудной отдел позвоночника',
+  'Грудо-поясничный отдел позвоночника',
+  'Шейный отдел позвоночника',
+  'Голеностопных суставов',
+  'Плечевых суставов',
+  'Пяточных костей',
+  'Плоскостопие',
+  'Придаточных пазух носа',
+  'Органов грудной клетки',
+  'Луче-запястных суставов',
+  'Грудной клетки',
+  'Костей носа',
+  'Черепа',
+  'Брюшная полость'
 ] as const
 
 /**
@@ -95,7 +107,7 @@ export default function PatientXrayStudyAreaModal({
       onClick={onClose}
     >
       <div
-        className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl"
+        className="flex max-h-full w-full max-w-[41.6rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Полоса нужна ради «✕»: остального содержимого у шапки нет — заголовок ушёл из окна
