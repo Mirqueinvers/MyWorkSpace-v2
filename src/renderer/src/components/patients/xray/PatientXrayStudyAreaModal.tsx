@@ -20,7 +20,7 @@ const STUDY_AREA_PLACEHOLDERS = [
   'Стоп',
   'Поясничный отдел позвоночника',
   'Грудной отдел позвоночника',
-  'Грудо-поясничный отдел позвоночника',
+  'Грудопоясничный отдел позвоночника',
   'Шейный отдел позвоночника',
   'Голеностопных суставов',
   'Плечевых суставов',
@@ -106,8 +106,12 @@ export default function PatientXrayStudyAreaModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4"
       onClick={onClose}
     >
+      {/* Высота окна задана жёстко (h-[36.25rem] — высота полного списка из двадцати кнопок в
+          две колонки): поиск сокращает список, но окно от этого сжиматься не должно — иначе
+          оно «прыгает» на каждый введённый символ. На низком экране высоту ограничивает
+          max-h-full, и тогда прокручивается сам список. */}
       <div
-        className="flex max-h-full w-full max-w-[41.6rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl"
+        className="flex h-[36.25rem] max-h-full w-full max-w-[41.6rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Полоса нужна ради «✕»: остального содержимого у шапки нет — заголовок ушёл из окна
