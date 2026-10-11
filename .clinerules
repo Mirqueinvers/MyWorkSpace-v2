@@ -1,0 +1,326 @@
+# .clinerules — MyWorkSpace v2
+
+> This file is the single source of truth for AI assistants (Cline and other agents) working in
+> this repository. Every rule is mandatory unless the user explicitly overrides it in the current
+> message. Paths are relative to the repository root.
+>
+> **First action of any session:** read this file and follow section 0 before producing any text
+> or code.
+
+---
+
+## 0. Language policy — STRICT (read this first)
+
+The application has a **Russian-language UI** (`ru-RU`), while the AI session and the developer
+scaffolding stay in **English** to save tokens and keep the context short. Three separate scopes,
+three different rules — never mix them up:
+
+| # | Scope | Language | Rule |
+| - | ----- | -------- | ---- |
+| 1 | **Chat with the user** — plans, analysis, explanations, clarifying questions, final summaries, commit messages, PR descriptions | **English — STRICT** | ALWAYS English. Never switch to Russian, even when the user writes in Russian or when quoting Russian UI strings. Russian text may only appear inside backticks as a quoted literal. |
+| 2 | **Code comments, JSDoc/TSDoc, in-code documentation, internal log/`console.*` messages, dev-facing notes** | **English allowed** | New comments and docs are written in English. Existing Russian comments are **NOT** to be translated or rewritten as a side effect of another task. |
+| 3 | **User-facing text** — UI labels, buttons, headings, table headers, placeholders, tooltips, `aria-label`/`alt`/`title`, dialogs, toasts, alerts, validation and error messages shown in the UI, Electron `Notification` text, `README.md`, database seed/content data | **Russian — STRICT** | NEVER translate to English. Never "improve" existing Russian wording while doing an unrelated change. New user-facing strings are written directly in Russian. |
+
+### 0.1 Concrete consequences
+
+- New UI element → the visible string is Russian: `'Добавить пациента'`, `'Сохранить'`,
+  `'Пациент удалён'`, `'Не удалось выполнить поиск. Попробуйте ещё раз.'`.
+- Accessibility attributes are user-facing: `aria-label="Основные разделы"`, not
+  `aria-label="Main sections"`.
+- Errors thrown in the **main** process that bubble up into the UI are user-facing and stay
+  Russian (see `некорректный id пациента в РМИС: …` in `src/main/patients.ts`). Errors and
+  `console.*` prefixes that only a developer sees may be English.
+- Locale data is never changed: `Intl.DateTimeFormat('ru-RU', …)`,
+  `toLocaleLowerCase('ru')` / `toLocaleUpperCase('ru')` (Cyrillic case folding), weekday labels
+  `['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс']`, shown time zone `Europe/Moscow`.
+- Date/time formats are part of the contract, do not "normalize" them:
+  `ДД.ММ.ГГГГ` in the UI, `ДДММГГГГ` digits in the DB for `birth_date`, `YYYY-MM-DD` for
+  `study_date` / reminder `date`, `HH:MM` for reminder `time`.
+
+### 0.2 Forbidden
+
+- ❌ Do **not** add an i18n/l10n library (`i18next`, `react-intl`, `formatjs`, …) or a
+  translations catalog (`en.json`, `ru.json`, `locales/`). UI strings stay as Russian literals
+  in the components — that is the existing convention.
+- ❌ Do **not** translate existing Russian UI, README sections, comments, or DB content into
+  English "for consistency".
+- ❌ Do **not** reply to the user in Russian, even as a courtesy mirror of their language.
+- ✅ Only exception: the user explicitly asks, in the current message, for a translation or for
+  an English-speaking feature (e.g. "reply in Russian", "translate this screen to English").
+
+### 0.3 Checklist before finishing any change that touches UI
+
+1. Every new/changed visible string, placeholder, tooltip, `aria-*`, toast and dialog text is in
+   Russian.
+2. No English literal was introduced into rendered JSX/HTML/notification/alert text.
+3. Section 0.1 examples did not get translated.
+
+---
+
+## 1. What this project is
+
+**MyWorkSpace v2** — a desktop workstation for a medical office: patient search, patient card
+(journals / sections), X-ray studies, reminders, RSIM links. Everything is local: no server, no
+network sync, no telemetry. The app is a packaged Electron binary for Windows (installer built by
+`electron-builder`) with an optional macOS/Linux target.
+
+Key facts an AI must know before editing:
+
+- The app is **offline-first**: a single SQLite file in the Electron `userData` directory
+  (`%APPDATA%\myworkspace-v2\myworkspace.db`) is the only data store.
+- Data was migrated once from a legacy program ("v1") by `scripts/import-v1-db.mjs`. The DB column
+  names and their raw formats still mirror v1 on purpose; do not "clean them up".
+- The UI is entirely Russian (see section 0).
+
+## 2. Tech stack (do not introduce alternatives)
+
+| Layer | Technology | Version / notes |
+| ----- | ---------- | --------------- |
+| Shell | Electron | 39.x, custom titlebar (frameless window) |
+| Build | electron-vite 5 | three bundles: main / preload / renderer |
+| Bundler | Vite 7 | renderer only |
+| UI | React 19 + `react-jsx` runtime | function components only, hooks only |
+| Styling | Tailwind CSS v4 via `@tailwindcss/vite` | utility classes inline, `src/renderer/src/assets/main.css` holds `@import 'tailwindcss'` plus a few `@layer base` / keyframes |
+| Language | TypeScript 5.9 | `strict` via `@electron-toolkit/tsconfig` |
+| DB | SQLite via Prisma 7 | generator `prisma-client` → `src/main/generated/prisma`, driver adapter `@prisma/adapter-better-sqlite3`, native `better-sqlite3` |
+| Lint / format | ESLint 9 flat config (`@electron-toolkit/eslint-config-ts` + prettier config) + Prettier 3 | see section 8 |
+| Scripts | plain Node.js `.mjs` in `scripts/` | no TypeScript there |
+
+Rules:
+
+- No new runtime dependency without asking the user first — especially no state manager
+  (Redux/Zustand), no router, no UI kit, no data-fetching library, no ORM other than Prisma.
+- Rendering is React + Tailwind only; no CSS-in-JS, no CSS modules, no styled-components.
+- Icons are inline `<svg>` written by hand (`aria-hidden="true"`), not an icon package.
+
+## 3. Repository layout
+
+```
+src/
+  shared/          cross-process contract (main + preload + renderer)
+    ipc.ts           IPC types + shared constants (DEFAULT_REMINDER_TIME, REMINDER_REPEATS)
+    rmis.ts          RSIM link build/parse helpers
+    rmis-links.json  RSIM address + service-list snapshot (generated by a script)
+  main/            Electron main process (Node)
+    index.ts         window, IPC handlers, single-instance lock, smoke entry
+    db.ts            Prisma Client singleton + runtime schema bootstrap
+    patients.ts      patients table: search / create / update / delete (+ in-memory cache)
+    xray.ts          xray_studies: read + create, referredBy suggestions
+    reminders.ts     reminders CRUD + notification scheduler
+    smoke.ts         headless self-check (SMOKE_TEST=1)
+    generated/prisma/  Prisma Client — GENERATED, never edit, gitignored
+  preload/         contextBridge bridge; typed against `Api` from @shared/ipc
+    index.ts, index.d.ts
+  renderer/        React renderer (Vite root: src/renderer)
+    index.html
+    src/App.tsx      window shell: titlebar + navigator + active view + right panel
+    src/components/
+      layout/        TitleBar, Navigator, ClockBlock (clock, calendar, reminders)
+      views/         HomeView, JournalsView (top-level sections)
+      patients/      PatientsView, PatientCard, PatientTabs, PatientFormModal,
+                     PatientXrayStudies, PatientXrayStudyModal, PatientXrayStudyFormModal,
+                     PatientXrayReferredByPicker
+      reminders/     Reminders + date/time/repeat pickers + textarea
+      ui/            Toast, ConfirmDialog
+    src/lib/         calendar.ts, toast.ts, xray.ts (pure helpers + hooks)
+scripts/
+  import-v1-db.mjs, inspect-db.mjs, build-rmis-links.mjs, inspect-rmis-urls.mjs,
+  drop-rmis-url.mjs, stop-app.ps1, lib/app-paths.mjs, lib/rmis-url.mjs
+prisma/
+  schema.prisma, migrations/
+electron-builder.yml, electron.vite.config.ts, prisma7.config.ts, tsconfig*.json
+```
+
+Path aliases (configured in `electron.vite.config.ts` **and** both tsconfigs — keep all three in
+sync when adding one):
+
+- `@shared/*` → `src/shared/*` (available in main, preload, renderer)
+- `@renderer/*` → `src/renderer/src/*` (renderer only)
+
+Main-process files import shared code with a relative path (`'../shared/ipc'`); renderer uses
+`'@shared/ipc'`. Follow the surrounding file.
+
+## 4. Commands (Windows / PowerShell is the default shell here)
+
+| Command | Purpose |
+| ------- | ------- |
+| `npm run dev` | Electron app with renderer HMR |
+| `npm run typecheck` | `tsc --noEmit` for node (main+preload+shared) and web (renderer+shared) — run this after every change |
+| `npm run lint` | ESLint (cached) over the repo |
+| `npm run format` | Prettier write |
+| `npm run build` | `typecheck` + `electron-vite build` → `out/` |
+| `npm run build:win` / `build:mac` / `build:linux` | packaged artifacts (electron-builder) |
+| `npm run prisma:generate` | regenerate `src/main/generated/prisma` (required after a schema change) |
+| `npm run prisma:migrate` | create/apply a dev migration |
+| `npm run prisma:studio` | open Prisma Studio |
+| `npm run db:import` | one-shot v1 import (needs `V1_DB_PATH` or `-- "<path>"`) |
+| `npm run db:inspect` | dump DB structure / row counts / DDL |
+| `npm run db:rmis-links`, `db:inspect-rmis`, `db:rmis-id` | one-shot RSIM link utilities |
+
+- The app must not be running during `db:import` (SQLite lock). Use `scripts/stop-app.ps1`.
+- Prisma CLI reads `DATABASE_URL` from `.env` (copy `.env.example` → `.env`); the dev DB is
+  `dev.db` in the repo root and is gitignored, the runtime DB is created by the app itself.
+
+## 5. Architecture rules — process boundary and IPC
+
+`renderer → preload (contextBridge) → ipcMain (main) → Prisma/SQLite`. Never bypass a layer.
+
+1. **The renderer never touches Node/Electron/Prisma.** It calls `window.api.*` only. Database,
+   filesystem and notifications live exclusively in the main process.
+2. **Types first.** A new IPC capability is added in this order:
+   - `src/shared/ipc.ts` — DTO + input interfaces and the `*Api` interface (the contract);
+   - `src/main/*.ts` — the implementation function;
+   - `src/main/index.ts` — `ipcMain.handle('<domain>:<action>', …)` registration (register it in
+     the existing `register*Ipc()` helper);
+   - `src/preload/index.ts` — a thin wrapper method; `const api: Api = { … }` must keep compiling
+     (preload is typed as `Api`, so a mismatch breaks the build);
+   - renderer component consumes `window.api.*`.
+3. **Channel names** follow `domain:action` in kebab-case: `patients:search`, `patients:count`,
+   `patients:add`, `patients:update`, `patients:delete`, `xray:studies`, `xray:count`,
+   `xray:referred-by`, `xray:add`, `reminders:list`, `reminders:add`, `reminders:delete`,
+   `window:minimize`, `window:toggle-maximize`, `window:close`, `window:is-maximized`.
+   Push events to renderer: `reminders:changed`, `window:maximized-changed`.
+4. **Data shapes crossing the boundary** are plain serializable DTOs (`id`, ISO strings, `null`),
+   never Prisma models or `Date` objects. Conversion lives in main; formatting for display lives
+   in the renderer.
+5. **Constants shared by several processes** go to `src/shared/ipc.ts` (e.g.
+   `DEFAULT_REMINDER_TIME`, `REMINDER_REPEATS`) instead of being duplicated per process.
+6. **Window/message fan-out** is done in main (`BrowserWindow.getAllWindows()` +
+   `webContents.send`), e.g. `broadcastRemindersChanged()`.
+7. Every IPC handler tolerates a destroyed/missing window (`getWindowFromEvent(...)?.` /
+   `isDestroyed()` guards), and the single-instance lock semantics in `src/main/index.ts` stay
+   intact (`SMOKE_TEST=1` skips the lock on purpose).
+8. Prefer the existing naming style; the renderer side mirrors main (`list`, `add`, `delete`,
+   `onChanged`) with `Promise<T>` return types and an unsubscribe function for subscriptions.
+
+## 6. Data layer rules — Prisma 7 + SQLite
+
+- Client is created **once** by `getPrisma()` in `src/main/db.ts` (adapter
+  `PrismaBetterSqlite3`, file `userData/myworkspace.db`) and disconnected on `will-quit` via
+  `disconnectPrisma()`. Never instantiate `PrismaClient` elsewhere.
+- The generated client is imported from `./generated/prisma/client` and is **gitignored**; run
+  `npm run prisma:generate` after a schema change.
+- **Three places must stay in sync** when the schema changes:
+  1. `prisma/schema.prisma`,
+  2. a new folder in `prisma/migrations/` (`npm run prisma:migrate`; the generated SQL is
+     committed),
+  3. the idempotent `CREATE TABLE/INDEX IF NOT EXISTS` bootstrap in `src/main/db.ts`
+     (`ensureDatabaseSchema()` / `ensurePatientsTable()` / `ensureXrayStudiesTable()`), plus an
+     `ensure*Column()` helper when adding a column to an existing table.
+- Column naming: snake_case columns with explicit `@map`/`@@map` (SQLite tables are `patients`,
+  `xray_studies`; Prisma models are PascalCase `Patient`, `XrayStudy`, `Reminder`, `AppSetting`).
+- Raw formats kept from v1 are intentional: `birth_date` = `ДДММГГГГ` digits, `created_at` = text,
+  `radiation_dose`/`cassette` = text, `study_date` = `'YYYY-MM-DD'`, `repeat` ∈
+  `'NONE' | 'DAILY' | 'MONTHLY' | 'YEARLY' | 'FIRST_WORKDAY'`.
+- Cyrillic-aware search: SQLite without ICU does not lower-case Cyrillic, therefore `normalize()`
+  (`toLocaleLowerCase('ru')` + `ё → е`) is applied to both the query and the stored values. Never
+  replace it with plain `LIKE`/`lower()`.
+- Deleting a patient cascades to their X-ray studies (`onDelete: Cascade` plus the explicit FK in
+  the bootstrap DDL).
+- Write paths: patient rows are created only by the app or the one-shot import script; X-ray rows
+  come from the import and from the new-study form. Keep `PatientDto`/`XrayStudyDto` conversion in
+  main (`formatBirthDate` / `toStorageBirthDate`, `toStorageRmisPatientId`).
+
+## 7. Renderer / UI conventions
+
+- **Component style**: `export default function Name(props): React.JSX.Element` (explicit return
+  type — ESLint requires it), `interface *Props` declared next to the component, no `React.FC`.
+- **Layering**: `components/layout` (window shell), `components/views` (top-level sections wired in
+  `App.tsx` through `VIEW_COMPONENTS` / `ViewId`), `components/<feature>` (feature UI),
+  `components/ui` (reusable primitives), `lib/` (pure helpers + hooks, no JSX).
+- **State**: `useState`/`useEffect`/`useCallback` plus small custom hooks only (`useToast`,
+  `useXrayStudies`). No global store.
+- **Styling**: Tailwind utilities inline. Palette in use — `neutral` (text/borders), `sky`
+  (primary action/focus), `emerald` (success), `red` (destructive/error). Interactive elements use
+  `outline-none` + `focus-visible:ring-2 focus-visible:ring-sky-300`; transitions are short
+  (`duration-100`). Non-obvious layout tricks are explained by a comment next to the class list.
+- **Layout invariants are load-bearing**: the `min-h-0` chain (`<main>` in `App.tsx` → patient card
+  → section window) is what makes inner scrolling work; the hidden-scrollbar class is
+  `no-scrollbar`; the right panel is `w-1/6`. The toast anchor in `components/ui/Toast.tsx`
+  hard-codes numbers derived from `TitleBar` (`h-9`) and `Navigator` (`h-12`) — if those heights
+  change, update Toast's comment and classes too.
+- **Modals/dialogs** are portal-rendered, close on `Escape` and backdrop click, expose a close "✕",
+  and are keyboard reachable (`Enter`/`Space` on focusable rows). Reuse `ui/ConfirmDialog.tsx` for
+  irreversible actions and `ui/Toast.tsx` (via `useToast`) for results.
+- **A toast that must survive the component that triggered it lives in the parent** (see
+  `PatientsView` and the "Пациент удалён" message).
+- Custom titlebar: draggable area = `.app-region-drag`, interactive children =
+  `.app-region-no-drag` (defined in `assets/main.css`).
+- Icons are hand-written inline `<svg>` with `aria-hidden="true"`; accessibility labels are
+  Russian (section 0).
+- Timestamps: the clock/calendar show **Europe/Moscow** via `Intl` with `timeZone`, while reminders
+  use the machine's local time — this deliberate difference is documented in `README.md`; do not
+  "unify" it.
+
+## 8. Code style, formatting, typing
+
+- Prettier (`.prettierrc.yaml`): single quotes, **no semicolons**, `printWidth: 100`,
+  `trailingComma: none`, `endOfLine: auto`. `.editorconfig`: 2-space indent, UTF-8, LF, final
+  newline, trim trailing whitespace. Run `npm run format` and let Prettier decide.
+- ESLint 9 flat config: `@electron-toolkit/eslint-config-ts` (explicit function return types are
+  required in `src/**`, waived for `scripts/**/*.mjs`) + react, react-hooks, react-refresh rules +
+  prettier. Run `npm run lint`.
+- TypeScript: keep `strict` clean. Use `import type { … }` for type-only imports, and annotate
+  exported APIs (DTO fields, hook return types such as `: ToastController`).
+- Naming: component files PascalCase; hooks `useXxx`; main-process functions verb+noun
+  (`searchPatients`, `addXrayStudy`); IPC channels kebab-case after a colon; DB columns snake_case;
+  constants `SCREAMING_SNAKE_CASE`.
+- Comments explain **why** (trade-offs, formats, hidden invariants), not what the line does — match
+  the density of the neighbouring file. New comments may be English (section 0).
+- Keep files focused: one feature per module; pure logic in `src/shared` or `src/*/lib`, not inside
+  components.
+
+## 9. Never touch / generated / ignored
+
+- `src/main/generated/prisma/**` — generated, gitignored; regenerate with
+  `npm run prisma:generate`.
+- `node_modules/`, `out/`, `dist/`, `build/`, `.eslintcache`, `*.tsbuildinfo`, `*.db`,
+  `*.db-journal`, `.env`, `.env.*` (except `.env.example`) — build/runtime artifacts.
+- `.agents/`, `.claude/`, `.windsurf/`, `.qwen/`, `.kilo/` — local agent directories (the first two
+  are junctions onto `.agents/skills`; `.kilo/worktrees/**` are git worktrees holding **stale
+  copies** of the sources). Never edit code under these paths, never treat them as "the project",
+  never copy their contents into `src/`.
+- `dev.db` and `resources/icon.png` are binaries — do not rewrite them.
+- Do not add a `publish` block to `electron-builder.yml`: auto-update is intentionally not
+  configured. Its `appId` must keep matching `APP_USER_MODEL_ID` in `src/main/index.ts`.
+
+## 10. Verification workflow (do this before reporting success)
+
+1. `npm run typecheck` — both projects must pass.
+2. `npm run lint` (plus `npm run format` if you touched many files).
+3. For DB/schema or main-process changes: `npm run build`, then the headless smoke tests
+   (PowerShell):
+   - `$env:SMOKE_TEST = '1'; npx electron .` → prints `[smoke] prisma/sqlite ok`, exit code 0;
+   - `$env:SMOKE_TEST = '1'; $env:SMOKE_TEST_PATIENTS = '1'; npx electron .` — patient CRUD;
+   - `$env:SMOKE_TEST = '1'; $env:SMOKE_TEST_XRAY = '1'; npx electron .` — X-ray studies.
+   Smoke tests run against the runtime DB and clean up after themselves; `SMOKE_TEST=1` also
+   bypasses the single-instance lock.
+4. For UI changes: `npm run dev` and exercise the flow. If you cannot run the desktop app, say so
+   explicitly and describe what the user should see.
+5. Never claim a command passed without running it — report the exact command and its result.
+
+## 11. Documentation
+
+- `README.md` is written in Russian and is the project's main document (stack, scripts, layout,
+  process contract, DB notes, packaging, smoke tests). Keep it Russian and keep it accurate: **any
+  behaviour change (new script, new table, changed UI flow, changed default) must be reflected
+  there** in the same style — bullet lists under `##` sections, "why" explained in prose.
+- In-code documentation lives as JSDoc/TSDoc comments above the entity they describe. English is
+  allowed for new ones; do not mass-translate the existing Russian ones.
+- Commit messages and PR descriptions: English.
+
+## 12. Working agreements for the AI assistant
+
+- **Language first**: reply to the user in English; write user-facing strings in Russian
+  (section 0). This is the highest-priority rule of this file.
+- **Read before write**: inspect the neighbouring files and `src/shared/ipc.ts` before adding a
+  feature, so the DTO/IPC/style match the existing ones exactly.
+- **Minimal diff**: no drive-by refactors, no renames, no reformatting of untouched code, no
+  dependency bumps, no translation of existing text. Change what the task needs and nothing else.
+- **Ask instead of guessing** when a requirement is ambiguous or when the change would mean a new
+  dependency, a schema change, or a change to an existing user-visible Russian string.
+- **Never silently change** a stored data format, an IPC channel name, the `appId`, or the
+  `Europe/Moscow` behaviour.
+- **Do not edit** anything under `src/main/generated`, `node_modules`, `out`, `dist`, `.kilo`,
+  `.agents`, `.claude`, `.windsurf`, `.qwen`.
+- Finish by listing the changed files, the commands you ran, and their results.
