@@ -7,10 +7,10 @@ import {
   XRAY_STUDY_TYPES,
   type XrayStudyDto
 } from '@shared/ipc'
-import { startOfDayLocal, toISODateString } from '../../lib/calendar'
+import { startOfDayLocal, toISODateString } from '../../../lib/calendar'
 import PatientXrayReferredByPicker from './PatientXrayReferredByPicker'
-import DatePicker from '../ui/DatePicker'
-import Select from '../ui/Select'
+import DatePicker from '../../ui/DatePicker'
+import Select from '../../ui/Select'
 
 const labelClassName = 'text-xs font-medium text-neutral-600'
 const inputClassName =

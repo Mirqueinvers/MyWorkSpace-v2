@@ -115,7 +115,7 @@ export interface PatientsApi {
  * формулировки завести нельзя.
  *
  * Списки общие для процессов: renderer рисует из них селекты формы «Новое исследование»
- * (components/patients/PatientXrayStudyFormModal.tsx), main по ним же проверяет запись
+ * (components/patients/xray/PatientXrayStudyFormModal.tsx), main по ним же проверяет запись
  * (addXrayStudy в src/main/xray.ts) — так варианты формы и допустимые значения не разъезжаются.
  *
  * «Область» идёт в том же составе, что копила v1 (порядок — от частых к редким), кассеты —

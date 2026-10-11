@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { XrayStudyDto } from '@shared/ipc'
 
 /**
- * Помощники раздела «Рентген» (components/patients/PatientXrayStudies.tsx): список печатает
+ * Помощники раздела «Рентген» (components/patients/xray/PatientXrayStudies.tsx): список печатает
  * поля исследования, поэтому преобразования значений — дату как «ДД.ММ.ГГГГ», пустое поле
  * прочерком — живут здесь, вдали от разметки, а не внутри компонента списка.
  *

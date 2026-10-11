@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
 import { useXrayStudies } from '../../lib/xray'
 import { useToast } from '../../lib/toast'
-import PatientXrayStudies from './PatientXrayStudies'
-import PatientXrayStudyFormModal from './PatientXrayStudyFormModal'
+import PatientXrayStudies from './xray/PatientXrayStudies'
+import PatientXrayStudyFormModal from './xray/PatientXrayStudyFormModal'
 import Toast from '../ui/Toast'
 
 /**

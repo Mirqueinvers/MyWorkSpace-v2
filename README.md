@@ -57,7 +57,8 @@ src/
     src/components/     компоненты, разложенные по ролям и фичам:
       layout/             оболочка окна: TitleBar, Navigator, ClockBlock (часы, календарь, напоминания)
       views/              страницы-разделы верхнего уровня: HomeView, JournalsView
-      patients/           фича «Пациенты»: PatientsView (поиск + кнопка добавления), PatientCard, PatientTabs (разделы карты и кнопка «Новое исследование»), PatientXrayStudies (вкладка «Рентген»), PatientXrayStudyFormModal (форма нового исследования), PatientXrayReferredByPicker (поле «Направил» с подсказками), PatientFormModal (создание, правка и удаление)
+      patients/           фича «Пациенты»: PatientsView (поиск + кнопка добавления), PatientCard, PatientTabs (разделы карты и кнопка «Новое исследование»), PatientFormModal (создание, правка и удаление)
+        xray/             раздел «Рентген»: PatientXrayStudies (вкладка карты), PatientXrayStudyFormModal (форма нового исследования), PatientXrayStudyAreaModal (окно области исследования), PatientXrayReferredByPicker (поле «Направил» с подсказками)
       reminders/          фича «Напоминания»: Reminders и его части (пикеры даты/времени/повтора, поле текста)
       ui/                 переиспользуемые примитивы: Toast (всплывающая плашка), ConfirmDialog (подтверждение необратимого действия)
     src/lib/            утилиты и хуки: calendar.ts (календарь и формат даты ДД.ММ.ГГГГ), toast.ts, xray.ts (преобразования полей исследования, дерево по дате и хук useXrayStudies)
@@ -214,7 +215,7 @@ Preload типизирован как `Api`, поэтому расхождени
   нельзя, и без явной очистки строки остались бы без пациента.
 - Чтение — `listXrayStudies` и `countXrayStudies` (`src/main/xray.ts`) через каналы
   `xray:studies` / `xray:count`; renderer получает `XrayStudyDto[]` и рисует список свежими
-  сверху (`components/patients/PatientXrayStudies.tsx`). Состояние раздела держит хук
+  сверху (`components/patients/xray/PatientXrayStudies.tsx`). Состояние раздела держит хук
   `useXrayStudies` (`src/renderer/src/lib/xray.ts`), панель только показывает то, что уже
   загружено, — поэтому счётчик исследований может стоять в навигаторе рядом с вкладкой.
 - Заведение строки — `addXrayStudy` через канал `xray:add`. Значения полей сверяются со
@@ -257,7 +258,7 @@ Preload типизирован как `Api`, поэтому расхождени
   `groupStudiesByDate` (`src/renderer/src/lib/xray.ts`), порядок строк (свежие сверху) при этом
   сохраняется.
 - Клик по строке открывает окно области исследования
-  (`components/patients/PatientXrayStudyAreaModal.tsx`): оно определяет область исследования
+  (`components/patients/xray/PatientXrayStudyAreaModal.tsx`): оно определяет область исследования
   строки — сверху поле поиска, под ним сетка кнопок в два столбца. Кнопки пока заглушки:
   названия областей ещё не наполнены, и окно задаёт форму будущего выбора; поиск фильтрует
   кнопки по подписи без учёта регистра. Полей исследования окно не показывает — они все есть в

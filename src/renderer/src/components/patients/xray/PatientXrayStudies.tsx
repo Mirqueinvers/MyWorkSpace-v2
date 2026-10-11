@@ -6,7 +6,7 @@ import {
   groupStudiesByDate,
   type XrayStudiesState,
   type XrayStudyGroup
-} from '../../lib/xray'
+} from '../../../lib/xray'
 import PatientXrayStudyAreaModal from './PatientXrayStudyAreaModal'
 
 interface PatientXrayStudiesProps {
