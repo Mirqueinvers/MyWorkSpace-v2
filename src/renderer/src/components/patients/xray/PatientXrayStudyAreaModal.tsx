@@ -44,37 +44,81 @@ type StudyAreaLabel = (typeof STUDY_AREA_PLACEHOLDERS)[number]
 type RefinedStudyAreaLabel = Exclude<StudyAreaLabel, typeof UNIVERSAL_AREA_LABEL>
 
 /**
- * Second set of buttons: an area's sub-options — four of them. The lists are individual on purpose
- * («1» of one area and «1» of another are different studies), therefore the labels live here per
- * area and are renamed one area at a time as the section is filled in.
+ * Second set of buttons: an area's sub-options — the projections the area is taken in. The lists are
+ * individual on purpose (the same area is taken in one projection or in eight), therefore the labels
+ * live here, per area, and are filled in one area at a time.
  *
- * The labels are stubs («1»–«4») for now, exactly like the area names above: the modal defines the
- * shape of the choice, and the real names come with the section's content.
+ * The number of buttons is not fixed: the modal draws whatever is listed. The labels are user-facing
+ * and Russian, as everywhere in the UI.
  */
 const STUDY_AREA_SUB_OPTIONS: Record<RefinedStudyAreaLabel, readonly string[]> = {
-  'Коленных суставов': ['1', '2', '3', '4'],
-  'Тазобедренных суставов': ['1', '2', '3', '4'],
-  Кистей: ['1', '2', '3', '4'],
-  Стоп: ['1', '2', '3', '4'],
-  'Поясничный отдел позвоночника': ['1', '2', '3', '4'],
-  'Грудной отдел позвоночника': ['1', '2', '3', '4'],
-  'Грудопоясничный отдел позвоночника': ['1', '2', '3', '4'],
-  'Шейный отдел позвоночника': ['1', '2', '3', '4'],
-  'Голеностопных суставов': ['1', '2', '3', '4'],
-  'Плечевых суставов': ['1', '2', '3', '4'],
-  'Пяточных костей': ['1', '2', '3', '4'],
-  Плоскостопие: ['1', '2', '3', '4'],
-  'Придаточных пазух носа': ['1', '2', '3', '4'],
-  'Органов грудной клетки': ['1', '2', '3', '4'],
-  'Луче-запястных суставов': ['1', '2', '3', '4'],
-  'Грудной клетки': ['1', '2', '3', '4'],
-  'Костей носа': ['1', '2', '3', '4'],
-  Черепа: ['1', '2', '3', '4'],
-  'Брюшная полость': ['1', '2', '3', '4']
+  'Коленных суставов': [
+    'В прямой проекции',
+    'В прямой и боковой проекциях',
+    'Правая прямая + боковая',
+    'Левая прямая + боковая'
+  ],
+  'Тазобедренных суставов': [
+    'В прямой проекции',
+    'Правый прямая + боковая',
+    'Левый прямая + боковая'
+  ],
+  Кистей: [
+    'В прямой проекции',
+    'В прямой и боковой проекциях',
+    'Правая прямая + боковая',
+    'Левая прямая + боковая'
+  ],
+  Стоп: [
+    'В прямой проекции',
+    'В боковой проекции',
+    'В прямой и боковой проекциях',
+    'Правая прямая + боковая',
+    'Левая прямая + боковая'
+  ],
+  'Поясничный отдел позвоночника': ['В прямой проекции', 'В прямой и боковой проекциях'],
+  'Грудной отдел позвоночника': ['В прямой проекции', 'В прямой и боковой проекциях'],
+  'Грудопоясничный отдел позвоночника': ['В прямой проекции', 'В прямой и боковой проекциях'],
+  'Шейный отдел позвоночника': ['В прямой проекции', 'В прямой и боковой проекциях'],
+  'Голеностопных суставов': [
+    'В прямой проекции',
+    'В прямой и боковой проекциях',
+    'Правый прямая + боковая',
+    'Левый прямая + боковая'
+  ],
+  'Плечевых суставов': ['В прямой проекции', 'Правый в прямой проекции', 'Левый в прямой проекции'],
+  'Пяточных костей': [
+    'В прямой проекции',
+    'Правая в боковой проекции',
+    'Левая в боковой проекции',
+    'Правая в прямой проекции',
+    'Левая в прямой проекции',
+    'В прямой и боковой проекциях',
+    'Правая прямая + боковая',
+    'Левая прямая + боковая'
+  ],
+  Плоскостопие: ['В боковой проекции'],
+  'Придаточных пазух носа': ['В прямой проекции'],
+  'Органов грудной клетки': ['В прямой проекции', 'В прямой и боковой проекциях'],
+  'Луче-запястных суставов': [
+    'В прямой проекции',
+    'В прямой и боковой проекциях',
+    'Правая прямая + боковая',
+    'Левая прямая + боковая'
+  ],
+  'Грудной клетки': ['В прямой проекции', 'Правая прямая', 'Левая прямая'],
+  'Костей носа': ['В прямой проекции', 'В боковой проекции'],
+  Черепа: [
+    'В прямой проекции',
+    'В прямой и левой боковой проекциях',
+    'В прямой и правой боковой проекциях',
+    'В боковой проекции'
+  ],
+  'Брюшная полость': ['В прямой проекции']
 }
 
 /**
- * Second set of an area: its four buttons, or an empty list for «Универсальный» — that study has
+ * Second set of an area: its buttons, or an empty list for «Универсальный» — that study has
  * nothing to refine, therefore a click on it does not open a set either and the list of areas stays
  * on screen.
  */
@@ -154,14 +198,16 @@ function BackIcon(): React.JSX.Element {
  *
  * Opened by a click on a list row (PatientXrayStudies) over the patient card, and it does not get
  * the study itself: the modal has no title, because there is nothing to call it after — its only
- * content used to be the study fields. The buttons are stubs so far and do nothing: the modal
- * defines the shape of the future choice (two columns under the search field and the place of the
- * search itself), while the button labels — the area names — come with the section's content.
+ * content used to be the study fields. The buttons do nothing yet: the modal defines the shape of
+ * the choice (two columns under the search field and the place of the search itself), while the
+ * study behind every button is named by the labels — the area names are still placeholders
+ * (STUDY_AREA_PLACEHOLDERS), the sub-options are already filled in (STUDY_AREA_SUB_OPTIONS).
  *
- * A click on an area button opens the second set — four buttons of that area, individual for every
- * area and stubs as well (STUDY_AREA_SUB_OPTIONS). It replaces the list of areas: the sub-option is
- * chosen after the area, the levels are never needed at once, and twenty areas would otherwise push
- * the four buttons out of the modal. Back to the areas: the back button in the header (it carries
+ * A click on an area button opens the second set — the buttons of that area, individual for every
+ * area, one button for one area and eight for another (STUDY_AREA_SUB_OPTIONS). It replaces the list
+ * of areas: the sub-option is chosen after the area, the levels are never needed at once, and twenty
+ * areas would otherwise push the second set out of the modal. Back to the areas: the back button (it
+ * carries the open area's name and so doubles as the modal's title) or a keystroke in the search
  * the open area's name and so doubles as the modal's title) and a keystroke in the search field — a
  * query is about areas, therefore it closes the second set instead of filtering it. «Универсальный»
  * has no second set — that is the study without a refined area — so a click on it leaves the list in
@@ -200,7 +246,7 @@ export default function PatientXrayStudyAreaModal({
 
   /**
    * Typing at the second level brings the areas back: the search is about areas only, so a query
-   * cannot filter a set of four buttons — it closes the set and shows the matching areas.
+   * cannot filter a set of sub-options — it closes the set and shows the matching areas.
    */
   const search = (value: string): void => {
     setQuery(value)
@@ -209,15 +255,14 @@ export default function PatientXrayStudyAreaModal({
 
   /**
    * Buttons of the current level and nothing else: the areas until one is opened — or «Ничего не
-   * найдено.», if the search matched none — and the four buttons of the open area after that.
+   * найдено.», if the search matched none — and the buttons of the open area after that.
    */
   const levelContent: React.JSX.Element =
     activeArea !== null ? (
       <div className="grid grid-cols-2 gap-2">
         {subOptions.map((label, index) => (
-          // The sub-options are stubs as well: a button carries its label and does nothing. The key
-          // is the position: the labels are placeholders to be rewritten by hand, and hand-written
-          // names may repeat.
+          // The sub-options do nothing yet: a button carries its label. The key is the position —
+          // the labels are hand-written, and the same name may stand in a list twice.
           <button key={index} type="button" className={choiceButtonClassName}>
             {label}
           </button>
