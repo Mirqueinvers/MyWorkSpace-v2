@@ -62,7 +62,7 @@ src/
       layout/             window shell: TitleBar, Navigator, ClockBlock (clock, calendar, reminders)
       views/              top-level section pages: HomeView, JournalsView
       patients/           the "Patients" feature: PatientsView (search + add button), PatientCard, PatientTabs (card sections and the "New study" button), PatientFormModal (creation, editing and deletion)
-        xray/             the "X-ray" section: PatientXrayStudies (card tab), PatientXrayStudyFormModal (new study form), PatientXrayStudyAreaModal (study area modal), PatientXrayStudyDetailModal (modal shown after a projection is picked), PatientXrayReferredByPicker (the "Referred by" field with suggestions)
+        xray/             the "X-ray" section: PatientXrayStudies (card tab), PatientXrayStudyFormModal (new study form), PatientXrayStudyAreaModal (study area modal), PatientXrayStudyDetailModal (modal shown after a projection is picked), PatientXrayKneeJointSpaceModal (the knee joint space window opened by the detail modal), PatientXrayReferredByPicker (the "Referred by" field with suggestions)
       reminders/          the "Reminders" feature: Reminders and its parts (date/time/repeat pickers, text field)
       ui/                 reusable primitives: Toast (transient banner), ConfirmDialog (confirmation of an irreversible action)
     src/lib/            utilities and hooks: calendar.ts (calendar and the ДД.ММ.ГГГГ date format), toast.ts, xray.ts (study field conversions, the per-date tree and the useXrayStudies hook)
@@ -287,7 +287,17 @@ Preload is typed as `Api`, so an implementation that drifts from the contract wi
   the list of areas in place. Clicking a sub-option button opens a separate modal
   (`components/patients/xray/PatientXrayStudyDetailModal.tsx`) with a three-to-one split: three
   quarters of the width are taken by the fields — a multiline one, and a single-line one under it —
-  and the fourth is still empty. The multiline field arrives non-empty: the choice of the previous
+  and the fourth holds the place next to them: for the **knee joints** it carries the
+  **«Суставная щель»** button, while any other area leaves the quarter empty. The button opens a joint
+  space modal of its own (`components/patients/xray/PatientXrayKneeJointSpaceModal.tsx`) — a separate
+  component, since the joint space of the knee joints is described on its own. It does not take the
+  place of the detail modal but **stands on top of it** (`z-[60]` over `z-50`, the way `ConfirmDialog`
+  stands over the patient form): the chosen area and the typed description stay visible under it, and
+  Escape closes only the upper window — the detail modal lets the key through while its joint space
+  window is open. The joint space window repeats the size of the detail modal and is still empty:
+  nothing but the size is described in it yet. Closing the detail modal closes both, because the joint
+  space window is rendered by it and not by the study list, unlike the two windows before it. The
+  multiline field arrives non-empty: the choice of the previous
   step turns into the beginning of the study description — so far only for the knee joints, for
   example «В прямой проекции» → «Рентгенография коленных суставов в прямой проекции»,
   «Правый прямая + боковая» → «Рентгенография правого коленного сустава в прямой и боковой

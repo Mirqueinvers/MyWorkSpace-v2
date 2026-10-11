@@ -137,7 +137,8 @@ src/
       views/         HomeView, JournalsView (top-level sections)
       patients/      PatientsView, PatientCard, PatientTabs, PatientFormModal,
         xray/          PatientXrayStudies, PatientXrayStudyAreaModal,
-                       PatientXrayStudyFormModal, PatientXrayReferredByPicker
+                       PatientXrayStudyFormModal, PatientXrayReferredByPicker,
+                       PatientXrayKneeJointSpaceModal
       reminders/     Reminders + date/time/repeat pickers + textarea
       ui/            Toast, ConfirmDialog
     src/lib/         calendar.ts, toast.ts, xray.ts (pure helpers + hooks)

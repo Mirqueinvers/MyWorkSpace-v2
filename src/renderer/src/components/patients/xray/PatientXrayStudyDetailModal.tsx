@@ -1,6 +1,7 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { studyDescriptionDraft } from '../../../lib/xray'
+import PatientXrayKneeJointSpaceModal from './PatientXrayKneeJointSpaceModal'
 
 interface PatientXrayStudyDetailModalProps {
   /**
@@ -26,6 +27,26 @@ const closeButtonClassName =
   'focus-visible:bg-neutral-200 focus-visible:text-neutral-900 focus-visible:outline-none'
 
 /**
+ * Area of the knee joints — the one whose joint space has a window of its own so far. The value is
+ * the caption the area modal gives that area (STUDY_AREA_PLACEHOLDERS in PatientXrayStudyAreaModal)
+ * and the key the drafts table is indexed by (STUDY_DESCRIPTION_DRAFTS in lib/xray.ts): the flow
+ * passes the choice on as text, so the three places are matched by the string and a renamed button
+ * has to be renamed here as well.
+ */
+const KNEE_JOINT_AREA_LABEL = 'Коленных суставов'
+
+/**
+ * Button of the fourth quarter: the frame of the app's secondary buttons, as in the choices of the
+ * area modal (choiceButtonClassName) — it opens a window rather than committing anything. The label
+ * is centred and the button spans the quarter, so the empty place next to the fields stays a place
+ * of its own and not a stray corner.
+ */
+const jointSpaceButtonClassName =
+  'flex w-full items-center justify-center rounded-md border border-neutral-300 px-3 py-2 text-center ' +
+  'text-sm font-medium text-neutral-700 outline-none transition-colors duration-100 ' +
+  'hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-sky-300'
+
+/**
  * Window of the chosen sub-option: a click on a sub-option button at the second level of the area
  * modal (PatientXrayStudyAreaModal) opens it in place of that modal — the area modal is already
  * closed by then, so the two are never stacked. Both windows belong to the list that renders them
@@ -34,31 +55,42 @@ const closeButtonClassName =
  *
  * The window defines the shape of the next step the way the area modal itself once defined the
  * shape of the choice. Three quarters of the width hold the fields — a multi-line one that takes the
- * free height and a one-line one under it — and the fourth quarter is deliberately left empty for
- * now. The multi-line field does not open blank: it carries the choice of the previous step written
- * out (studyDescriptionDraft in lib/xray.ts) — the drafts are filled in area by area and so far only
- * for the knee joints, so any other area leaves the field empty. The one-line field under it has no
- * draft yet. Nothing is validated and nothing is saved.
+ * free height and a one-line one under it — and the fourth quarter is the place next to them: while
+ * the knee joints are chosen it holds the «Суставная щель» button, which opens the joint space
+ * window (PatientXrayKneeJointSpaceModal) on top of this one — the window opened from here is
+ * stacked, not substituted, so the choice and the typed description stay visible under it. Any other
+ * area leaves the quarter empty, as it was. The multi-line field does not open blank: it carries the
+ * choice of the previous step written out (studyDescriptionDraft in lib/xray.ts) — the drafts are
+ * filled in area by area and so far only for the knee joints, so any other area leaves the field
+ * empty. The one-line field under it has no draft yet. Nothing is validated and nothing is saved.
  */
 export default function PatientXrayStudyDetailModal({
   areaLabel,
   subOptionLabel,
   onClose
 }: PatientXrayStudyDetailModalProps): React.JSX.Element {
-  // Escape closes the window, as in the app's other modals: it is the only window on screen, so
-  // nothing else listens for the key. The «✕» in the bar is the other way out.
+  /** The joint space window is open over this one (the button of the fourth quarter). */
+  const [jointSpaceOpen, setJointSpaceOpen] = useState(false)
+
+  // Escape closes the window, as in the app's other modals. While the joint space window stands on
+  // top, the key is left to it — otherwise one press would close both windows at once, exactly as
+  // the delete confirmation is spared by the patient form. The «✕» in the bar is the other way out.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape' && !jointSpaceOpen) onClose()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose])
+  }, [onClose, jointSpaceOpen])
 
   // The phrase this step starts with: the area and the projection that were chosen in the previous
   // window. The field is uncontrolled (defaultValue rather than value) — it is a draft the user edits
   // by hand, and the list mounts this window anew for every choice, so the phrase cannot go stale.
   const descriptionDraft = studyDescriptionDraft(areaLabel, subOptionLabel)
+
+  // The joint space has been described for the knee joints so far, and it is the only area that gets
+  // the button of the fourth quarter: the rest keep the quarter empty.
+  const isKneeJointArea = areaLabel === KNEE_JOINT_AREA_LABEL
 
   return createPortal(
     <div
@@ -70,8 +102,8 @@ export default function PatientXrayStudyDetailModal({
       {/* The backdrop is dimming only: a click outside no longer closes the window — the ways out
           are Escape and «✕», so the panel has no reason to swallow clicks either. */}
       {/* The window stands alone (the area modal closed when this one opened), so it can afford the
-          width: three quarters of it must fit the fields and the empty quarter must stay visible
-          next to them. max-h-full and w-full are the real limit in a small app window: at the default
+          width: three quarters of it must fit the fields and the quarter beside them must stay
+          visible. max-h-full and w-full are the real limit in a small app window: at the default
           900 × 670 the visible size is set by the backdrop's p-4, not by these rem values. */}
       <div className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
         {/* The bar carries no heading: what was chosen is already known from where the window was
@@ -89,10 +121,10 @@ export default function PatientXrayStudyDetailModal({
           </button>
         </header>
 
-        {/* Three quarters for the fields and one for the empty place: that split is the window's
-            whole content so far. The multi-line field fills the free height, so it needs min-h-0 —
-            otherwise the flex floor keeps the textarea from shrinking and it pushes past the
-            window instead. It opens with descriptionDraft and stays an ordinary editable field:
+        {/* Three quarters for the fields and one for the place next to them: that split is the
+            window's whole content so far. The multi-line field fills the free height, so it needs
+            min-h-0 — otherwise the flex floor keeps the textarea from shrinking and it pushes past
+            the window instead. It opens with descriptionDraft and stays an ordinary editable field:
             the draft is a starting point, not a fixed value. */}
         <div className="grid min-h-0 flex-1 grid-cols-4">
           <div className="col-span-3 flex min-h-0 flex-col gap-3 p-4">
@@ -104,10 +136,30 @@ export default function PatientXrayStudyDetailModal({
             />
             <input type="text" aria-label="Поле ввода" className={fieldClassName} />
           </div>
-          {/* The fourth quarter stays empty on purpose: it is the place of whatever will stand
-              next to the fields. */}
-          <div className="col-span-1 border-l border-neutral-100" />
+          {/* The fourth quarter is where whatever stands next to the fields will go. So far it holds
+              one thing, and only for the knee joints: the button of their joint space. Any other area
+              leaves the quarter empty, as it was. */}
+          <div className="col-span-1 border-l border-neutral-100 p-4">
+            {isKneeJointArea && (
+              <button
+                type="button"
+                onClick={() => setJointSpaceOpen(true)}
+                className={jointSpaceButtonClassName}
+              >
+                Суставная щель
+              </button>
+            )}
+          </div>
         </div>
+
+        {/* The joint space window of the knee joints: it is stacked over this one instead of taking
+            its place — the chosen area and the description typed above stay visible under it. Its
+            own portal puts it outside this window's markup, and z-[60] (its overlay) over this z-50:
+            a sibling rendered here rather than by the list (PatientXrayStudies) is what ties it to
+            the window that opened it — closing the detail window takes it away with it. */}
+        {jointSpaceOpen && (
+          <PatientXrayKneeJointSpaceModal onClose={() => setJointSpaceOpen(false)} />
+        )}
       </div>
     </div>,
     document.body
