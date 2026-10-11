@@ -7,14 +7,9 @@ import {
   XRAY_STUDY_TYPES,
   type XrayStudyDto
 } from '@shared/ipc'
-import {
-  displayDateToISODate,
-  maskDisplayDate,
-  toISODateString,
-  validateDisplayDate
-} from '../../lib/calendar'
-import { formatStudyDate } from '../../lib/xray'
+import { startOfDayLocal, toISODateString } from '../../lib/calendar'
 import PatientXrayReferredByPicker from './PatientXrayReferredByPicker'
+import PatientXrayStudyDatePicker from './PatientXrayStudyDatePicker'
 
 const labelClassName = 'text-xs font-medium text-neutral-600'
 const inputClassName =
@@ -106,13 +101,15 @@ interface PatientXrayStudyFormModalProps {
  * полей нет: его пишут по ходу снимка, поэтому новое исследование заводится с пустым
  * описанием — как часть строк, пришедших из v1.
  *
- * Подписи и порядок полей повторяют бланк: сверху дата исследования (по умолчанию сегодня),
- * под ней направительный диагноз, дальше пары — область и вид, кассета и число снимков,
- * доза и «Направил». Значения в базу уходят проверенными: списки берутся из контракта
- * (src/shared/ipc.ts), те же, что рисует форма, а дату и пациента проверяет main.
+ * Подписи и порядок полей повторяют бланк: сверху дата исследования — её выбирают календарём
+ * (по умолчанию сегодня), под ней направительный диагноз, дальше пары — область и вид,
+ * кассета и число снимков, доза и «Направил». Значения в базу уходят проверенными: списки
+ * берутся из контракта (src/shared/ipc.ts), те же, что рисует форма, а дату и пациента
+ * проверяет main.
  *
- * Обязательные — дата, область и кассета: у остальных есть либо разумное значение по
- * умолчанию (вид, число снимков), либо они не обязательны и в v1 (диагноз, доза, направил).
+ * Обязательные — дата, область и кассета: дата выбрана всегда (календарь не оставляет поле
+ * пустым), у остальных есть либо разумное значение по умолчанию (вид, число снимков), либо
+ * они не обязательны и в v1 (диагноз, доза, направил).
  */
 export default function PatientXrayStudyFormModal({
   patientId,
@@ -120,7 +117,7 @@ export default function PatientXrayStudyFormModal({
   onSaved
 }: PatientXrayStudyFormModalProps): React.JSX.Element {
   // Дата по умолчанию — сегодня: исследование заводят в день снимка, а не задним числом.
-  const [studyDate, setStudyDate] = useState(() => formatStudyDate(toISODateString(new Date())))
+  const [studyDate, setStudyDate] = useState(() => startOfDayLocal(new Date()))
   const [referralDiagnosis, setReferralDiagnosis] = useState('')
   const [studyArea, setStudyArea] = useState('')
   const [studyType, setStudyType] = useState<string>(XRAY_STUDY_TYPES[0])
@@ -130,8 +127,6 @@ export default function PatientXrayStudyFormModal({
   const [studyCount, setStudyCount] = useState('1')
   const [radiationDose, setRadiationDose] = useState('')
   const [referredBy, setReferredBy] = useState('')
-  /** Ошибку даты показываем, когда поле покинули: во время набора дата ещё не дописана. */
-  const [dateTouched, setDateTouched] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -145,25 +140,15 @@ export default function PatientXrayStudyFormModal({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose, saving])
 
-  const studyDateError = validateDisplayDate(studyDate)
-  const showStudyDateError = dateTouched && studyDateError !== null
-  const canSubmit =
-    !saving &&
-    studyDate.length > 0 &&
-    studyDateError === null &&
-    studyArea !== '' &&
-    cassette !== ''
+  // Дату выбирают календарём, поэтому она всегда существует: проверки, как у поля с маской,
+  // здесь нет — остаётся убедиться, что выбраны область и кассета.
+  const canSubmit = !saving && studyArea !== '' && cassette !== ''
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
     if (!canSubmit) return
 
-    // Дату разбираем ещё раз: пользователь мог отправить форму, не покидая поле.
-    const studyDateISO = displayDateToISODate(studyDate)
-    if (studyDateError !== null || studyDateISO === null) {
-      setDateTouched(true)
-      return
-    }
+    const studyDateISO = toISODateString(studyDate)
 
     setSaving(true)
     setError(null)
@@ -230,24 +215,14 @@ export default function PatientXrayStudyFormModal({
           {/* Поля идут парами в две колонки, как их читают с бланка; дата и диагноз —
               на всю ширину: у них значение длиннее, чем половина окна. */}
           <div className="no-scrollbar grid min-h-0 flex-1 grid-cols-2 gap-2.5 overflow-y-auto px-4 py-3">
-            <label className="col-span-2 flex flex-col gap-1">
+            <div className="col-span-2 flex flex-col gap-1">
               <span className={labelClassName}>Дата исследования</span>
-              <input
-                type="text"
+              <PatientXrayStudyDatePicker
                 value={studyDate}
-                inputMode="numeric"
-                placeholder="ДД.ММ.ГГГГ"
-                autoFocus
+                onSelect={setStudyDate}
                 disabled={saving}
-                aria-invalid={showStudyDateError}
-                onChange={(event) => setStudyDate(maskDisplayDate(event.target.value))}
-                onBlur={() => setDateTouched(true)}
-                className={inputClassName}
               />
-              {showStudyDateError && (
-                <span className="text-xs leading-snug text-red-600">{studyDateError}</span>
-              )}
-            </label>
+            </div>
 
             <label className="col-span-2 flex flex-col gap-1">
               <span className={labelClassName}>Направительный диагноз</span>
