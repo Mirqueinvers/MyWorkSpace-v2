@@ -396,8 +396,8 @@ export default function PatientXrayStudies({
       )}
 
       {/* The window of the chosen projection: it takes the place of the area window instead of
-          standing on top of it — the area window is already closed by then. Escape, the backdrop and
-          «✕» close it, and that is where the choice ends: nothing opens back. */}
+          standing on top of it — the area window is already closed by then. Escape and «✕» close it
+          (the backdrop does not), and that is where the choice ends: nothing opens back. */}
       {studyDetail !== null && (
         <PatientXrayStudyDetailModal
           areaLabel={studyDetail.area}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 interface PatientXrayStudyAreaModalProps {
-  /** Close the modal: Escape, the backdrop and «✕». */
+  /** Close the modal: Escape and «✕». The backdrop is dimming only. */
   onClose: () => void
   /**
    * A sub-option was chosen: the modal only reports it — the parent closes this modal and opens the
@@ -310,17 +310,15 @@ export default function PatientXrayStudyAreaModal({
       aria-modal="true"
       aria-label="Область исследования"
       className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4"
-      onClick={onClose}
     >
+      {/* The backdrop is dimming only: a click outside no longer closes the modal — a stray click
+          must not break off the choice, so the panel has no reason to swallow clicks either. */}
       {/* The height is fixed (h-[36.25rem] — a full list of twenty buttons in two columns): the
           search shortens the list, but the modal must not shrink with it, otherwise it jumps on
           every typed character. The second level does not change the height either: the body keeps
           its size and simply has fewer buttons to show. On a short screen max-h-full caps it, and
           then the level itself scrolls. */}
-      <div
-        className="flex h-[36.25rem] max-h-full w-full max-w-[41.6rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl"
-        onClick={(event) => event.stopPropagation()}
-      >
+      <div className="flex h-[36.25rem] max-h-full w-full max-w-[41.6rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
         {/* The bar holds the «✕», and the back button appears in it while the second set has
             replaced the areas: that is the only way back, and it also names the open area — the
             modal itself has no title. */}

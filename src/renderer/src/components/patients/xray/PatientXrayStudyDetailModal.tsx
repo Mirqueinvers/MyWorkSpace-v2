@@ -11,7 +11,7 @@ interface PatientXrayStudyDetailModalProps {
   areaLabel: string
   /** Sub-option the window was opened for: a projection, e.g. «В прямой проекции». */
   subOptionLabel: string
-  /** Close the window: Escape, its own backdrop and its own «✕». */
+  /** Close the window: Escape and its own «✕». The backdrop is dimming only. */
   onClose: () => void
 }
 
@@ -45,8 +45,8 @@ export default function PatientXrayStudyDetailModal({
   subOptionLabel,
   onClose
 }: PatientXrayStudyDetailModalProps): React.JSX.Element {
-  // Escape closes the window, as in the app's other modals. It brings its own backdrop and its own
-  // «✕» for the same reason: it is the only window on screen, so nothing else listens for the key.
+  // Escape closes the window, as in the app's other modals: it is the only window on screen, so
+  // nothing else listens for the key. The «✕» in the bar is the other way out.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') onClose()
@@ -66,16 +66,14 @@ export default function PatientXrayStudyDetailModal({
       aria-modal="true"
       aria-label={`Исследование: ${areaLabel} — ${subOptionLabel}`}
       className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4"
-      onClick={onClose}
     >
+      {/* The backdrop is dimming only: a click outside no longer closes the window — the ways out
+          are Escape and «✕», so the panel has no reason to swallow clicks either. */}
       {/* The window stands alone (the area modal closed when this one opened), so it can afford the
           width: three quarters of it must fit the fields and the empty quarter must stay visible
           next to them. max-h-full and w-full are the real limit in a small app window: at the default
           900 × 670 the visible size is set by the backdrop's p-4, not by these rem values. */}
-      <div
-        className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl"
-        onClick={(event) => event.stopPropagation()}
-      >
+      <div className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
         {/* The bar carries no heading: what was chosen is already known from where the window was
             opened, and repeating it here only takes the space. What is left is the window's own
             «✕» — ml-auto keeps it at the right edge. */}
