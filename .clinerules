@@ -18,7 +18,7 @@ three different rules — never mix them up:
 | # | Scope | Language | Rule |
 | - | ----- | -------- | ---- |
 | 1 | **Chat with the user** — plans, analysis, explanations, clarifying questions, final summaries, commit messages, PR descriptions | **English — STRICT** | ALWAYS English. Never switch to Russian, even when the user writes in Russian or when quoting Russian UI strings. Russian text may only appear inside backticks as a quoted literal. |
-| 2 | **Code comments, JSDoc/TSDoc, in-code documentation, internal log/`console.*` messages, dev-facing notes** | **English allowed** | New comments and docs are written in English. Existing Russian comments are **NOT** to be translated or rewritten as a side effect of another task. |
+| 2 | **Code comments, JSDoc/TSDoc, in-code documentation, internal log/`console.*` messages, dev-facing notes** | **English — STRICT inside components**, English allowed elsewhere | New comments and docs are written in English. **In components** (`src/renderer/src/components/**`) comments are English *only*: editing a component obliges you to translate the Cyrillic comments found in it (§0.4). Outside components, existing Russian comments are **NOT** to be translated or rewritten as a side effect of another task. |
 | 3 | **User-facing text** — UI labels, buttons, headings, table headers, placeholders, tooltips, `aria-label`/`alt`/`title`, dialogs, toasts, alerts, validation and error messages shown in the UI, Electron `Notification` text, `README.md`, database seed/content data | **Russian — STRICT** | NEVER translate to English. Never "improve" existing Russian wording while doing an unrelated change. New user-facing strings are written directly in Russian. |
 
 ### 0.1 Concrete consequences
@@ -42,8 +42,9 @@ three different rules — never mix them up:
 - ❌ Do **not** add an i18n/l10n library (`i18next`, `react-intl`, `formatjs`, …) or a
   translations catalog (`en.json`, `ru.json`, `locales/`). UI strings stay as Russian literals
   in the components — that is the existing convention.
-- ❌ Do **not** translate existing Russian UI, README sections, comments, or DB content into
-  English "for consistency".
+- ❌ Do **not** translate existing Russian UI, README sections, or DB content into English "for
+  consistency". The one sanctioned exception is a component's comments, which become English when
+  that component is edited (§0.4).
 - ❌ Do **not** reply to the user in Russian, even as a courtesy mirror of their language.
 - ✅ Only exception: the user explicitly asks, in the current message, for a translation or for
   an English-speaking feature (e.g. "reply in Russian", "translate this screen to English").
@@ -54,6 +55,23 @@ three different rules — never mix them up:
    Russian.
 2. No English literal was introduced into rendered JSX/HTML/notification/alert text.
 3. Section 0.1 examples did not get translated.
+4. If a component was touched, the Cyrillic left in it sits only inside user-facing strings — its
+   comments are English (§0.4).
+
+### 0.4 Component comments — English only, translate on touch
+
+Inside **components** (`src/renderer/src/components/**`) comments are English only:
+
+- New comments/JSDoc written in a component are English.
+- When you edit a component that still contains Cyrillic comments, translate those comments to
+  English **as part of the same change**, leaving the logic untouched. This is the single deliberate
+  exception to "never translate existing text" (§0.2) and to the minimal-diff rule (§12) — it is not
+  a licence to rewrite comments anywhere else.
+- Only the *comments* become English. Everything the user sees in that component — JSX text,
+  captions, `placeholder`, `title`, `aria-label`, toasts, dialog text — stays Russian (§0, rule 3).
+  A component is "clean" when the only Cyrillic in it sits inside user-facing strings.
+- Identifiers, `Intl` locales, date/time formats and stored string values are never affected by this
+  rule.
 
 ---
 
@@ -225,6 +243,8 @@ Main-process files import shared code with a relative path (`'../shared/ipc'`); 
 
 - **Component style**: `export default function Name(props): React.JSX.Element` (explicit return
   type — ESLint requires it), `interface *Props` declared next to the component, no `React.FC`.
+- **Component comments**: English only. Touching a component means translating the Cyrillic comments
+  it still carries in the same change; the Russian visible strings next to them stay Russian (§0.4).
 - **Layering**: `components/layout` (window shell), `components/views` (top-level sections wired in
   `App.tsx` through `VIEW_COMPONENTS` / `ViewId`), `components/<feature>` (feature UI),
   `components/ui` (reusable primitives), `lib/` (pure helpers + hooks, no JSX).
@@ -266,7 +286,9 @@ Main-process files import shared code with a relative path (`'../shared/ipc'`); 
   (`searchPatients`, `addXrayStudy`); IPC channels kebab-case after a colon; DB columns snake_case;
   constants `SCREAMING_SNAKE_CASE`.
 - Comments explain **why** (trade-offs, formats, hidden invariants), not what the line does — match
-  the density of the neighbouring file. New comments may be English (section 0).
+  the density of the neighbouring file. New comments may be English (section 0); inside components
+  they are English **only**, and the Cyrillic comments already there are translated when the
+  component is edited (§0.4).
 - Keep files focused: one feature per module; pure logic in `src/shared` or `src/*/lib`, not inside
   components.
 
@@ -306,17 +328,20 @@ Main-process files import shared code with a relative path (`'../shared/ipc'`); 
   behaviour change (new script, new table, changed UI flow, changed default) must be reflected
   there** in the same style — bullet lists under `##` sections, "why" explained in prose.
 - In-code documentation lives as JSDoc/TSDoc comments above the entity they describe. English is
-  allowed for new ones; do not mass-translate the existing Russian ones.
+  allowed for new ones; do not mass-translate the existing Russian ones — components are the
+  exception: their comments are translated whenever the component is edited (§0.4).
 - Commit messages and PR descriptions: English.
 
 ## 12. Working agreements for the AI assistant
 
-- **Language first**: reply to the user in English; write user-facing strings in Russian
-  (section 0). This is the highest-priority rule of this file.
+- **Language first**: reply to the user in English; write user-facing strings in Russian; write
+  component comments in English (§0.4). This is the highest-priority rule of this file.
 - **Read before write**: inspect the neighbouring files and `src/shared/ipc.ts` before adding a
   feature, so the DTO/IPC/style match the existing ones exactly.
 - **Minimal diff**: no drive-by refactors, no renames, no reformatting of untouched code, no
-  dependency bumps, no translation of existing text. Change what the task needs and nothing else.
+  dependency bumps, no translation of existing text — except the comments of a component the task
+  already touches, which are translated to English (§0.4). Change what the task needs and nothing
+  else.
 - **Ask instead of guessing** when a requirement is ambiguous or when the change would mean a new
   dependency, a schema change, or a change to an existing user-visible Russian string.
 - **Never silently change** a stored data format, an IPC channel name, the `appId`, or the
