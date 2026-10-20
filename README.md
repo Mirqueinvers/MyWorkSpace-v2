@@ -62,9 +62,9 @@ src/
       layout/             window shell: TitleBar, Navigator, ClockBlock (clock, calendar, reminders)
       views/              top-level section pages: HomeView, JournalsView
       patients/           the "Patients" feature: PatientsView (search + add button), PatientCard, PatientTabs (card sections and the "New study" button), PatientFormModal (creation, editing and deletion)
-        xray/             the "X-ray" section: PatientXrayStudies (card tab), PatientXrayStudyFormModal (new study form), PatientXrayStudyAreaModal (study area modal), PatientXrayStudyDetailModal (modal shown after a projection is picked), PatientXrayKneeJointSpaceModal (the knee joint space window opened by the detail modal), JointSpacePoint (a point of the joint space on a radiograph: the circle and the list of descriptions it unfolds), PatientXrayReferredByPicker (the "Referred by" field with suggestions)
+        xray/             the "X-ray" section: PatientXrayStudies (card tab), PatientXrayStudyFormModal (new study form), PatientXrayStudyAreaModal (study area modal), PatientXrayStudyDetailModal (modal shown after a projection is picked), PatientXrayKneeJointSpaceModal (the knee joint space window opened by the detail modal), PatientXrayReferredByPicker (the "Referred by" field with suggestions)
       reminders/          the "Reminders" feature: Reminders and its parts (date/time/repeat pickers, text field)
-      ui/                 reusable primitives: Toast (transient banner), ConfirmDialog (confirmation of an irreversible action)
+      ui/                 reusable primitives: Toast (transient banner), ConfirmDialog (confirmation of an irreversible action), MarkerSelect (a marker over a picture that unfolds a short list of values on hover)
     src/lib/            utilities and hooks: calendar.ts (calendar and the ДД.ММ.ГГГГ date format), toast.ts, xray.ts (study field conversions, the per-date tree and the useXrayStudies hook)
 scripts/
   import-v1-db.mjs      one-shot transfer of patients and X-ray studies from the v1 database
@@ -300,15 +300,17 @@ Preload is typed as `Api`, so an implementation that drifts from the contract wi
   two marked points of the joint space — the lateral and the medial one, four in total, two per joint:
   translucent circles of the `sky` palette, a centimetre across (CSS `cm`, ≈ 38 px), placed mirrored a
   little below the middle of the picture, at 1/3 and 2/3 of the width of their own half — the medial
-  points face the dividing line, the lateral ones the outer edges. A point is drawn by a component
-  of its own (`JointSpacePoint`): hovering it unfolds a list under the circle — «Не сужена»,
-  «Сужена незначительно», «Сужена», «Сужена значительно» — which fades in with a small scale
-  from the edge it is anchored to and closes on mouse leave, on Escape (the open list swallows
-  the key instead of closing the window) or when the focus leaves it. The picked description
-  shows as a denser circle and a tick in the list, and it lives in the component's state: the
-  fields describing the joint space are still to be filled in, so nothing is entered or saved
-  there yet. Closing the detail modal closes both, because the joint space window is rendered by
-  it and not by the study list, unlike the two windows before it. The
+  points face the dividing line, the lateral ones the outer edges. The point itself is
+  `components/ui/MarkerSelect.tsx` — a marker over a picture that unfolds a short list of values on
+  hover: the panel fades in with a small scale from the edge it is anchored to and closes on mouse
+  leave, on Escape (the open list swallows the key instead of closing the window) or when the focus
+  leaves it. The marker knows nothing about joints: the descriptions — «Не сужена», «Сужена
+  незначительно», «Сужена», «Сужена значительно» — and the picked values are the window's own, so
+  the same component is ready for any other picture. The picked description shows as a denser circle
+  and a tick in the list, and it lives in the window's state: the fields describing the joint space
+  are still to be filled in, so nothing is entered or saved there yet. Closing the detail modal
+  closes both, because the joint space window is rendered by it and not by the study list, unlike
+  the two windows before it. The
   multiline field arrives non-empty: the choice of the previous step turns into the beginning of the
   study description — so far only for the knee joints, for example «В прямой проекции» →
   «Рентгенография коленных суставов в прямой проекции», «Правый прямая + боковая» →

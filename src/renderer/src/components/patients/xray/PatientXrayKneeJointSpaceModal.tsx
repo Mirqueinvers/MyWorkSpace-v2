@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import JointSpacePoint from './JointSpacePoint'
+import MarkerSelect from '../../ui/MarkerSelect'
 import kneeLeftImage from '../../../assets/knee/knee-left.jpg'
 import kneeRightImage from '../../../assets/knee/knee-right.jpg'
 
@@ -21,6 +21,37 @@ const closeButtonClassName =
  * of the window that would drift when the window is resized.
  */
 const jointSpacePointTop = 'top-[calc(56%_-_0.8cm)]'
+
+/**
+ * Descriptions offered for a point of the joint space: the gap is described by the degree of its
+ * narrowing, and all four points of both knees share the vocabulary. The strings are user-facing and
+ * therefore Russian; they live in this window and not in the marker, because the marker
+ * (`components/ui/MarkerSelect.tsx`) knows nothing about joints and is meant for any picture.
+ */
+const JOINT_SPACE_DESCRIPTIONS = [
+  'Не сужена',
+  'Сужена незначительно',
+  'Сужена',
+  'Сужена значительно'
+] as const
+
+type JointSpaceDescription = (typeof JOINT_SPACE_DESCRIPTIONS)[number]
+
+/**
+ * The four points of the window, two per joint. The names are only for the state — the Russian labels
+ * the user hears are set below, next to the anchors.
+ */
+type JointSpacePointId = 'leftLateral' | 'leftMedial' | 'rightMedial' | 'rightLateral'
+
+type JointSpacePoints = Record<JointSpacePointId, JointSpaceDescription | null>
+
+/** Nothing described yet: a fresh window starts with four unmarked points. */
+const EMPTY_JOINT_SPACE_POINTS: JointSpacePoints = {
+  leftLateral: null,
+  leftMedial: null,
+  rightMedial: null,
+  rightLateral: null
+}
 
 /**
  * Window of the joint space of the knee joints: it is opened by the «Суставная щель» button in the
@@ -51,6 +82,17 @@ export default function PatientXrayKneeJointSpaceModal({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
+
+  // The descriptions belong to the window, as everything else about the joint space does: the study
+  // stores none of them yet, so nothing travels further up — and a reopened window starts empty.
+  const [jointSpace, setJointSpace] = useState<JointSpacePoints>(EMPTY_JOINT_SPACE_POINTS)
+
+  const setPointDescription = (
+    point: JointSpacePointId,
+    description: JointSpaceDescription
+  ): void => {
+    setJointSpace((current) => ({ ...current, [point]: description }))
+  }
 
   return createPortal(
     <div
@@ -94,8 +136,8 @@ export default function PatientXrayKneeJointSpaceModal({
               The pair is mirrored across the centre line — the medial points face each other at the
               divider, the lateral ones sit at the outer edges: on the left picture 1/3 is the lateral
               point and 2/3 the medial one, on the right picture the other way round. The anchor is all
-              the window decides; the marker itself, its list and the picked description live in
-              JointSpacePoint.
+              the window decides; the marker itself and its list are `components/ui/MarkerSelect.tsx`,
+              while the descriptions offered and the picked ones are this window's own.
               The picture is a role="img" element of its own rather than the half itself: the points
               are buttons now, and everything inside role="img" is presentational — a control placed
               there would be invisible to assistive tech.
@@ -110,12 +152,18 @@ export default function PatientXrayKneeJointSpaceModal({
               className="h-full bg-neutral-100 bg-cover bg-center bg-no-repeat"
               style={{ backgroundImage: `url(${kneeLeftImage})` }}
             />
-            <JointSpacePoint
+            <MarkerSelect
               label="Левая латеральная точка суставной щели"
+              options={JOINT_SPACE_DESCRIPTIONS}
+              value={jointSpace.leftLateral}
+              onChange={(description) => setPointDescription('leftLateral', description)}
               className={`${jointSpacePointTop} left-1/3`}
             />
-            <JointSpacePoint
+            <MarkerSelect
               label="Левая медиальная точка суставной щели"
+              options={JOINT_SPACE_DESCRIPTIONS}
+              value={jointSpace.leftMedial}
+              onChange={(description) => setPointDescription('leftMedial', description)}
               className={`${jointSpacePointTop} left-2/3`}
               align="end"
             />
@@ -129,13 +177,19 @@ export default function PatientXrayKneeJointSpaceModal({
               className="h-full border-l border-neutral-200 bg-neutral-100 bg-cover bg-center bg-no-repeat"
               style={{ backgroundImage: `url(${kneeRightImage})` }}
             />
-            <JointSpacePoint
+            <MarkerSelect
               label="Правая медиальная точка суставной щели"
+              options={JOINT_SPACE_DESCRIPTIONS}
+              value={jointSpace.rightMedial}
+              onChange={(description) => setPointDescription('rightMedial', description)}
               className={`${jointSpacePointTop} left-1/3`}
               align="end"
             />
-            <JointSpacePoint
+            <MarkerSelect
               label="Правая латеральная точка суставной щели"
+              options={JOINT_SPACE_DESCRIPTIONS}
+              value={jointSpace.rightLateral}
+              onChange={(description) => setPointDescription('rightLateral', description)}
               className={`${jointSpacePointTop} left-2/3`}
               align="end"
             />
