@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
+import JointSpacePoint from './JointSpacePoint'
 import kneeLeftImage from '../../../assets/knee/knee-left.jpg'
 import kneeRightImage from '../../../assets/knee/knee-right.jpg'
 
@@ -14,22 +15,12 @@ const closeButtonClassName =
   'focus-visible:bg-neutral-200 focus-visible:text-neutral-900 focus-visible:outline-none'
 
 /**
- * A measurement point of the joint space: one centimetre across (CSS `cm`, i.e. ≈ 38 px on a 96 dpi
- * screen — the width the radiologist works with, not a size relative to the picture) and filled with
- * a translucent sky, so the joint itself stays visible through the marker. The translations centre
- * the circle on the anchor given by `left-*` / `top-*` instead of letting it grow to the right and
- * down from it.
- */
-const jointSpaceMarkerClassName =
-  'absolute h-[1cm] w-[1cm] -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-400/30'
-
-/**
- * Vertical anchor of the markers: a little below the middle of the picture (56 % of its height),
+ * Vertical anchor of the points: a little below the middle of the picture (56 % of its height),
  * raised by another 0.8 cm — the gap of the knee joint shows up higher than that line, and the shift
- * is given in `cm`, like the marker itself, so it is a physical distance on the screen and not a share
+ * is given in `cm`, like the point itself, so it is a physical distance on the screen and not a share
  * of the window that would drift when the window is resized.
  */
-const jointSpaceMarkerTop = 'top-[calc(56%_-_0.8cm)]'
+const jointSpacePointTop = 'top-[calc(56%_-_0.8cm)]'
 
 /**
  * Window of the joint space of the knee joints: it is opened by the «Суставная щель» button in the
@@ -98,42 +89,55 @@ export default function PatientXrayKneeJointSpaceModal({
             keeps the aspect ratio of the picture while it fills its half; the neutral backdrop
             shows through only if a half is wider than the image's proportions allow. */}
         <div className="flex min-h-0 flex-1">
-          {/* Each half is relative because it carries the markers of its joint: the two are placed at
+          {/* Each half is relative because it carries the points of its joint: the two are placed at
               1/3 and 2/3 of the half's width, so they stay on the image when the window is resized.
               The pair is mirrored across the centre line — the medial points face each other at the
               divider, the lateral ones sit at the outer edges: on the left picture 1/3 is the lateral
-              point and 2/3 the medial one, on the right picture the other way round. Together with
-              the top anchor this gives the four points of the request. */}
-          <div
-            role="img"
-            aria-label="Рентгенограмма левого коленного сустава"
-            className="relative h-full w-1/2 bg-neutral-100 bg-cover bg-center bg-no-repeat"
-            style={{ backgroundImage: `url(${kneeLeftImage})` }}
-          >
-            <span
-              aria-hidden="true"
-              className={`${jointSpaceMarkerClassName} ${jointSpaceMarkerTop} left-1/3`}
+              point and 2/3 the medial one, on the right picture the other way round. The anchor is all
+              the window decides; the marker itself, its list and the picked description live in
+              JointSpacePoint.
+              The picture is a role="img" element of its own rather than the half itself: the points
+              are buttons now, and everything inside role="img" is presentational — a control placed
+              there would be invisible to assistive tech.
+              Every list opens inwards, towards the middle of the picture: the leftmost point grows
+              right (`align="start"`), the other three grow left (`align="end"`). The list is 208 px
+              wide, and at the smallest window width a list growing outwards would be clipped by the
+              window's `overflow-hidden`. */}
+          <div className="relative h-full w-1/2">
+            <div
+              role="img"
+              aria-label="Рентгенограмма левого коленного сустава"
+              className="h-full bg-neutral-100 bg-cover bg-center bg-no-repeat"
+              style={{ backgroundImage: `url(${kneeLeftImage})` }}
             />
-            <span
-              aria-hidden="true"
-              className={`${jointSpaceMarkerClassName} ${jointSpaceMarkerTop} left-2/3`}
+            <JointSpacePoint
+              label="Левая латеральная точка суставной щели"
+              className={`${jointSpacePointTop} left-1/3`}
+            />
+            <JointSpacePoint
+              label="Левая медиальная точка суставной щели"
+              className={`${jointSpacePointTop} left-2/3`}
+              align="end"
             />
           </div>
           {/* The line marks the border between the joints: without it two pictures of the same
               tone blend into one. */}
-          <div
-            role="img"
-            aria-label="Рентгенограмма правого коленного сустава"
-            className="relative h-full w-1/2 border-l border-neutral-200 bg-neutral-100 bg-cover bg-center bg-no-repeat"
-            style={{ backgroundImage: `url(${kneeRightImage})` }}
-          >
-            <span
-              aria-hidden="true"
-              className={`${jointSpaceMarkerClassName} ${jointSpaceMarkerTop} left-1/3`}
+          <div className="relative h-full w-1/2">
+            <div
+              role="img"
+              aria-label="Рентгенограмма правого коленного сустава"
+              className="h-full border-l border-neutral-200 bg-neutral-100 bg-cover bg-center bg-no-repeat"
+              style={{ backgroundImage: `url(${kneeRightImage})` }}
             />
-            <span
-              aria-hidden="true"
-              className={`${jointSpaceMarkerClassName} ${jointSpaceMarkerTop} left-2/3`}
+            <JointSpacePoint
+              label="Правая медиальная точка суставной щели"
+              className={`${jointSpacePointTop} left-1/3`}
+              align="end"
+            />
+            <JointSpacePoint
+              label="Правая латеральная точка суставной щели"
+              className={`${jointSpacePointTop} left-2/3`}
+              align="end"
             />
           </div>
         </div>
