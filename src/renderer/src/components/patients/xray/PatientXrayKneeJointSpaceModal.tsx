@@ -24,11 +24,12 @@ const jointSpaceMarkerClassName =
   'absolute h-[1cm] w-[1cm] -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-400/30'
 
 /**
- * Vertical anchor of the markers, just below the middle of the picture: the joint space of a knee
- * taken in the direct projection sits under the centre of the frame, and a marker on the exact
- * middle would cover the patella instead of the gap.
+ * Vertical anchor of the markers: a little below the middle of the picture (56 % of its height),
+ * raised by another 0.8 cm — the gap of the knee joint shows up higher than that line, and the shift
+ * is given in `cm`, like the marker itself, so it is a physical distance on the screen and not a share
+ * of the window that would drift when the window is resized.
  */
-const jointSpaceMarkerTop = 'top-[56%]'
+const jointSpaceMarkerTop = 'top-[calc(56%_-_0.8cm)]'
 
 /**
  * Window of the joint space of the knee joints: it is opened by the «Суставная щель» button in the
