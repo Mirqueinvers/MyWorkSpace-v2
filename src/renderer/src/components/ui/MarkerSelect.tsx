@@ -34,22 +34,32 @@ const panelHeight = (optionCount: number): string =>
  * because the shape changes width, height, radius, background and shadow at once, and a transition
  * (unlike a keyframe on mount) plays on the way back as well: the list stays mounted and only changes
  * classes.
+ *
+ * The closed radius is half a centimetre — exactly the marker's circle — and deliberately not
+ * `rounded-full`: a huge radius is clamped to half of the shorter side for as long as it stays large,
+ * so the shape would keep an oval cap through the whole morph and snap to a rectangle in the last
+ * frames. A radius that is *equal* to the circle's own interpolates evenly with the growing box.
  */
 const panelClassName = (open: boolean, align: 'start' | 'end'): string =>
   'absolute top-0 z-10 overflow-hidden border py-1 ' +
-  'transition-all duration-150 ease-out motion-reduce:transition-none ' +
+  // Not `ease-out`: it front-loads the motion, and across ~170 px of growth the first frames would
+  // jump 20–30 px at a time, which is exactly what reads as a stutter. This curve starts calmly and
+  // keeps the peak speed in the middle. 200 ms is the shortest duration where the steps of a layout
+  // animation stop being visible.
+  'transition-all duration-200 ease-[cubic-bezier(0.2,0,0.2,1)] motion-reduce:transition-none ' +
   (align === 'start' ? 'left-0 ' : 'right-0 ') +
   (open
     ? 'w-52 rounded-md border-neutral-200 bg-white shadow-lg shadow-neutral-900/5'
-    : 'pointer-events-none rounded-[9999px] border-transparent bg-transparent shadow-none')
+    : 'pointer-events-none rounded-[0.5cm] border-transparent bg-transparent shadow-none')
 
 const optionRowClassName = (isSelected: boolean, open: boolean): string =>
   'flex h-7 w-full items-center justify-between gap-2 px-2.5 text-left text-xs outline-none ' +
-  // The rows fade in only after the panel has mostly grown (delay-75): before that the text would be
-  // clipped by the near-circle shape, and a word flashing inside it reads as a glitch rather than as an
-  // unfolding. On the way back there is no delay, so the text is gone before the shape has collapsed.
-  'transition duration-100 ' +
-  (open ? 'opacity-100 delay-75 ' : 'opacity-0 ') +
+  'transition-opacity ' +
+  // Only opacity is animated, so the highlight follows the pointer without any delay. The delay is
+  // declared by the open state, where opacity changes once, on the way in; on the way back there is no
+  // delay and the text is gone before the shape has collapsed. The text fades in while the shape is
+  // finishing, which keeps the reveal one gesture instead of two stages.
+  (open ? 'opacity-100 delay-100 duration-100 ' : 'opacity-0 duration-100 ') +
   (isSelected
     ? 'bg-sky-50 text-sky-900'
     : 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:bg-neutral-100')
