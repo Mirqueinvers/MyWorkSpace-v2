@@ -326,18 +326,29 @@ Preload is typed as `Api`, so an implementation that drifts from the contract wi
   «Симметричный» (chosen by default) or «Ассиметричный» — and under it «Характер сужения» —
   «Равномерно» or «Неравномерно» (chosen by default). The card describes both joints at once and
   belongs to none of the points, which is why it is a card over the pictures rather than a third
-  value in a marker; the choices stay in the window's state and do not reach the phrase yet — the
-  phrase is built from the marked points only. At the left edge of the bar of the window there is
-  the **«Добавить»** button (the «✕» stays
-  at the right one): it turns the
+  value in a marker; the choices stay in the window's state and open the phrase of the description —
+  the card answers for both joints, so its answer is the first sentence of the phrase:
+  «Рентгенологические суставные щели симметричны, неравномерно сужены.» with the defaults,
+  «… симметричны, равномерно сужены.», «… ассиметричны, неравномерно сужены.» and
+  «… ассиметричны, равномерно сужены.» with the other combinations. At the left edge of the bar of
+  the window there is the **«Добавить»** button (the «✕» stays at the right one): it turns the
   marked points into the phrase of the description and appends it to the multiline field of the detail
   modal as a new paragraph, after which the window closes — the text it has produced is visible in the
   field underneath, and there is nothing left to show over it. The phrase is assembled by
-  `jointSpaceDescription` (`src/renderer/src/lib/xray.ts`): one sentence per joint, e.g. «Суставная
-  щель левого коленного сустава: в латеральном отделе умеренно сужена, в медиальном отделе
-  незначительно сужена», the left joint before the right one and the lateral side before the medial
-  one, so the same marks always read the same way whatever the order they were made in. While no point
-  is marked the button is disabled: an empty phrase has nothing to add. Closing the detail modal closes
+  `jointSpaceDescription` (`src/renderer/src/lib/xray.ts`): the summary sentence of the card first,
+  then the marks read through the sides of the gap rather than through the joints. A side the two
+  joints describe the same way — the same degree of narrowing — is one sentence about both of them:
+  «Сужение отмечается в медиальных отделах обоих суставов, где высота снижена умеренно.» Two sides
+  narrowed to the same degree share one sentence as well («… в латеральных и медиальных отделах обоих
+  суставов, где высота снижена умеренно»), and the marks themselves become the words of that sentence
+  («Умеренно сужена» → «где высота снижена умеренно»). An unmarked point is the norm: a side where
+  neither joint carries a description is written out as preserved, after what is found —
+  «В латеральных отделах высота суставной щели сохранена.». A side the joints describe differently
+  still falls back to one sentence per joint (e.g. «Суставная щель левого коленного сустава: в
+  латеральном отделе умеренно сужена») — the wording for an asymmetric lesion is still to come. The
+  sides go in a fixed order (lateral before medial) and so do the joints (left before right), so the
+  same marks always read the same way whatever the order they were made in. While no point is marked
+  the button is disabled: an empty phrase has nothing to add. Closing the detail modal closes
   both, because the joint space window is rendered by it and not by the study list, unlike the two
   windows before it. The
   multiline field arrives non-empty: the choice of the previous step turns into the beginning of the

@@ -71,8 +71,9 @@ type NarrowingCharacter = (typeof NARROWING_CHARACTERS)[number]
 
 /**
  * The card opens on these two: a symmetric process with an unevenly narrowed gap is the picture the
- * window is opened for, so the usual answer needs no click. Both stay in the window's state — the
- * study stores neither of them, so a reopened window starts from the defaults again.
+ * window is opened for, so the usual answer needs no click. Both stay in the window's state and open
+ * the phrase of the description (jointSpaceDescription) — the study stores neither of them, so a
+ * reopened window starts from the defaults again.
  */
 const DEFAULT_PROCESS_CHARACTER: ProcessCharacter = 'Симметричный'
 const DEFAULT_NARROWING_CHARACTER: NarrowingCharacter = 'Неравномерно'
@@ -97,7 +98,7 @@ const EMPTY_JOINT_SPACE_POINTS: JointSpacePoints = {
 
 /**
  * Where each point sits: the joint and the side of its gap. The state is keyed by the point, the phrase
- * («Суставная щель левого коленного сустава: …») is built from this pair — lib/xray.ts,
+ * («Сужение отмечается в медиальных отделах обоих суставов, …») is built from this pair — lib/xray.ts,
  * jointSpaceDescription.
  */
 const JOINT_SPACE_POINT_PLACES: Record<JointSpacePointId, JointSpacePointPlace> = {
@@ -109,8 +110,9 @@ const JOINT_SPACE_POINT_PLACES: Record<JointSpacePointId, JointSpacePointPlace> 
 
 /**
  * The four points listed for the phrase: the right joint first, because it is the one drawn on the
- * left half of the picture. The order is only a listing — the phrase orders the points itself
- * (`jointSpaceDescription` puts the left joint before the right one).
+ * left half of the picture. The order is only a listing — the phrase groups the points by the side of
+ * the gap itself (`jointSpaceDescription`), and only the sides the two joints describe differently stay
+ * one sentence per joint, where it puts the left joint before the right one.
  */
 const JOINT_SPACE_POINT_IDS: readonly JointSpacePointId[] = [
   'rightLateral',
@@ -187,9 +189,10 @@ function CharacterChoice<T extends string>({
  * the viewer's left).
  * The described points do not stay behind in the window: «Добавить» in the bar turns them into the
  * phrase of the description (jointSpaceDescription) and hands it to the detail window, which appends
- * it to its multi-line field — that field is the only place the text lives. z-[60] is what puts this
- * window over the detail window (z-50), exactly as ConfirmDialog stands over the patient form: with
- * equal z-index the order would be left to the DOM.
+ * it to its multi-line field — that field is the only place the text lives. The answers of the card
+ * over the pictures open that phrase, so they leave the window together with the points. z-[60] is
+ * what puts this window over the detail window (z-50), exactly as ConfirmDialog stands over the
+ * patient form: with equal z-index the order would be left to the DOM.
  */
 export default function PatientXrayKneeJointSpaceModal({
   onAddText,
@@ -212,7 +215,8 @@ export default function PatientXrayKneeJointSpaceModal({
   const [jointSpace, setJointSpace] = useState<JointSpacePoints>(EMPTY_JOINT_SPACE_POINTS)
 
   // The two characteristics of the card over the pictures: they live next to the points, and, unlike
-  // them, always hold a value — the window asks for an answer that is already given.
+  // them, always hold a value — the window asks for an answer that is already given. They open the
+  // phrase (jointSpaceDescription), so the card writes into the field underneath as well.
   const [processCharacter, setProcessCharacter] =
     useState<ProcessCharacter>(DEFAULT_PROCESS_CHARACTER)
   const [narrowingCharacter, setNarrowingCharacter] = useState<NarrowingCharacter>(
@@ -232,8 +236,9 @@ export default function PatientXrayKneeJointSpaceModal({
   /**
    * «Добавить»: the described points become the phrase of the description and go to the detail window,
    * after which this window closes — the text it has just produced is in the field underneath, and the
-   * window has nothing left to show over it. The phrase never comes out empty: the button is disabled
-   * while no point is described (see addButtonClassName).
+   * window has nothing left to show over it. The two characteristics of the card open the phrase
+   * (jointSpaceDescription), so the answer given there is never lost. The phrase never comes out empty:
+   * the button is disabled while no point is described (see addButtonClassName).
    */
   const addDescription = (): void => {
     const notes = JOINT_SPACE_POINT_IDS.flatMap((point): JointSpacePointNote[] => {
@@ -243,7 +248,9 @@ export default function PatientXrayKneeJointSpaceModal({
 
     if (notes.length === 0) return
 
-    onAddText(jointSpaceDescription(notes))
+    onAddText(
+      jointSpaceDescription(notes, { process: processCharacter, narrowing: narrowingCharacter })
+    )
     onClose()
   }
 
@@ -302,8 +309,9 @@ export default function PatientXrayKneeJointSpaceModal({
           {/* The card of the characteristics of the process: in the middle of the window and a little
               below its top edge, because the two answers describe both joints at once and belong to
               none of the points — hence a card of its own over the pictures instead of a third value
-              in a marker. z-20 keeps it above the lists of the points (`z-10`), which unfold further
-              down. */}
+              in a marker. Both answers open the phrase of the description (jointSpaceDescription), so
+              they reach the field underneath together with the marked points. z-20 keeps the card
+              above the lists of the points (`z-10`), which unfold further down. */}
           <div className="absolute top-6 left-1/2 z-20 flex w-full max-w-xs -translate-x-1/2 flex-col gap-2.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-lg shadow-neutral-900/10">
             <CharacterChoice
               caption="Характер процесса"
