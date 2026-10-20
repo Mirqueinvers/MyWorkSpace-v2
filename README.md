@@ -307,8 +307,10 @@ Preload is typed as `Api`, so an implementation that drifts from the contract wi
   grows into a 208 px wide list — width, height, radius, fill and shadow animate together over
   200 ms, the rows fading in as the shape settles — and shrinks back on mouse leave, on Escape
   (the open list swallows the key instead of closing the window) or when the focus leaves it. The
-  marker knows nothing about joints: the descriptions — «Не сужена», «Сужена незначительно»,
-  «Сужена», «Сужена значительно» — and the
+  list is drawn above the neighbouring points of the same picture, whichever of them comes first in
+  the markup: the marker's box is not a stacking context, so the list competes with the other markers
+  by z-index rather than by order. The marker knows nothing about joints: the descriptions —
+  «Не сужена», «Сужена незначительно», «Сужена», «Сужена значительно» — and the
   picked values are the window's own, so the same component is ready for any other picture. The
   picked description shows as a denser circle and a tick in the list, and it lives in the window's
   state: the fields describing the joint space are still to be filled in, so nothing is entered or

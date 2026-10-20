@@ -39,6 +39,10 @@ const panelHeight = (optionCount: number): string =>
  * `rounded-full`: a huge radius is clamped to half of the shorter side for as long as it stays large,
  * so the shape would keep an oval cap through the whole morph and snap to a rectangle in the last
  * frames. A radius that is *equal* to the circle's own interpolates evenly with the growing box.
+ *
+ * `z-10` is what keeps the open list above the other markers of the same picture: the wrapper below is
+ * deliberately not a stacking context (see its comment), so the list competes with those markers
+ * directly and wins on z-index instead of on markup order.
  */
 const panelClassName = (open: boolean, align: 'start' | 'end'): string =>
   'absolute top-0 z-10 overflow-hidden border py-1 ' +
@@ -127,8 +131,18 @@ export default function MarkerSelect<T extends string>({
     <div
       // The marker's box is also the panel's starting shape: the panel lies over it, so the pointer
       // never has a gap to cross and the panel is a child, which keeps the hover alive on the options.
-      className={`absolute -translate-x-1/2 -translate-y-1/2 ${className}`}
-      style={{ width: MARKER_SIZE, height: MARKER_SIZE }}
+      // The box is pulled back by half of its own size, so its centre — not its corner — sits on the
+      // anchor point. Negative margins rather than `-translate-x-1/2 -translate-y-1/2`: a transform
+      // would turn this wrapper into a stacking context of its own, and then the list (`z-10` inside)
+      // could not rise above the neighbouring markers of the same picture — the marker that comes
+      // later in the markup would paint over the open list.
+      className={`absolute ${className}`}
+      style={{
+        width: MARKER_SIZE,
+        height: MARKER_SIZE,
+        marginLeft: `calc(${MARKER_SIZE} * -0.5)`,
+        marginTop: `calc(${MARKER_SIZE} * -0.5)`
+      }}
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
       onFocus={() => setOpen(true)}
