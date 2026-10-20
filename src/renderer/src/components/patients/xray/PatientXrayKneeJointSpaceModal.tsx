@@ -14,6 +14,23 @@ const closeButtonClassName =
   'focus-visible:bg-neutral-200 focus-visible:text-neutral-900 focus-visible:outline-none'
 
 /**
+ * A measurement point of the joint space: one centimetre across (CSS `cm`, i.e. ≈ 38 px on a 96 dpi
+ * screen — the width the radiologist works with, not a size relative to the picture) and filled with
+ * a translucent sky, so the joint itself stays visible through the marker. The translations centre
+ * the circle on the anchor given by `left-*` / `top-*` instead of letting it grow to the right and
+ * down from it.
+ */
+const jointSpaceMarkerClassName =
+  'absolute h-[1cm] w-[1cm] -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-400/30'
+
+/**
+ * Vertical anchor of the markers, just below the middle of the picture: the joint space of a knee
+ * taken in the direct projection sits under the centre of the frame, and a marker on the exact
+ * middle would cover the patella instead of the gap.
+ */
+const jointSpaceMarkerTop = 'top-[56%]'
+
+/**
  * Window of the joint space of the knee joints: it is opened by the «Суставная щель» button in the
  * fourth quarter of the detail window (PatientXrayStudyDetailModal), and — unlike the area modal,
  * which the detail window replaced — it stacks on top of it: the area chosen a step earlier and the
@@ -80,20 +97,44 @@ export default function PatientXrayKneeJointSpaceModal({
             keeps the aspect ratio of the picture while it fills its half; the neutral backdrop
             shows through only if a half is wider than the image's proportions allow. */}
         <div className="flex min-h-0 flex-1">
+          {/* Each half is relative because it carries the markers of its joint: the two are placed at
+              1/3 and 2/3 of the half's width, so they stay on the image when the window is resized.
+              The pair is mirrored across the centre line — the medial points face each other at the
+              divider, the lateral ones sit at the outer edges: on the left picture 1/3 is the lateral
+              point and 2/3 the medial one, on the right picture the other way round. Together with
+              the top anchor this gives the four points of the request. */}
           <div
             role="img"
             aria-label="Рентгенограмма левого коленного сустава"
-            className="h-full w-1/2 bg-neutral-100 bg-cover bg-center bg-no-repeat"
+            className="relative h-full w-1/2 bg-neutral-100 bg-cover bg-center bg-no-repeat"
             style={{ backgroundImage: `url(${kneeLeftImage})` }}
-          />
+          >
+            <span
+              aria-hidden="true"
+              className={`${jointSpaceMarkerClassName} ${jointSpaceMarkerTop} left-1/3`}
+            />
+            <span
+              aria-hidden="true"
+              className={`${jointSpaceMarkerClassName} ${jointSpaceMarkerTop} left-2/3`}
+            />
+          </div>
           {/* The line marks the border between the joints: without it two pictures of the same
               tone blend into one. */}
           <div
             role="img"
             aria-label="Рентгенограмма правого коленного сустава"
-            className="h-full w-1/2 border-l border-neutral-200 bg-neutral-100 bg-cover bg-center bg-no-repeat"
+            className="relative h-full w-1/2 border-l border-neutral-200 bg-neutral-100 bg-cover bg-center bg-no-repeat"
             style={{ backgroundImage: `url(${kneeRightImage})` }}
-          />
+          >
+            <span
+              aria-hidden="true"
+              className={`${jointSpaceMarkerClassName} ${jointSpaceMarkerTop} left-1/3`}
+            />
+            <span
+              aria-hidden="true"
+              className={`${jointSpaceMarkerClassName} ${jointSpaceMarkerTop} left-2/3`}
+            />
+          </div>
         </div>
       </div>
     </div>,

@@ -296,14 +296,19 @@ Preload is typed as `Api`, so an implementation that drifts from the contract wi
   Escape closes only the upper window — the detail modal lets the key through while its joint space
   window is open. The joint space window repeats the size of the detail modal and shows the two knee
   images as backgrounds (`src/renderer/src/assets/knee/knee-left.jpg` and `knee-right.jpg`): the left
-  joint fills the left half of the window, the right joint the right half. The fields describing the
-  joint space are still to be filled in: nothing is entered or saved there yet. Closing the detail
-  modal closes both, because the joint space window is rendered by it and not by the study list,
-  unlike the two windows before it. The multiline field arrives non-empty: the choice of the previous
-  step turns into the beginning of the study description — so far only for the knee joints, for
-  example «В прямой проекции» → «Рентгенография коленных суставов в прямой проекции»,
-  «Правый прямая + боковая» → «Рентгенография правого коленного сустава в прямой и боковой
-  проекциях». The phrases are assembled by `studyDescriptionDraft`
+  joint fills the left half of the window, the right joint the right half. On every picture there are
+  two marked points of the joint space — the lateral and the medial one, four in total, two per joint:
+  translucent circles of the `sky` palette, a centimetre across (CSS `cm`, ≈ 38 px), placed mirrored a
+  little below the middle of the picture, at 1/3 and 2/3 of the width of their own half — the medial
+  points face the dividing line, the lateral ones the outer edges. So far the circles are markings
+  only: nothing is measured by them yet. The fields describing the joint space are still to be filled
+  in: nothing is entered or saved there yet. Closing the detail modal closes both, because the joint
+  space window is rendered by it and not by the study list, unlike the two windows before it. The
+  multiline field arrives non-empty: the choice of the previous step turns into the beginning of the
+  study description — so far only for the knee joints, for example «В прямой проекции» →
+  «Рентгенография коленных суставов в прямой проекции», «Правый прямая + боковая» →
+  «Рентгенография правого коленного сустава в прямой и боковой проекциях». The phrases are
+  assembled by `studyDescriptionDraft`
   (`src/renderer/src/lib/xray.ts`), and they are filled in area by area, as are the sub-options: for
   the other areas the field stays empty. The modal sets the shape of the next step: the field can be
   edited, but nothing is saved. It replaces the area modal instead of stacking on top of it: clicking
