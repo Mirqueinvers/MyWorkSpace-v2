@@ -317,7 +317,10 @@ Preload is typed as `Api`, so an implementation that drifts from the contract wi
   «Незначительно сужена», «Умеренно сужена», «Выраженно сужена», «Резко сужена» — and the
   picked values are the window's own, so the same component is ready for any other picture. The
   picked description shows as a denser circle and a tick in the list, and it lives in the window's
-  state. Over the pictures, slightly below their top edge and in the middle of the window, floats a
+  state. A pick is a toggle: a second click on the picked option takes the mark off — the circle
+  goes back to the faint tone, the tick disappears and the point drops out of the phrase (the marker
+  reports the clearing as an empty value, which is why its `onChange` carries `null`). Over the
+  pictures, slightly below their top edge and in the middle of the window, floats a
   card of its own with two groups of exclusive choices — a caption and, under it, both options as
   toggle buttons, the picked one filled with the primary colour: «Характер процесса» —
   «Симметричный» (chosen by default) or «Ассиметричный» — and under it «Характер сужения» —

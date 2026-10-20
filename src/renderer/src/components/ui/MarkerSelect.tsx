@@ -79,7 +79,12 @@ interface MarkerSelectProps<T extends string> {
   options: readonly T[]
   /** The picked value, or null while nothing is picked. The caller owns it, the marker only shows it. */
   value: T | null
-  onChange: (value: T) => void
+  /**
+   * Reports the pick; the option that is already picked reports null instead — that is how a mark is
+   * taken off. A nullable value needs a nullable report: otherwise a point could be marked but never
+   * cleared, and the window has no other way to unmark it.
+   */
+  onChange: (value: T | null) => void
   /**
    * Where the marker sits. The marker brings its own size and the translations that centre it on its
    * anchor; the caller only says which anchor that is (`top-[56%] left-1/3` and the like).
@@ -113,7 +118,8 @@ interface MarkerSelectProps<T extends string> {
  *
  * Hover is not the only way in: focusing the marker opens the list as well, the options are ordinary
  * buttons, and an open list swallows Escape — otherwise a window that closes on the same key would go
- * away together with the list (the same reason as in PatientXrayReferredByPicker).
+ * away together with the list (the same reason as in PatientXrayReferredByPicker). A pick is a toggle:
+ * clicking the option that is already picked clears the mark (see onChange).
  */
 export default function MarkerSelect<T extends string>({
   label,
@@ -191,9 +197,11 @@ export default function MarkerSelect<T extends string>({
               type="button"
               role="option"
               aria-selected={isSelected}
-              // The pick does not close the list: the pointer is still over it, and closing would
-              // also take the focus away from the option that has just been chosen.
-              onClick={() => onChange(option)}
+              // A pick is a toggle: the option that is already picked clears the mark, so an
+              // accidental pick has a way back without reopening the window. The click does not
+              // close the list: the pointer is still over it, and closing would also take the focus
+              // away from the option that has just been chosen.
+              onClick={() => onChange(isSelected ? null : option)}
               className={optionRowClassName(isSelected, open)}
             >
               <span className="min-w-0 truncate">{option}</span>

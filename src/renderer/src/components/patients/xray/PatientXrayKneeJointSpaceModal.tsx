@@ -221,7 +221,7 @@ export default function PatientXrayKneeJointSpaceModal({
 
   const setPointDescription = (
     point: JointSpacePointId,
-    description: JointSpaceDescription
+    description: JointSpaceDescription | null
   ): void => {
     setJointSpace((current) => ({ ...current, [point]: description }))
   }
