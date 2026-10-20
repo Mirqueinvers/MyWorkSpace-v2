@@ -310,12 +310,20 @@ Preload is typed as `Api`, so an implementation that drifts from the contract wi
   list is drawn above the neighbouring points of the same picture, whichever of them comes first in
   the markup: the marker's box is not a stacking context, so the list competes with the other markers
   by z-index rather than by order. The marker knows nothing about joints: the descriptions —
-  «Не сужена», «Сужена незначительно», «Сужена», «Сужена значительно» — and the
+  «Незначительно сужена», «Умеренно сужена», «Выраженно сужена», «Резко сужена» — and the
   picked values are the window's own, so the same component is ready for any other picture. The
   picked description shows as a denser circle and a tick in the list, and it lives in the window's
-  state: the fields describing the joint space are still to be filled in, so nothing is entered or
-  saved there yet. Closing the detail modal closes both, because the joint space window is rendered
-  by it and not by the study list, unlike the two windows before it. The
+  state. In the bar of the window, left of «✕», there is the **«Добавить»** button: it turns the
+  marked points into the phrase of the description and appends it to the multiline field of the detail
+  modal as a new paragraph, after which the window closes — the text it has produced is visible in the
+  field underneath, and there is nothing left to show over it. The phrase is assembled by
+  `jointSpaceDescription` (`src/renderer/src/lib/xray.ts`): one sentence per joint, e.g. «Суставная
+  щель левого коленного сустава: в латеральном отделе умеренно сужена, в медиальном отделе
+  незначительно сужена», the left joint before the right one and the lateral side before the medial
+  one, so the same marks always read the same way whatever the order they were made in. While no point
+  is marked the button is disabled: an empty phrase has nothing to add. Closing the detail modal closes
+  both, because the joint space window is rendered by it and not by the study list, unlike the two
+  windows before it. The
   multiline field arrives non-empty: the choice of the previous step turns into the beginning of the
   study description — so far only for the knee joints, for example «В прямой проекции» →
   «Рентгенография коленных суставов в прямой проекции», «Правый прямая + боковая» →

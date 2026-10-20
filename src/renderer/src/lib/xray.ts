@@ -63,6 +63,78 @@ export function studyDescriptionDraft(areaLabel: string, subOptionLabel: string)
 }
 
 /**
+ * Where a point of the joint space sits: the joint it belongs to and the side of the gap. There are
+ * four points in the joint space window of the knee joints, two per joint, and this pair is all the
+ * phrase needs — the point itself carries only the narrowing.
+ */
+export interface JointSpacePointPlace {
+  joint: 'left' | 'right'
+  /** Lateral — the outer edge of the picture, medial — the side facing the other joint. */
+  side: 'lateral' | 'medial'
+}
+
+/** A described point: where it sits and the narrowing written on it, e.g. «Умеренно сужена». */
+export interface JointSpacePointNote extends JointSpacePointPlace {
+  description: string
+}
+
+/** Names the phrase is assembled from; user-facing, therefore Russian. */
+const JOINT_SPACE_JOINT_LABELS: Record<JointSpacePointPlace['joint'], string> = {
+  left: 'левого коленного сустава',
+  right: 'правого коленного сустава'
+}
+
+const JOINT_SPACE_SIDE_LABELS: Record<JointSpacePointPlace['side'], string> = {
+  lateral: 'в латеральном отделе',
+  medial: 'в медиальном отделе'
+}
+
+/**
+ * The order the phrase lists the joints and the sides in: the left joint first, and the lateral side
+ * before the medial one within every joint.
+ */
+const JOINT_SPACE_JOINTS: readonly JointSpacePointPlace['joint'][] = ['left', 'right']
+const JOINT_SPACE_SIDES: readonly JointSpacePointPlace['side'][] = ['lateral', 'medial']
+
+/**
+ * The narrowing is written on its own («Умеренно сужена»), but inside the phrase it follows the side
+ * («в латеральном отделе умеренно сужена»), so the first letter is folded with the Russian locale —
+ * the same call the patient search uses for Cyrillic case folding.
+ */
+const lowerFirstLetter = (text: string): string =>
+  text.charAt(0).toLocaleLowerCase('ru') + text.slice(1)
+
+/**
+ * The phrase the joint space window adds to the study description
+ * (PatientXrayKneeJointSpaceModal → PatientXrayStudyDetailModal): the marked points written out, one
+ * sentence per joint, e.g. «Суставная щель левого коленного сустава: в латеральном отделе умеренно
+ * сужена, в медиальном отделе незначительно сужена.» A joint without marked points gives no sentence,
+ * a window without any gives an empty string — the window keeps its «Добавить» button disabled in that
+ * case, so the empty phrase never reaches the field.
+ *
+ * The phrase depends on the marks and not on the order they were made in: the left joint always goes
+ * before the right one and the lateral side before the medial one, so the same marks always read the
+ * same way.
+ */
+export function jointSpaceDescription(notes: readonly JointSpacePointNote[]): string {
+  const sentences: string[] = []
+
+  for (const joint of JOINT_SPACE_JOINTS) {
+    const parts = JOINT_SPACE_SIDES.flatMap((side) => {
+      const note = notes.find((item) => item.joint === joint && item.side === side)
+      if (note === undefined) return []
+      return [`${JOINT_SPACE_SIDE_LABELS[side]} ${lowerFirstLetter(note.description)}`]
+    })
+
+    if (parts.length > 0) {
+      sentences.push(`Суставная щель ${JOINT_SPACE_JOINT_LABELS[joint]}: ${parts.join(', ')}.`)
+    }
+  }
+
+  return sentences.join('\n')
+}
+
+/**
  * Исследования одной даты — ветка дерева в списке: дата уходит в шапку ветки, строки — в её
  * содержимое.
  */

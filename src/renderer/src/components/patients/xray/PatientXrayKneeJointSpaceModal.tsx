@@ -1,10 +1,20 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import {
+  jointSpaceDescription,
+  type JointSpacePointNote,
+  type JointSpacePointPlace
+} from '../../../lib/xray'
 import MarkerSelect from '../../ui/MarkerSelect'
 import kneeLeftImage from '../../../assets/knee/knee-left.jpg'
 import kneeRightImage from '../../../assets/knee/knee-right.jpg'
 
 interface PatientXrayKneeJointSpaceModalProps {
+  /**
+   * Phrase of the described points: the window reports the text and nothing else — the field it lands
+   * in belongs to the detail window (PatientXrayStudyDetailModal), which appends it to its own state.
+   */
+  onAddText: (text: string) => void
   /** Close the window: Escape and its own «✕». The backdrop is dimming only. */
   onClose: () => void
 }
@@ -13,6 +23,17 @@ const closeButtonClassName =
   'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-sm leading-none ' +
   'text-neutral-500 transition-colors duration-100 hover:bg-neutral-200 hover:text-neutral-900 ' +
   'focus-visible:bg-neutral-200 focus-visible:text-neutral-900 focus-visible:outline-none'
+
+/**
+ * «Добавить» in the bar: it commits the described points to the window underneath, so it wears the
+ * primary colour of a commit, only shorter than the buttons of the forms (py-1 keeps the bar at the
+ * height of the «✕» next to it). Disabled while nothing is described: an empty phrase would only
+ * leave a blank line in the field.
+ */
+const addButtonClassName =
+  'rounded-md bg-sky-700 px-3 py-1 text-sm font-medium text-white outline-none transition-colors ' +
+  'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300 ' +
+  'disabled:cursor-default disabled:bg-neutral-300'
 
 /**
  * Vertical anchor of the points: a little below the middle of the picture (56 % of its height),
@@ -29,10 +50,10 @@ const jointSpacePointTop = 'top-[calc(56%_-_0.8cm)]'
  * (`components/ui/MarkerSelect.tsx`) knows nothing about joints and is meant for any picture.
  */
 const JOINT_SPACE_DESCRIPTIONS = [
-  'Не сужена',
-  'Сужена незначительно',
-  'Сужена',
-  'Сужена значительно'
+  'Незначительно сужена',
+  'Умеренно сужена',
+  'Выраженно сужена',
+  'Резко сужена'
 ] as const
 
 type JointSpaceDescription = (typeof JOINT_SPACE_DESCRIPTIONS)[number]
@@ -54,6 +75,26 @@ const EMPTY_JOINT_SPACE_POINTS: JointSpacePoints = {
 }
 
 /**
+ * Where each point sits: the joint and the side of its gap. The state is keyed by the point, the phrase
+ * («Суставная щель левого коленного сустава: …») is built from this pair — lib/xray.ts,
+ * jointSpaceDescription.
+ */
+const JOINT_SPACE_POINT_PLACES: Record<JointSpacePointId, JointSpacePointPlace> = {
+  leftLateral: { joint: 'left', side: 'lateral' },
+  leftMedial: { joint: 'left', side: 'medial' },
+  rightMedial: { joint: 'right', side: 'medial' },
+  rightLateral: { joint: 'right', side: 'lateral' }
+}
+
+/** The four points in the order they are drawn: the left joint first, then the right one. */
+const JOINT_SPACE_POINT_IDS: readonly JointSpacePointId[] = [
+  'leftLateral',
+  'leftMedial',
+  'rightMedial',
+  'rightLateral'
+]
+
+/**
  * Window of the joint space of the knee joints: it is opened by the «Суставная щель» button in the
  * fourth quarter of the detail window (PatientXrayStudyDetailModal), and — unlike the area modal,
  * which the detail window replaced — it stacks on top of it: the area chosen a step earlier and the
@@ -63,13 +104,15 @@ const EMPTY_JOINT_SPACE_POINTS: JointSpacePoints = {
  *
  * The window sets the shape of the next step the way the detail window once set its own: it repeats
  * the size of that window on purpose — a step of the same flow must not read as a hint — and its body
- * shows the two knee images side by side (left joint on the left half, right joint on the right)
- * while the fields describing the joint space are still to be filled in: until then nothing is
- * validated and nothing is saved. z-[60] is what puts it over the detail window (z-50),
- * exactly as ConfirmDialog stands over the patient form: with equal z-index the order would be left
- * to the DOM.
+ * shows the two knee images side by side (left joint on the left half, right joint on the right).
+ * The described points do not stay behind in the window: «Добавить» in the bar turns them into the
+ * phrase of the description (jointSpaceDescription) and hands it to the detail window, which appends
+ * it to its multi-line field — that field is the only place the text lives. z-[60] is what puts this
+ * window over the detail window (z-50), exactly as ConfirmDialog stands over the patient form: with
+ * equal z-index the order would be left to the DOM.
  */
 export default function PatientXrayKneeJointSpaceModal({
+  onAddText,
   onClose
 }: PatientXrayKneeJointSpaceModalProps): React.JSX.Element {
   // Escape closes the window — as in the app's other modals. The detail window under it listens for
@@ -84,7 +127,8 @@ export default function PatientXrayKneeJointSpaceModal({
   }, [onClose])
 
   // The descriptions belong to the window, as everything else about the joint space does: the study
-  // stores none of them yet, so nothing travels further up — and a reopened window starts empty.
+  // stores none of them, so a reopened window starts empty — and only the phrase built from them
+  // travels up, once, through onAddText.
   const [jointSpace, setJointSpace] = useState<JointSpacePoints>(EMPTY_JOINT_SPACE_POINTS)
 
   const setPointDescription = (
@@ -92,6 +136,27 @@ export default function PatientXrayKneeJointSpaceModal({
     description: JointSpaceDescription
   ): void => {
     setJointSpace((current) => ({ ...current, [point]: description }))
+  }
+
+  /** At least one point is described: only then is there anything to add to the field underneath. */
+  const hasDescribedPoints = JOINT_SPACE_POINT_IDS.some((point) => jointSpace[point] !== null)
+
+  /**
+   * «Добавить»: the described points become the phrase of the description and go to the detail window,
+   * after which this window closes — the text it has just produced is in the field underneath, and the
+   * window has nothing left to show over it. The phrase never comes out empty: the button is disabled
+   * while no point is described (see addButtonClassName).
+   */
+  const addDescription = (): void => {
+    const notes = JOINT_SPACE_POINT_IDS.flatMap((point): JointSpacePointNote[] => {
+      const description = jointSpace[point]
+      return description === null ? [] : [{ ...JOINT_SPACE_POINT_PLACES[point], description }]
+    })
+
+    if (notes.length === 0) return
+
+    onAddText(jointSpaceDescription(notes))
+    onClose()
   }
 
   return createPortal(
@@ -110,15 +175,25 @@ export default function PatientXrayKneeJointSpaceModal({
           small app window: at the default 900 × 670 the visible size is set by the backdrop's p-4,
           not by these rem values. */}
       <div className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
-        {/* The bar holds only the «✕»: the window has nothing to name itself by — the button that
-            opened it already named it. ml-auto keeps the «✕» at the right edge. */}
-        <header className="flex shrink-0 items-center border-b border-neutral-100 px-4 py-2.5">
+        {/* The bar holds «Добавить» and the «✕»: the window has nothing to name itself by — the button
+            that opened it already named it. «Добавить» sits left of the «✕» and is the only way the
+            window writes into the detail window underneath; ml-auto keeps both at the right edge. */}
+        <header className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
+          <button
+            type="button"
+            aria-label="Добавить описание суставной щели в текстовое поле"
+            disabled={!hasDescribedPoints}
+            onClick={addDescription}
+            className={`ml-auto ${addButtonClassName}`}
+          >
+            Добавить
+          </button>
           <button
             type="button"
             aria-label="Закрыть"
             title="Закрыть"
             onClick={onClose}
-            className={`ml-auto ${closeButtonClassName}`}
+            className={closeButtonClassName}
           >
             ✕
           </button>

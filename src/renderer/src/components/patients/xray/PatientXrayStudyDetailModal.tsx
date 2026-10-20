@@ -62,7 +62,9 @@ const jointSpaceButtonClassName =
  * area leaves the quarter empty, as it was. The multi-line field does not open blank: it carries the
  * choice of the previous step written out (studyDescriptionDraft in lib/xray.ts) — the drafts are
  * filled in area by area and so far only for the knee joints, so any other area leaves the field
- * empty. The one-line field under it has no draft yet. Nothing is validated and nothing is saved.
+ * empty. The joint space window appends its own phrase to the same field (onAddText), therefore the
+ * text lives in this window's state and not in the DOM. The one-line field under it has no draft yet.
+ * Nothing is validated and nothing is saved.
  */
 export default function PatientXrayStudyDetailModal({
   areaLabel,
@@ -84,9 +86,25 @@ export default function PatientXrayStudyDetailModal({
   }, [onClose, jointSpaceOpen])
 
   // The phrase this step starts with: the area and the projection that were chosen in the previous
-  // window. The field is uncontrolled (defaultValue rather than value) — it is a draft the user edits
-  // by hand, and the list mounts this window anew for every choice, so the phrase cannot go stale.
-  const descriptionDraft = studyDescriptionDraft(areaLabel, subOptionLabel)
+  // window. The field is controlled (value rather than defaultValue) because the joint space window
+  // writes into it while standing on top of this one: an uncontrolled field would keep whatever it was
+  // mounted with, and the phrase built above would never show up.
+  const [description, setDescription] = useState(() =>
+    studyDescriptionDraft(areaLabel, subOptionLabel)
+  )
+
+  /**
+   * Text of the joint space window added to the description as a new paragraph (the window reports the
+   * phrase, the field is this window's own state). The trailing whitespace of what is already typed is
+   * dropped first: the field is edited by hand and may end with a newline or a space, and the phrase
+   * would otherwise start a blank line below it.
+   */
+  const appendDescription = (text: string): void => {
+    setDescription((current) => {
+      const typed = current.trimEnd()
+      return typed.length === 0 ? text : `${typed}\n${text}`
+    })
+  }
 
   // The joint space has been described for the knee joints so far, and it is the only area that gets
   // the button of the fourth quarter: the rest keep the quarter empty.
@@ -124,14 +142,16 @@ export default function PatientXrayStudyDetailModal({
         {/* Three quarters for the fields and one for the place next to them: that split is the
             window's whole content so far. The multi-line field fills the free height, so it needs
             min-h-0 — otherwise the flex floor keeps the textarea from shrinking and it pushes past
-            the window instead. It opens with descriptionDraft and stays an ordinary editable field:
-            the draft is a starting point, not a fixed value. */}
+            the window instead. It opens with the draft of the previous step and stays an ordinary
+            editable field: the draft is a starting point, not a fixed value — and the joint space
+            window appends its own phrase to the same text (appendDescription). */}
         <div className="grid min-h-0 flex-1 grid-cols-4">
           <div className="col-span-3 flex min-h-0 flex-col gap-3 p-4">
             <textarea
               autoFocus
               aria-label="Текстовое поле"
-              defaultValue={descriptionDraft}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
               className={`${fieldClassName} min-h-0 flex-1 resize-none`}
             />
             <input type="text" aria-label="Поле ввода" className={fieldClassName} />
@@ -156,9 +176,14 @@ export default function PatientXrayStudyDetailModal({
             its place — the chosen area and the description typed above stay visible under it. Its
             own portal puts it outside this window's markup, and z-[60] (its overlay) over this z-50:
             a sibling rendered here rather than by the list (PatientXrayStudies) is what ties it to
-            the window that opened it — closing the detail window takes it away with it. */}
+            the window that opened it — closing the detail window takes it away with it. The window
+            reports the phrase it has built (onAddText) and closes itself; the text lands in the field
+            above. */}
         {jointSpaceOpen && (
-          <PatientXrayKneeJointSpaceModal onClose={() => setJointSpaceOpen(false)} />
+          <PatientXrayKneeJointSpaceModal
+            onAddText={appendDescription}
+            onClose={() => setJointSpaceOpen(false)}
+          />
         )}
       </div>
     </div>,
