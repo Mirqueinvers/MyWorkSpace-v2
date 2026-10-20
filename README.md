@@ -333,8 +333,10 @@ Preload is typed as `Api`, so an implementation that drifts from the contract wi
   «… ассиметричны, равномерно сужены.» with the other combinations. At the left edge of the bar of
   the window there is the **«Добавить»** button (the «✕» stays at the right one): it turns the
   marked points into the phrase of the description and appends it to the multiline field of the detail
-  modal as a new paragraph, after which the window closes — the text it has produced is visible in the
-  field underneath, and there is nothing left to show over it. The phrase is assembled by
+  modal, after which the window closes — the text it has produced is visible in the field underneath,
+  and there is nothing left to show over it. The phrase continues the description in the same
+  paragraph, separated from it by a space, and its own sentences are separated by spaces as well: a
+  line break after a full stop would read as a separate entry of the report. The phrase is assembled by
   `jointSpaceDescription` (`src/renderer/src/lib/xray.ts`): the summary sentence of the card first,
   then the marks read through the sides of the gap rather than through the joints. A side the two
   joints describe the same way — the same degree of narrowing — is one sentence about both of them:

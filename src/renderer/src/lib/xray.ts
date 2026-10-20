@@ -193,6 +193,10 @@ const jointSpaceSidesLabel = (sides: readonly JointSpaceSide[]): string =>
  * right), so the same marks always read the same way. A window without any mark gives an empty string —
  * the window keeps its «Добавить» button disabled in that case, so the empty phrase never reaches the
  * field.
+ *
+ * The sentences are joined by a space, not by a line break: the phrase lands in the description as one
+ * paragraph, next to the sentence it follows, and a new line after a full stop would read as a separate
+ * entry of the report.
  */
 export function jointSpaceDescription(
   notes: readonly JointSpacePointNote[],
@@ -258,7 +262,7 @@ export function jointSpaceDescription(
     }
   }
 
-  return sentences.join('\n')
+  return sentences.join(' ')
 }
 
 /**

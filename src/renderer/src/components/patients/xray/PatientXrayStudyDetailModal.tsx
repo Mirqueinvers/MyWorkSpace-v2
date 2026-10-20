@@ -94,15 +94,17 @@ export default function PatientXrayStudyDetailModal({
   )
 
   /**
-   * Text of the joint space window added to the description as a new paragraph (the window reports the
-   * phrase, the field is this window's own state). The trailing whitespace of what is already typed is
-   * dropped first: the field is edited by hand and may end with a newline or a space, and the phrase
-   * would otherwise start a blank line below it.
+   * Text of the joint space window added to the description in the same paragraph (the window reports
+   * the phrase, the field is this window's own state). The trailing whitespace of what is already typed
+   * is dropped first: the field is edited by hand and may end with a newline or a space, and the phrase
+   * would otherwise start below it or behind a stray gap. The two are joined by a single space and not
+   * by a line break: the description is one paragraph, and a new line after the full stop reads as a
+   * separate entry of the report.
    */
   const appendDescription = (text: string): void => {
     setDescription((current) => {
       const typed = current.trimEnd()
-      return typed.length === 0 ? text : `${typed}\n${text}`
+      return typed.length === 0 ? text : `${typed} ${text}`
     })
   }
 
