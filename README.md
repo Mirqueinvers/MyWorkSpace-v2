@@ -301,16 +301,18 @@ Preload is typed as `Api`, so an implementation that drifts from the contract wi
   translucent circles of the `sky` palette, a centimetre across (CSS `cm`, ≈ 38 px), placed mirrored a
   little below the middle of the picture, at 1/3 and 2/3 of the width of their own half — the medial
   points face the dividing line, the lateral ones the outer edges. The point itself is
-  `components/ui/MarkerSelect.tsx` — a marker over a picture that unfolds a short list of values on
-  hover: the panel fades in with a small scale from the edge it is anchored to and closes on mouse
-  leave, on Escape (the open list swallows the key instead of closing the window) or when the focus
-  leaves it. The marker knows nothing about joints: the descriptions — «Не сужена», «Сужена
-  незначительно», «Сужена», «Сужена значительно» — and the picked values are the window's own, so
-  the same component is ready for any other picture. The picked description shows as a denser circle
-  and a tick in the list, and it lives in the window's state: the fields describing the joint space
-  are still to be filled in, so nothing is entered or saved there yet. Closing the detail modal
-  closes both, because the joint space window is rendered by it and not by the study list, unlike
-  the two windows before it. The
+  `components/ui/MarkerSelect.tsx` — a marker over a picture that unfolds a short list of values
+  on hover — and the list does not pop up next to the circle: the circle itself stretches into it.
+  The panel starts as a transparent circle of the marker's size lying exactly over the button and
+  grows into a 208 px wide list (width, height and radius animate, then the rows fade in at the
+  end) and shrinks back on mouse leave, on Escape (the open list swallows the key instead of
+  closing the window) or when the focus leaves it. The marker knows nothing about joints: the
+  descriptions — «Не сужена», «Сужена незначительно», «Сужена», «Сужена значительно» — and the
+  picked values are the window's own, so the same component is ready for any other picture. The
+  picked description shows as a denser circle and a tick in the list, and it lives in the window's
+  state: the fields describing the joint space are still to be filled in, so nothing is entered or
+  saved there yet. Closing the detail modal closes both, because the joint space window is rendered
+  by it and not by the study list, unlike the two windows before it. The
   multiline field arrives non-empty: the choice of the previous step turns into the beginning of the
   study description — so far only for the knee joints, for example «В прямой проекции» →
   «Рентгенография коленных суставов в прямой проекции», «Правый прямая + боковая» →
