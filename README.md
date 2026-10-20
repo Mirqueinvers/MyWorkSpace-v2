@@ -295,12 +295,16 @@ Preload is typed as `Api`, so an implementation that drifts from the contract wi
   stands over the patient form): the chosen area and the typed description stay visible under it, and
   Escape closes only the upper window — the detail modal lets the key through while its joint space
   window is open. The joint space window repeats the size of the detail modal and shows the two knee
-  images as backgrounds (`src/renderer/src/assets/knee/knee-left.jpg` and `knee-right.jpg`): the left
-  joint fills the left half of the window, the right joint the right half. On every picture there are
+  images as backgrounds (`src/renderer/src/assets/knee/knee-left.jpg` and `knee-right.jpg`): the
+  right joint fills the left half of the window, the left joint the right half — the pictures are read
+  the way the radiograph is, as a front view, so the patient's right side falls on the viewer's left.
+  A joint is named by the patient's side and not by the half it is drawn on: the file names follow the
+  half, while the point labels and their ids follow the joint. On every picture there are
   two marked points of the joint space — the lateral and the medial one, four in total, two per joint:
   translucent circles of the `sky` palette, a centimetre across (CSS `cm`, ≈ 38 px), placed mirrored a
   little below the middle of the picture, at 1/3 and 2/3 of the width of their own half — the medial
-  points face the dividing line, the lateral ones the outer edges. The point itself is
+  side of every joint faces the dividing line (the midline of the body), the lateral one the outer
+  edge. The point itself is
   `components/ui/MarkerSelect.tsx` — a marker over a picture that unfolds a short list of values
   on hover — and the list does not pop up next to the circle: the circle itself stretches into it.
   The panel starts as a transparent circle of the marker's size lying exactly over the button and
@@ -313,7 +317,8 @@ Preload is typed as `Api`, so an implementation that drifts from the contract wi
   «Незначительно сужена», «Умеренно сужена», «Выраженно сужена», «Резко сужена» — and the
   picked values are the window's own, so the same component is ready for any other picture. The
   picked description shows as a denser circle and a tick in the list, and it lives in the window's
-  state. In the bar of the window, left of «✕», there is the **«Добавить»** button: it turns the
+  state. At the left edge of the bar of the window there is the **«Добавить»** button (the «✕» stays
+  at the right one): it turns the
   marked points into the phrase of the description and appends it to the multiline field of the detail
   modal as a new paragraph, after which the window closes — the text it has produced is visible in the
   field underneath, and there is nothing left to show over it. The phrase is assembled by

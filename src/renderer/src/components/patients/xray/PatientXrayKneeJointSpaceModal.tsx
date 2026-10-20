@@ -59,8 +59,10 @@ const JOINT_SPACE_DESCRIPTIONS = [
 type JointSpaceDescription = (typeof JOINT_SPACE_DESCRIPTIONS)[number]
 
 /**
- * The four points of the window, two per joint. The names are only for the state — the Russian labels
- * the user hears are set below, next to the anchors.
+ * The four points of the window, two per joint. A point is named by the joint it belongs to — the
+ * patient's side — and not by the half it is drawn on: the right joint occupies the left half of the
+ * picture (front view), so its points come first on screen. The names are only for the state; the
+ * Russian labels the user hears are set below, next to the anchors.
  */
 type JointSpacePointId = 'leftLateral' | 'leftMedial' | 'rightMedial' | 'rightLateral'
 
@@ -86,12 +88,16 @@ const JOINT_SPACE_POINT_PLACES: Record<JointSpacePointId, JointSpacePointPlace> 
   rightLateral: { joint: 'right', side: 'lateral' }
 }
 
-/** The four points in the order they are drawn: the left joint first, then the right one. */
+/**
+ * The four points listed for the phrase: the right joint first, because it is the one drawn on the
+ * left half of the picture. The order is only a listing — the phrase orders the points itself
+ * (`jointSpaceDescription` puts the left joint before the right one).
+ */
 const JOINT_SPACE_POINT_IDS: readonly JointSpacePointId[] = [
-  'leftLateral',
-  'leftMedial',
+  'rightLateral',
   'rightMedial',
-  'rightLateral'
+  'leftMedial',
+  'leftLateral'
 ]
 
 /**
@@ -104,7 +110,9 @@ const JOINT_SPACE_POINT_IDS: readonly JointSpacePointId[] = [
  *
  * The window sets the shape of the next step the way the detail window once set its own: it repeats
  * the size of that window on purpose — a step of the same flow must not read as a hint — and its body
- * shows the two knee images side by side (left joint on the left half, right joint on the right).
+ * shows the two knee images side by side: the right joint on the left half, the left joint on the
+ * right one, the way the radiograph itself is read (a front view, so the patient's right side falls on
+ * the viewer's left).
  * The described points do not stay behind in the window: «Добавить» in the bar turns them into the
  * phrase of the description (jointSpaceDescription) and hands it to the detail window, which appends
  * it to its multi-line field — that field is the only place the text lives. z-[60] is what puts this
@@ -176,15 +184,16 @@ export default function PatientXrayKneeJointSpaceModal({
           not by these rem values. */}
       <div className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
         {/* The bar holds «Добавить» and the «✕»: the window has nothing to name itself by — the button
-            that opened it already named it. «Добавить» sits left of the «✕» and is the only way the
-            window writes into the detail window underneath; ml-auto keeps both at the right edge. */}
+            that opened it already named it. «Добавить» is the only way the window writes into the detail
+            window underneath, so it takes the left edge of the bar, where the eye starts reading, and
+            mr-auto pushes the «✕» to the right edge. */}
         <header className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
           <button
             type="button"
             aria-label="Добавить описание суставной щели в текстовое поле"
             disabled={!hasDescribedPoints}
             onClick={addDescription}
-            className={`ml-auto ${addButtonClassName}`}
+            className={`mr-auto ${addButtonClassName}`}
           >
             Добавить
           </button>
@@ -199,20 +208,26 @@ export default function PatientXrayKneeJointSpaceModal({
           </button>
         </header>
 
-        {/* The body carries the two knee images as backgrounds: the left joint fills the left half
-            of the window, the right joint the right half. They are backgrounds rather than <img>
-            elements because they only frame the fields still to come — a background is clipped to
-            the panel and scales with it, so no absolute wrapper or object-fit is needed. bg-cover
-            keeps the aspect ratio of the picture while it fills its half; the neutral backdrop
-            shows through only if a half is wider than the image's proportions allow. */}
+        {/* The body carries the two knee images as backgrounds: the right joint fills the left half of
+            the window, the left joint the right half — the window is read the way the radiograph is, as
+            a front view, so the patient's right side falls on the viewer's left. A joint is named by
+            the patient's side and not by the half it is drawn on: the labels and the ids of the points
+            follow the joint, while the file names of the assets (knee-left / knee-right) follow the
+            half. They are backgrounds rather than <img> elements because they only frame the fields
+            still to come — a background is clipped to the panel and scales with it, so no absolute
+            wrapper or object-fit is needed. bg-cover keeps the aspect ratio of the picture while it
+            fills its half; the neutral backdrop shows through only if a half is wider than the
+            image's proportions allow. */}
         <div className="flex min-h-0 flex-1">
           {/* Each half is relative because it carries the points of its joint: the two are placed at
               1/3 and 2/3 of the half's width, so they stay on the image when the window is resized.
-              The pair is mirrored across the centre line — the medial points face each other at the
-              divider, the lateral ones sit at the outer edges: on the left picture 1/3 is the lateral
-              point and 2/3 the medial one, on the right picture the other way round. The anchor is all
-              the window decides; the marker itself and its list are `components/ui/MarkerSelect.tsx`,
-              while the descriptions offered and the picked ones are this window's own.
+              The pair is mirrored across the centre line, because the medial side of every joint faces
+              the middle of the picture (the midline of the body) and the lateral side the outer edge:
+              on the left picture 1/3 is the lateral point of the right joint and 2/3 its medial one,
+              on the right picture 1/3 is the medial point of the left joint and 2/3 its lateral one.
+              The anchor is all the window decides; the marker itself and its list are
+              `components/ui/MarkerSelect.tsx`, while the descriptions offered and the picked ones are
+              this window's own.
               The picture is a role="img" element of its own rather than the half itself: the points
               are buttons now, and everything inside role="img" is presentational — a control placed
               there would be invisible to assistive tech.
@@ -223,22 +238,22 @@ export default function PatientXrayKneeJointSpaceModal({
           <div className="relative h-full w-1/2">
             <div
               role="img"
-              aria-label="Рентгенограмма левого коленного сустава"
+              aria-label="Рентгенограмма правого коленного сустава"
               className="h-full bg-neutral-100 bg-cover bg-center bg-no-repeat"
               style={{ backgroundImage: `url(${kneeLeftImage})` }}
             />
             <MarkerSelect
-              label="Левая латеральная точка суставной щели"
+              label="Правая латеральная точка суставной щели"
               options={JOINT_SPACE_DESCRIPTIONS}
-              value={jointSpace.leftLateral}
-              onChange={(description) => setPointDescription('leftLateral', description)}
+              value={jointSpace.rightLateral}
+              onChange={(description) => setPointDescription('rightLateral', description)}
               className={`${jointSpacePointTop} left-1/3`}
             />
             <MarkerSelect
-              label="Левая медиальная точка суставной щели"
+              label="Правая медиальная точка суставной щели"
               options={JOINT_SPACE_DESCRIPTIONS}
-              value={jointSpace.leftMedial}
-              onChange={(description) => setPointDescription('leftMedial', description)}
+              value={jointSpace.rightMedial}
+              onChange={(description) => setPointDescription('rightMedial', description)}
               className={`${jointSpacePointTop} left-2/3`}
               align="end"
             />
@@ -248,23 +263,23 @@ export default function PatientXrayKneeJointSpaceModal({
           <div className="relative h-full w-1/2">
             <div
               role="img"
-              aria-label="Рентгенограмма правого коленного сустава"
+              aria-label="Рентгенограмма левого коленного сустава"
               className="h-full border-l border-neutral-200 bg-neutral-100 bg-cover bg-center bg-no-repeat"
               style={{ backgroundImage: `url(${kneeRightImage})` }}
             />
             <MarkerSelect
-              label="Правая медиальная точка суставной щели"
+              label="Левая медиальная точка суставной щели"
               options={JOINT_SPACE_DESCRIPTIONS}
-              value={jointSpace.rightMedial}
-              onChange={(description) => setPointDescription('rightMedial', description)}
+              value={jointSpace.leftMedial}
+              onChange={(description) => setPointDescription('leftMedial', description)}
               className={`${jointSpacePointTop} left-1/3`}
               align="end"
             />
             <MarkerSelect
-              label="Правая латеральная точка суставной щели"
+              label="Левая латеральная точка суставной щели"
               options={JOINT_SPACE_DESCRIPTIONS}
-              value={jointSpace.rightLateral}
-              onChange={(description) => setPointDescription('rightLateral', description)}
+              value={jointSpace.leftLateral}
+              onChange={(description) => setPointDescription('leftLateral', description)}
               className={`${jointSpacePointTop} left-2/3`}
               align="end"
             />
