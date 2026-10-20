@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   jointSpaceDescription,
@@ -59,6 +59,25 @@ const JOINT_SPACE_DESCRIPTIONS = [
 type JointSpaceDescription = (typeof JOINT_SPACE_DESCRIPTIONS)[number]
 
 /**
+ * Characteristics the card over the pictures asks for: how the process affects the two joints and
+ * how the gap narrows. The strings are user-facing, therefore Russian; they are the options
+ * themselves and nothing else — the group shows every one of them, so a value has no separate label.
+ */
+const PROCESS_CHARACTERS = ['Симметричный', 'Ассиметричный'] as const
+const NARROWING_CHARACTERS = ['Равномерно', 'Неравномерно'] as const
+
+type ProcessCharacter = (typeof PROCESS_CHARACTERS)[number]
+type NarrowingCharacter = (typeof NARROWING_CHARACTERS)[number]
+
+/**
+ * The card opens on these two: a symmetric process with an unevenly narrowed gap is the picture the
+ * window is opened for, so the usual answer needs no click. Both stay in the window's state — the
+ * study stores neither of them, so a reopened window starts from the defaults again.
+ */
+const DEFAULT_PROCESS_CHARACTER: ProcessCharacter = 'Симметричный'
+const DEFAULT_NARROWING_CHARACTER: NarrowingCharacter = 'Неравномерно'
+
+/**
  * The four points of the window, two per joint. A point is named by the joint it belongs to — the
  * patient's side — and not by the half it is drawn on: the right joint occupies the left half of the
  * picture (front view), so its points come first on screen. The names are only for the state; the
@@ -100,6 +119,59 @@ const JOINT_SPACE_POINT_IDS: readonly JointSpacePointId[] = [
   'leftLateral'
 ]
 
+const choiceButtonClassName = (isPicked: boolean): string =>
+  'min-w-0 flex-1 cursor-pointer rounded-md border px-2 py-1 text-xs leading-none whitespace-nowrap ' +
+  'transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 ' +
+  'focus-visible:ring-sky-300 ' +
+  (isPicked
+    ? 'border-transparent bg-sky-700 font-medium text-white'
+    : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400 hover:text-neutral-900')
+
+interface CharacterChoiceProps<T extends string> {
+  /** Caption of the group, user-facing: «Характер процесса», «Характер сужения». */
+  caption: string
+  options: readonly T[]
+  value: T
+  onChange: (value: T) => void
+}
+
+/**
+ * One group of the card over the pictures: the caption, and under it the options in one row with the
+ * picked one filled. Toggle buttons with `aria-pressed` rather than a dropdown: the choices are two
+ * short words each, and the app keeps such pairs visible (the presets of the time picker and the
+ * calendar cells are the same). The caption names the group for assistive tech as well, hence
+ * `aria-labelledby` over a second label.
+ */
+function CharacterChoice<T extends string>({
+  caption,
+  options,
+  value,
+  onChange
+}: CharacterChoiceProps<T>): React.JSX.Element {
+  const captionId = useId()
+
+  return (
+    <div role="group" aria-labelledby={captionId} className="flex flex-col gap-1">
+      <span id={captionId} className="text-[0.62rem] leading-none text-neutral-500">
+        {caption}
+      </span>
+      <div className="flex gap-1">
+        {options.map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={option === value}
+            onClick={() => onChange(option)}
+            className={choiceButtonClassName(option === value)}
+          >
+            {option}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 /**
  * Window of the joint space of the knee joints: it is opened by the «Суставная щель» button in the
  * fourth quarter of the detail window (PatientXrayStudyDetailModal), and — unlike the area modal,
@@ -138,6 +210,14 @@ export default function PatientXrayKneeJointSpaceModal({
   // stores none of them, so a reopened window starts empty — and only the phrase built from them
   // travels up, once, through onAddText.
   const [jointSpace, setJointSpace] = useState<JointSpacePoints>(EMPTY_JOINT_SPACE_POINTS)
+
+  // The two characteristics of the card over the pictures: they live next to the points, and, unlike
+  // them, always hold a value — the window asks for an answer that is already given.
+  const [processCharacter, setProcessCharacter] =
+    useState<ProcessCharacter>(DEFAULT_PROCESS_CHARACTER)
+  const [narrowingCharacter, setNarrowingCharacter] = useState<NarrowingCharacter>(
+    DEFAULT_NARROWING_CHARACTER
+  )
 
   const setPointDescription = (
     point: JointSpacePointId,
@@ -218,7 +298,27 @@ export default function PatientXrayKneeJointSpaceModal({
             wrapper or object-fit is needed. bg-cover keeps the aspect ratio of the picture while it
             fills its half; the neutral backdrop shows through only if a half is wider than the
             image's proportions allow. */}
-        <div className="flex min-h-0 flex-1">
+        <div className="relative flex min-h-0 flex-1">
+          {/* The card of the characteristics of the process: in the middle of the window and a little
+              below its top edge, because the two answers describe both joints at once and belong to
+              none of the points — hence a card of its own over the pictures instead of a third value
+              in a marker. z-20 keeps it above the lists of the points (`z-10`), which unfold further
+              down. */}
+          <div className="absolute top-6 left-1/2 z-20 flex w-full max-w-xs -translate-x-1/2 flex-col gap-2.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-lg shadow-neutral-900/10">
+            <CharacterChoice
+              caption="Характер процесса"
+              options={PROCESS_CHARACTERS}
+              value={processCharacter}
+              onChange={setProcessCharacter}
+            />
+            <CharacterChoice
+              caption="Характер сужения"
+              options={NARROWING_CHARACTERS}
+              value={narrowingCharacter}
+              onChange={setNarrowingCharacter}
+            />
+          </div>
+
           {/* Each half is relative because it carries the points of its joint: the two are placed at
               1/3 and 2/3 of the half's width, so they stay on the image when the window is resized.
               The pair is mirrored across the centre line, because the medial side of every joint faces

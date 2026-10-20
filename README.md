@@ -317,7 +317,15 @@ Preload is typed as `Api`, so an implementation that drifts from the contract wi
   «Незначительно сужена», «Умеренно сужена», «Выраженно сужена», «Резко сужена» — and the
   picked values are the window's own, so the same component is ready for any other picture. The
   picked description shows as a denser circle and a tick in the list, and it lives in the window's
-  state. At the left edge of the bar of the window there is the **«Добавить»** button (the «✕» stays
+  state. Over the pictures, slightly below their top edge and in the middle of the window, floats a
+  card of its own with two groups of exclusive choices — a caption and, under it, both options as
+  toggle buttons, the picked one filled with the primary colour: «Характер процесса» —
+  «Симметричный» (chosen by default) or «Ассиметричный» — and under it «Характер сужения» —
+  «Равномерно» or «Неравномерно» (chosen by default). The card describes both joints at once and
+  belongs to none of the points, which is why it is a card over the pictures rather than a third
+  value in a marker; the choices stay in the window's state and do not reach the phrase yet — the
+  phrase is built from the marked points only. At the left edge of the bar of the window there is
+  the **«Добавить»** button (the «✕» stays
   at the right one): it turns the
   marked points into the phrase of the description and appends it to the multiline field of the detail
   modal as a new paragraph, after which the window closes — the text it has produced is visible in the
