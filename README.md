@@ -9,26 +9,41 @@ All data lives in a local SQLite database (Prisma ORM), inside the app's userDat
 > exactly as they appear on screen (`«Добавить пациента»`, `ДД.ММ.ГГГГ`); the prose around them is
 > English.
 
+## Contents
+
+- [Scripts](#scripts)
+- [First run on a new machine](#first-run-on-a-new-machine)
+- [Project layout](#project-layout)
+- [Process contract](#process-contract)
+- [Time and time zones](#time-and-time-zones)
+- [Prisma / SQLite notes](#prisma--sqlite-notes)
+- [Patient data](#patient-data)
+- [X-ray studies](#x-ray-studies)
+- [Packaging](#packaging)
+- [Service scripts](#service-scripts)
+- [Headless verification](#headless-verification)
+
 ## Scripts
 
-| Command                   | Description                                                          |
-| ------------------------- | -------------------------------------------------------------------- |
-| `npm run dev`             | Start Electron app in development (HMR)                              |
-| `npm run build`           | Type-check + production build into `out/`                            |
-| `npm run build:win`       | Build + package Windows installer (electron-builder)                 |
-| `npm run typecheck`       | TypeScript checks for main/preload and renderer                      |
-| `npm run lint`            | ESLint + Prettier checks                                             |
-| `npm run format`          | Format with Prettier                                                 |
-| `npm run prisma:generate` | Generate Prisma Client into `src/main/generated/prisma`              |
-| `npm run prisma:migrate`  | Create/apply dev migration (`prisma migrate dev`)                    |
-| `npm run prisma:studio`   | Open Prisma Studio                                                   |
-| `npm run db:import`       | Transfer patients and X-ray studies from the v1 database             |
-| `npm run db:inspect`      | Show the database contents: tables, row counts, schema               |
-| `npm run db:rmis-links`   | Build the RSIM link constants from the `rmis_url` values             |
-| `npm run db:inspect-rmis` | Check the links the code builds against the database (byte for byte) |
-| `npm run db:rmis-id`      | Move RSIM ids out of the links and drop the `rmis_url` column        |
+| Command                                                    | Description                                     |
+| ---------------------------------------------------------- | ----------------------------------------------- |
+| `npm run dev`                                              | Electron app in development (HMR)               |
+| `npm start`                                                | Preview the production build                    |
+| `npm run build`                                            | Type-check + production build into `out/`       |
+| `npm run build:unpack`                                     | Build and unpack into `dist/` (no installer)    |
+| `npm run build:win`                                        | Build + package the Windows installer           |
+| `npm run build:mac` / `build:linux`                        | The same for macOS / Linux                      |
+| `npm run typecheck`                                        | TypeScript checks for main/preload and renderer |
+| `npm run lint`                                             | ESLint (cached)                                 |
+| `npm run format`                                           | Format with Prettier                            |
+| `npm run prisma:generate`                                  | Generate the client into `src/main/generated`   |
+| `npm run prisma:migrate`                                   | Create/apply a dev migration                    |
+| `npm run prisma:studio`                                    | Open Prisma Studio                              |
+| `npm run db:import`                                        | One-shot transfer from the v1 database          |
+| `npm run db:inspect`                                       | Tables, row counts and DDL of the database      |
+| `npm run db:rmis-links` / `db:inspect-rmis` / `db:rmis-id` | One-shot RSIM link utilities                    |
 
-`postinstall` runs `prisma generate` (the generated client is not stored in git) and
+`postinstall` runs `prisma generate` (the client is not stored in git) and
 `electron-builder install-app-deps` (rebuild of `better-sqlite3` against Electron).
 
 ## First run on a new machine
@@ -36,373 +51,137 @@ All data lives in a local SQLite database (Prisma ORM), inside the app's userDat
 1. `Copy-Item .env.example .env` — the Prisma CLI reads `DATABASE_URL` from `.env`.
 2. `npm install` — generates the Prisma Client and rebuilds the native modules.
 3. `npm run dev` — the app creates the runtime database and its tables.
-4. `npm run db:import -- "C:\path\to\v1.db"` — transfer of patients and X-ray studies
-   (see below).
+4. `npm run db:import -- "C:\path\to\v1.db"` — transfer of patients and X-ray studies (see below).
 
 ## Project layout
 
 ```
 src/
-  shared/     Contract exchanged between the processes
-    ipc.ts              IPC types + shared values (default time, repeat options)
-    rmis.ts             RSIM links: building the three links from a patient id, parsing an id out of a link
-    rmis-links.json     RSIM address and a snapshot of the service-list state (generated by a script)
+  shared/     contract exchanged between the processes
+    ipc.ts              IPC types + shared constants (DEFAULT_REMINDER_TIME, REMINDER_REPEATS, XRAY_* lists)
+    rmis.ts             RSIM links: build from a patient id, parse an id out of a link
+    rmis-links.json     RSIM address + service-list snapshot (generated by a script)
   main/       Electron main process (Node)
-    index.ts            window, IPC, single-instance lock
-    db.ts               Prisma Client singleton (SQLite via better-sqlite3 adapter)
-    patients.ts         search, creation, editing and deletion of rows in patients (row cache in memory)
-    xray.ts             patient X-ray studies: reading xray_studies and adding a new one
-    reminders.ts        reminders: CRUD + notification scheduler
-    smoke.ts            headless check of Prisma/SQLite (SMOKE_TEST=1)
-    generated/prisma/   Generated Prisma Client (do not edit)
-  preload/    Preload scripts (contextBridge); types come from @shared/ipc
-  renderer/   React renderer (Tailwind CSS)
-    src/App.tsx         window shell: titlebar, navigator, active section, right panel
-    src/components/     components laid out by role and feature:
-      layout/             window shell: TitleBar, Navigator, ClockBlock (clock, calendar, reminders)
-      views/              top-level section pages: HomeView, JournalsView
-      patients/           the "Patients" feature: PatientsView (search + add button), PatientCard, PatientTabs (card sections and the "New study" button), PatientFormModal (creation, editing and deletion)
-        xray/             the "X-ray" section: PatientXrayStudies (card tab), PatientXrayStudyFormModal (new study form), PatientXrayStudyAreaModal (study area modal), PatientXrayStudyDetailModal (modal shown after a projection is picked), PatientXrayKneeJointSpaceModal (the knee joint space window opened by the detail modal), PatientXrayReferredByPicker (the "Referred by" field with suggestions)
-      reminders/          the "Reminders" feature: Reminders and its parts (date/time/repeat pickers, text field)
-      ui/                 reusable primitives: Toast (transient banner), ConfirmDialog (confirmation of an irreversible action), MarkerSelect (a marker over a picture that unfolds a short list of values on hover)
-    src/lib/            utilities and hooks: calendar.ts (calendar and the ДД.ММ.ГГГГ date format), toast.ts, xray.ts (study field conversions, the per-date tree and the useXrayStudies hook)
-scripts/
-  import-v1-db.mjs      one-shot transfer of patients and X-ray studies from the v1 database
-  inspect-db.mjs        SQLite database diagnostics (tables, rows, DDL)
-  build-rmis-links.mjs  RSIM link constants from the rmis_url values (one-shot)
-  inspect-rmis-urls.mjs check of the links the code builds against the stored ones (byte for byte)
-  drop-rmis-url.mjs     one-shot move of RSIM ids out of the links and removal of the rmis_url column
-  stop-app.ps1          stop a running instance of the app
-  lib/app-paths.mjs     path to the app's runtime database for the scripts
-  lib/rmis-url.mjs      parsing and building of RSIM links for the scripts
-prisma/
-  schema.prisma
-  migrations/
-prisma7.config.ts       Prisma 7 config (datasource URL is read from .env)
+    index.ts            window, IPC handlers, single-instance lock
+    db.ts               Prisma Client singleton + runtime schema bootstrap
+    patients.ts         patients: search / create / update / delete (+ in-memory cache)
+    xray.ts             xray_studies: read + create, «Направил» suggestions
+    reminders.ts        reminders CRUD + notification scheduler
+    smoke.ts            headless self-check (SMOKE_TEST=1)
+    generated/prisma/   generated client — do not edit
+  preload/    contextBridge bridge, typed against `Api` from @shared/ipc
+  renderer/   React renderer
+    src/App.tsx         window shell: titlebar + navigator + active view + right panel
+    src/components/     layout/ (TitleBar, Navigator, ClockBlock), views/, patients/ (+ xray/),
+                        reminders/, ui/ (Toast, ConfirmDialog, DatePicker, Select, MarkerSelect)
+    src/lib/            calendar.ts, toast.ts, xray.ts (pure helpers + useXrayStudies)
+    src/assets/         main.css, knee/ (joint space pictures)
+scripts/      import-v1-db.mjs, inspect-db.mjs, build-rmis-links.mjs, inspect-rmis-urls.mjs,
+              drop-rmis-url.mjs, stop-app.ps1, lib/(app-paths.mjs, rmis-url.mjs)
+prisma/       schema.prisma, migrations/
+electron-builder.yml, electron.vite.config.ts, prisma7.config.ts, tsconfig*.json
 ```
 
 ## Process contract
 
-IPC types and the values several processes need at once live in `src/shared/ipc.ts`
-(alias `@shared`, configured in `electron.vite.config.ts` and both tsconfigs).
-There is no need to copy them per process: types are erased at build time, while the shared
-constants (for example, the default notification time) end up in the bundle of every process.
-Preload is typed as `Api`, so an implementation that drifts from the contract will not compile.
+`renderer → preload (contextBridge) → ipcMain → Prisma/SQLite`. The renderer never touches
+Node, Electron or Prisma — it calls `window.api.*` only. Types and the values several processes
+need at once live in `src/shared/ipc.ts` (alias `@shared`), and preload is typed as `Api`, so an
+implementation that drifts from the contract does not compile. Channels are named
+`domain:action` (`patients:search`, `xray:add`, `reminders:list`, …).
 
 ## Time and time zones
 
-- Reminders live in the local time of the machine: `date` — 'YYYY-MM-DD', `time` — 'HH:MM',
+- Reminders live in the local time of the machine: `date` — `'YYYY-MM-DD'`, `time` — `'HH:MM'`,
   `nextAt` — the computed moment of firing.
-- The clock and the calendar in the right panel show Moscow time (Europe/Moscow).
-  If the PC is configured for another time zone, those blocks and the reminders belong to
-  different zones.
+- The clock and the calendar in the right panel show Moscow time (Europe/Moscow). If the PC is
+  configured for another time zone, those blocks and the reminders belong to different zones —
+  this difference is deliberate.
 - A one-off reminder "for today" whose time has already passed fires immediately after it is
-  added — the hint in the form says so.
+  added; the hint in the form says so.
 
 ## Prisma / SQLite notes
 
-- The Prisma Client is generated **into the source tree** and bundled by electron-vite.
-- The runtime SQLite file is created in the Electron `userData` directory (`myworkspace.db`),
-  so the app stays writable both in dev and packaged mode.
+- The Prisma Client is generated into the source tree and bundled by electron-vite; run
+  `npm run prisma:generate` after a schema change.
+- The runtime database is created in the Electron `userData` directory (`myworkspace.db`), so the
+  app stays writable both in dev and packaged mode.
 - The runtime schema is created by code (`ensureDatabaseSchema` in `src/main/db.ts`), not by
-  migrations: the app never runs `prisma migrate`. That is why, when you change
-  `prisma/schema.prisma`, duplicate the DDL in `ensureDatabaseSchema` and create a migration for
-  `dev.db`.
-- The patients table is set up in the same way: the migration `*_add_patients` (creates `patients`
-  in `dev.db`) plus `ensurePatientsTable` in `src/main/db.ts` (creates it in the runtime database).
-  The one-off transitions the v1 database needed (`rmis_url` → `rmis_patient_id`) have been removed
-  from the code: a new database is created in the required shape straight away, and the data is
-  brought over by the transfer.
-- The X-ray studies table follows the same pattern: the migration `*_add_xray_studies`
-  (`xray_studies` in `dev.db` with a foreign key to `patients`) plus `ensureXrayStudiesTable`
-  in `src/main/db.ts` for the runtime database.
+  migrations: the app never runs `prisma migrate`. Three places stay in sync — `prisma/schema.prisma`,
+  a new folder in `prisma/migrations/`, and the idempotent bootstrap in `db.ts`.
 - `better-sqlite3` is a native module: after changing the Electron version run
-  `npx electron-builder install-app-deps` to rebuild it against Electron.
+  `npx electron-builder install-app-deps`.
 - Local dev database: `dev.db` (created by `npm run prisma:migrate`), gitignored.
 
 ## Patient data
 
-- The `patients` table is v2's own table: the app searches patients in it, edits the card and
-  creates new rows (`addPatient` in `src/main/patients.ts`). The only link to the previous program
-  is the one-shot transfer of data from v1 (see below).
-- A single modal serves both actions — `components/patients/PatientFormModal.tsx`: `mode="edit"`
-  opens from the pencil icon on the card, `mode="create"` — from the **«Добавить пациента»** button
-  in an empty search result and in the empty-database banner. On creation the surname, given name,
-  patronymic and birth date are required, while the address and the RSIM id may be left empty;
-  «Сохранить» comes to life once the required fields are filled in (in editing — once something has
-  changed). The date and RSIM fields are shared: the date is entered with the `ДД.ММ.ГГГГ` mask, and
-  a link pasted from the browser into the RSIM id field turns into an id immediately.
-- After creation the patient appears in the search result, their card opens, and the patient counter
-  is refreshed — which is why the "database is empty" banner disappears.
-- Deletion happens from the same place, from the card's editing mode: on the left in the footer
-  there is the red **«Удалить пациента»** button, which raises `components/ui/ConfirmDialog.tsx` with
-  the question and the full name (the action is irreversible, so it never runs without
-  confirmation). A successful deletion (`deletePatient` in `src/main/patients.ts`; the search cache
-  is reset immediately, as with the app's other writes) closes the card, removes the row from the
-  result, decrements the patient counter and shows the **«Пациент удалён»** banner. The banner is
-  drawn by `PatientsView`: by that moment the card with its own `Toast` has already been unmounted.
-- The birth date is stored as eight digits (`12101990`) and shown in the UI as `12.10.1990`; the
-  conversion both ways is done by `formatBirthDate` and `toStorageBirthDate` in
-  `src/main/patients.ts`. `created_at` is an ISO string, written by the code when the row is created
-  (the field is never read anywhere).
-- An RSIM patient is stored as a numeric id (`rmis_patient_id`), and the links are built by code
-  (`src/shared/rmis.ts`) — on the card, under the address, there are three buttons: **«Услуга»**
-  (`/cases/service/new`), **«Карта пациента»** (`/cases/tree`) and **«БЦА»**
-  (`/cases/patient/<id>/service/new`). The click is intercepted by `setWindowOpenHandler`
-  in `src/main/index.ts` and calls `shell.openExternal`; without an id all three buttons are grey
-  and cannot be clicked. The "digits or a link from RSIM" check is repeated by main in
-  `preparePatientData`.
-- Below the RSIM buttons come the card sections (`components/patients/PatientTabs.tsx`): a navigator
-  strip with the tabs **«Рентген»**, **«Флюорография»**, **«УЗИ»**, **«Дерматолог»**,
-  **«Мед. осмотры»**, **«Больничные листы»** and **«Справки»**, and under it a separate content
-  card. The headings and the window are separated on purpose: the strip has its own light background
-  and its own border, there is a gap between it and the window, so the tabs read as a section
-  switcher instead of blending with what is shown inside. The window takes the remaining height of
-  the card, and the content scrolls inside it, so the header with the full name and the buttons does
-  not scroll away. The window gets its height through the `min-h-0` chain (`<main>` in
-  `src/renderer/src/App.tsx`, the patient card, the section window): without `min-h-0` on `<main>`
-  the card stretched with the content of the list and slid past the bottom edge of the window, and
-  there was no scrolling at all. The padding is split: the vertical one (`py-4`) stays on the
-  window — then the top of the scroll area coincides with the header row of the studies table, and
-  the header stays in place while scrolling while the rows go under it; the horizontal one (`px-4`)
-  is taken by the content — otherwise the scrollbar would eat into the field. The scrollbar itself
-  is hidden (`no-scrollbar`) — as in the patient form modal and in the study modal: it would run
-  over the content of the section.
-  Only «Рентген» has data (see below); the other sections are a skeleton for the future storage of
-  images, examinations and documents: the panel shows a hint about what will appear here. Switching
-  follows the rules of the `tab` role (a single entry point into the focus strip, the arrow keys and
-  Home/End move the selection together with the focus).
-- The number of a patient's X-ray studies sits as a badge on the **«Рентген»** tab itself. The data
-  is loaded by the navigator (`useXrayStudies` in `src/renderer/src/lib/xray.ts`), not by the
-  section panel: that way the number is visible before the section is opened, and switching tabs
-  does not re-fetch the list. The number is duplicated in words in the tab's `aria-label` — as with
-  scheduled reminders.
-- Clicking the full name or the birth date on the card copies to the clipboard the search key of the
-  same kind the search understands (`кдю12101990`) — with it the patient is found in a single query.
-  The confirmation is shown by a transient banner in the centre of the work area, slightly below the
-  navigator (`components/ui/Toast.tsx` and the `useToast` hook from `lib/toast.ts`).
-- This is done this way because v1 kept the link in full (`rmis_url`): for 3039 patients it was the
-  same text of ~1.8 KB (the service-list state — organisation, period, table columns), differing
-  only in the `value=<id>` value. In the database that is 4.66 MB of repeated text, and just as much
-  in memory in the search cache.
-- The RSIM address and the snapshot of the service-list state are constants in
-  `src/shared/rmis-links.json`; they are built by `npm run db:rmis-links` by parsing the stored
-  links, and `npm run db:inspect-rmis` checks that the code builds the same addresses that used to
-  be in the database (0 mismatches over 3039 rows; the known RSIM variants — `label=<id>` in the
-  card and the hash of the service form — are reported separately, the code does not reproduce
-  them). Both scripts and `npm run db:rmis-id` are one-off transition tools: the path to a database
-  with `rmis_url` (v1 or a backup) must be passed to them explicitly, the runtime database no longer
-  has such a column.
-- v1 data transfer: `npm run db:import -- "<path to the v1 database>"` (paths can also be passed
-  with the `--src`/`--dst` flags; the source can be put into `.env` as the `V1_DB_PATH` variable).
-  The script loads rows into `patients` and `xray_studies` (the order matters: studies reference the
-  patient by a foreign key), parsing the RSIM id out of the `rmis_url` links, and verifies the
-  contents of the source and the target table by table (`sha256` per column). Run it **once**: it
-  overwrites the tables completely, so a repeated run would wipe the patients and studies created in
-  v2.
-- The table schema is defined by the migrations `prisma/migrations/*_add_patients` and
-  `*_add_xray_studies`, and the import script takes the DDL from the same place — a populated
-  database is arranged exactly like one created "from scratch". Tables the source does not have (the
-  old v1 database) it skips with a warning instead of failing.
-- The script requires Node.js 22.13+ (the built-in `node:sqlite`) and at least one prior launch of
-  the app (so that the runtime database exists).
-- The search reads the table once and keeps the parsed rows in memory: the freshness of the cache is
-  checked by the row count and the maximum id, so after an import the app does not need a restart.
-  The app's own writes (`addPatient`/`updatePatient`/`deletePatient`) reset the cache immediately.
-- Real patient data never reaches the repository: `*.db` is in `.gitignore`.
+- The `patients` table is v2's own table. The search reads it once and keeps the parsed rows in
+  memory; the cache is checked by the row count and the maximum id, so after an import the app
+  does not need a restart. The app's own writes reset it immediately (`src/main/patients.ts`).
+- One modal serves creation and editing (`components/patients/PatientFormModal.tsx`): surname,
+  given name, patronymic and birth date are required, the address and RSIM id may stay empty.
+  Deletion is in its footer, behind `ui/ConfirmDialog.tsx` — the action is irreversible.
+  The **«Пациент удалён»** toast is drawn by `PatientsView`: by that moment the card is unmounted.
+- The birth date is stored as eight digits (`12101990`) and shown as `12.10.1990`
+  (`formatBirthDate` / `toStorageBirthDate`). `created_at` is an ISO string written on create and
+  never read.
+- An RSIM patient keeps a numeric `rmis_patient_id`. The three links — **«Услуга»**,
+  **«Карта пациента»**, **«БЦА»** — are built by `src/shared/rmis.ts` from
+  `src/shared/rmis-links.json` and opened by `shell.openExternal` (`setWindowOpenHandler` in
+  `src/main/index.ts`); without an id all three are disabled.
+- Clicking the full name or the birth date copies the search key the search understands
+  (`кдю12101990`).
+- Card sections (`components/patients/PatientTabs.tsx`): **«Рентген»**, **«Флюорография»**,
+  **«УЗИ»**, **«Дерматолог»**, **«Мед. осмотры»**, **«Больничные листы»**, **«Справки»**. Only
+  «Рентген» has data; the rest are placeholders for future storage.
+- v1 transfer: `npm run db:import -- "<path to the v1 database>"` (or `--src`/`--dst`, or
+  `V1_DB_PATH` in `.env`). It takes the DDL from the migrations, keeps the ids, and verifies the
+  result with `sha256` per column. Run it **once**: it overwrites both tables completely. The app
+  must be closed (`scripts/stop-app.ps1`), and Node.js 22.13+ is required (`node:sqlite`).
 
 ## X-ray studies
 
-- The `xray_studies` table is the content of the **«Рентген»** tab on the patient card. Rows arrive
-  in two ways: through the one-shot transfer from v1 (where the X-ray journal wrote the studies) and
-  from the "New study" form — with a button in the navigator of the card's sections. The columns
-  repeat v1 (`patient_id`, `study_date`, `description` and the rest), and the transferred rows are
-  stored "byte for byte", so `patient_id` points to the same id as the `patients` row (the transfer
-  keeps the ids explicitly).
-- A patient's studies go away together with the patient: `deletePatient` (`src/main/patients.ts`)
-  cleans them up in a single transaction with the deletion of the card. This is done because the
-  SQLite connection is opened without foreign keys enabled — `ON DELETE CASCADE` from the DDL cannot
-  be relied on, and without the explicit cleanup the rows would be left without a patient.
-- Reading is done by `listXrayStudies` and `countXrayStudies` (`src/main/xray.ts`) over the channels
-  `xray:studies` / `xray:count`; the renderer receives `XrayStudyDto[]` and renders the list with the
-  newest on top (`components/patients/xray/PatientXrayStudies.tsx`). The state of the section is held
-  by the `useXrayStudies` hook (`src/renderer/src/lib/xray.ts`), the panel only shows what has
-  already been loaded — which is why the studies counter can sit in the navigator next to the tab.
-- Creating a row is done by `addXrayStudy` over the `xray:add` channel. The field values are checked
-  against the lists from `src/shared/ipc.ts` (`XRAY_STUDY_AREAS`, `XRAY_STUDY_TYPES`,
-  `XRAY_CASSETTES`, `XRAY_STUDY_COUNTS`): the form selects are drawn from the same lists, so a
-  "custom" value means a corrupted request rather than a user choice. Main checks the patient itself:
-  SQLite foreign keys are off (the same reason `deletePatient` cleans the studies up manually), and
-  without the check the row would be left without a patient. `created_at` is filled with an ISO
-  string, and `description` with an empty one: the form has no description, it is written during the
-  imaging.
-- The **«Новое исследование»** button sits between the section strip and the content window and is
-  visible only on «Рентген»: the window creates an X-ray row, not a document of another section. The
-  date is entered as ДД.ММ.ГГГГ (today by default) and goes into `study_date` as an ISO string — the
-  format helpers are shared with the patient's birth date (`lib/calendar.ts`), and main repeats the
-  check that the date exists. After saving, the list is re-read silently (`refresh` in
-  `useXrayStudies`, without a "Загрузка…" state): the new row appears as a branch of its own date,
-  the tab badge is refreshed, and the confirmation is shown by the **«Исследование добавлено»**
-  banner. Clicking the backdrop does not close the modal: a half-filled form must not vanish on a
-  miss next to the button — the exit remains via «✕», «Отмена» and Escape, and none of them works
-  while the write is in flight.
-- The **«Направил»** field in the form suggests doctors who have already referred studies:
-  `listReferredBy` returns the unique non-empty `referred_by` values over the whole table (channel
-  `xray:referred-by`), so the list grows on its own — a new name appears in the suggestions from the
-  next opening of the form, and from v1 it already holds «Хирург», «Терапевт», «ФЛ дообследование»
-  and the rest. Sorting is `localeCompare('ru')` in JS, not `ORDER BY`: SQLite compares Cyrillic by
-  bytes. The suggestions are a convenience: if the list failed to load, the field stays a plain text
-  input (`PatientXrayReferredByPicker`).
-- The list is a table with a column per study field, and its header is pinned (the section window
-  scrolls, its scrollbar hidden): **Дата · Вид · Область · Кассета · Снимков · Доза · Направил ·
-  Диагноз**. The service columns `id`, `patient_id` and `created_at` are not shown: on a patient card
-  they mean nothing. The date is rendered as `ДД.ММ.ГГГГ`, empty fields as a dash, and the shared
-  conversions live in `src/renderer/src/lib/xray.ts`.
-- Column widths are set in advance (`colgroup`), otherwise the browser computes them from the content
-  of the visible rows and the columns jump when a day is collapsed: a collapsed branch takes its data
-  out of that computation. «Дата» is measured by the date itself (as a fraction it would shrink and
-  run into «Вид»), the others are fractions of the free space, and long words wrap inside the cell
-  (`wrap-anywhere`) instead of widening the column.
-- A tree by date: every day in the list is a branch, even if that day has a single study. The header
-  of a branch (chevron and date) collapses and expands the rows, and in a collapsed branch the date
-  stays visible — it shows what is hidden. The date sits in its own «Дата» column (as in the former
-  flat list), so when expanded it does not run into «Вид» and the neighbouring columns, while the
-  rows inside a branch carry only the tree guide (`├` / `└`) instead of the date. The branches are
-  built by `groupStudiesByDate` (`src/renderer/src/lib/xray.ts`), and the row order (newest on top)
-  is preserved.
-- Clicking a row opens the study area modal
-  (`components/patients/xray/PatientXrayStudyAreaModal.tsx`): it determines the study area of the row
-  — a search field on top, and under it a grid of buttons in two columns. The buttons are
-  placeholders for now: the names of the areas are not filled in yet, and the modal sets the shape of
-  the future choice; the search filters the buttons by caption without regard to case. Clicking an
-  area button opens a second set — the buttons of that area, different for every area: these are the
-  projections the area is imaged in, and they live next to the area names, in
-  `STUDY_AREA_SUB_OPTIONS`. The areas have different numbers of buttons, from one to eight: each area
-  has its own list, and the modal draws whatever is listed in it. The set takes the place of the
-  first set instead of standing next to it: the refinement goes step by step, and twenty areas would
-  otherwise crowd the second set out of the modal. Back to the areas lead the button with the name of
-  the open area in the modal header — it is also what names the open set — and typing into the search
-  field: the query searches areas, so it closes the second set instead of filtering it.
-  «Универсальное» has no second set: it is a study without an area refinement, so clicking it leaves
-  the list of areas in place. Clicking a sub-option button opens a separate modal
-  (`components/patients/xray/PatientXrayStudyDetailModal.tsx`) with a three-to-one split: three
-  quarters of the width are taken by the fields — a multiline one, and a single-line one under it —
-  and the fourth holds the place next to them: for the **knee joints** it carries the
-  **«Суставная щель»** button, while any other area leaves the quarter empty. The button opens a joint
-  space modal of its own (`components/patients/xray/PatientXrayKneeJointSpaceModal.tsx`) — a separate
-  component, since the joint space of the knee joints is described on its own. It does not take the
-  place of the detail modal but **stands on top of it** (`z-[60]` over `z-50`, the way `ConfirmDialog`
-  stands over the patient form): the chosen area and the typed description stay visible under it, and
-  Escape closes only the upper window — the detail modal lets the key through while its joint space
-  window is open. The joint space window repeats the size of the detail modal and shows the two knee
-  images as backgrounds (`src/renderer/src/assets/knee/knee-left.jpg` and `knee-right.jpg`): the
-  right joint fills the left half of the window, the left joint the right half — the pictures are read
-  the way the radiograph is, as a front view, so the patient's right side falls on the viewer's left.
-  A joint is named by the patient's side and not by the half it is drawn on: the file names follow the
-  half, while the point labels and their ids follow the joint. On every picture there are
-  two marked points of the joint space — the lateral and the medial one, four in total, two per joint:
-  translucent circles of the `sky` palette, a centimetre across (CSS `cm`, ≈ 38 px), placed mirrored a
-  little below the middle of the picture, at 1/3 and 2/3 of the width of their own half — the medial
-  side of every joint faces the dividing line (the midline of the body), the lateral one the outer
-  edge. The point itself is
-  `components/ui/MarkerSelect.tsx` — a marker over a picture that unfolds a short list of values
-  on hover — and the list does not pop up next to the circle: the circle itself stretches into it.
-  The panel starts as a transparent circle of the marker's size lying exactly over the button and
-  grows into a 208 px wide list — width, height, radius, fill and shadow animate together over
-  200 ms, the rows fading in as the shape settles — and shrinks back on mouse leave, on Escape
-  (the open list swallows the key instead of closing the window) or when the focus leaves it. The
-  list is drawn above the neighbouring points of the same picture, whichever of them comes first in
-  the markup: the marker's box is not a stacking context, so the list competes with the other markers
-  by z-index rather than by order. The marker knows nothing about joints: the descriptions —
-  «Незначительно сужена», «Умеренно сужена», «Выраженно сужена», «Резко сужена» — and the
-  picked values are the window's own, so the same component is ready for any other picture. The
-  picked description shows as a denser circle and a tick in the list, and it lives in the window's
-  state. A pick is a toggle: a second click on the picked option takes the mark off — the circle
-  goes back to the faint tone, the tick disappears and the point drops out of the phrase (the marker
-  reports the clearing as an empty value, which is why its `onChange` carries `null`). Over the
-  pictures, slightly below their top edge and in the middle of the window, floats a
-  card of its own with two groups of exclusive choices — a caption and, under it, both options as
-  toggle buttons, the picked one filled with the primary colour: «Характер процесса» —
-  «Симметричный» (chosen by default) or «Ассиметричный» — and under it «Характер сужения» —
-  «Равномерно» or «Неравномерно» (chosen by default). The card describes both joints at once and
-  belongs to none of the points, which is why it is a card over the pictures rather than a third
-  value in a marker; the choices stay in the window's state and open the phrase of the description —
-  the card answers for both joints, so its answer is the first sentence of the phrase:
-  «Рентгенологические суставные щели симметричны, неравномерно сужены.» with the defaults,
-  «… симметричны, равномерно сужены.», «… ассиметричны, неравномерно сужены.» and
-  «… ассиметричны, равномерно сужены.» with the other combinations. At the left edge of the bar of
-  the window there is the **«Добавить»** button (the «✕» stays at the right one): it turns the
-  marked points into the phrase of the description and appends it to the multiline field of the detail
-  modal, after which the window closes — the text it has produced is visible in the field underneath,
-  and there is nothing left to show over it. The phrase starts on a new line under the description,
-  while inside it nothing is broken: its own sentences follow one another in that single line, because
-  the line break separates the added phrase from what was typed before it and not its parts. The
-  phrase is assembled by
-  `jointSpaceDescription` (`src/renderer/src/lib/xray.ts`): the summary sentence of the card first,
-  then the marks read through the sides of the gap rather than through the joints. While both joints
-  are described the same way — the same degree of narrowing on a side, or no mark at all — one
-  sentence speaks about both of them: «Сужение отмечается в медиальных отделах обоих суставов, где
-  высота снижена умеренно.» Two sides narrowed to the same degree share one sentence as well
-  («… в латеральных и медиальных отделах обоих суставов, где высота снижена умеренно»), and the marks
-  themselves become the words of that sentence («Умеренно сужена» → «где высота снижена умеренно»). An
-  unmarked point is the norm: a side where neither joint carries a description is written out as
-  preserved, after what is found — «В латеральных отделах высота суставной щели сохранена.».
-  Marks that differ switch the phrase to one sentence per joint, the left one first, and the preserved
-  sides close that sentence through a comma: «Левый коленный сустав: суставная щель в медиальном
-  отделе сужена резко, в латеральном отделе суставная щель сохранена. Правый коленный сустав:
-  суставная щель в медиальном отделе сужена выраженно, в латеральном отделе суставная щель
-  сохранена.» A joint without a single mark says so in the same shape: «Левый коленный сустав:
-  суставная щель в латеральном и медиальном отделах сохранена.» The
-  sides go in a fixed order (lateral before medial) and so do the joints (left before right), so the
-  same marks always read the same way whatever the order they were made in. While no point is marked
-  the button is disabled: an empty phrase has nothing to add. Closing the detail modal closes
-  both, because the joint space window is rendered by it and not by the study list, unlike the two
-  windows before it. The
-  multiline field arrives non-empty: the choice of the previous step turns into the beginning of the
-  study description — so far only for the knee joints, for example «В прямой проекции» →
-  «Рентгенография коленных суставов в прямой проекции», «Правый прямая + боковая» →
-  «Рентгенография правого коленного сустава в прямой и боковой проекциях». The phrases are
-  assembled by `studyDescriptionDraft`
-  (`src/renderer/src/lib/xray.ts`), and they are filled in area by area, as are the sub-options: for
-  the other areas the field stays empty. The modal sets the shape of the next step: the field can be
-  edited, but nothing is saved. It replaces the area modal instead of stacking on top of it: clicking
-  a sub-option closes the area modal completely, and only the detail modal remains on screen. Both
-  modals are held by the study list (`PatientXrayStudies`): the area modal only reports the picked
-  projection to it (`onSubOptionSelect`), and it closes the first one and opens the second in its
-  place. It closes on Escape and «✕» — clicking the backdrop does not close it — and the choice ends
-  there: nothing opens back.
-  The modal does not show the study fields — they are all in the list row — and it has no heading of
-  its own: there is nothing to name it by — the open set is named by the back button. It closes on
-  Escape and «✕», while clicking the backdrop is not an exit: the choice modal must not vanish on a
-  miss next to a button. The focus goes to the search field. A row is reachable from the keyboard: it
-  is focused with Tab and opens with Enter or Space — the list has no other door into the modal.
-- The study description (up to ~1300 characters together with the conclusion in v1) is not shown in
-  the UI: it does not fit into a list row, and the study area modal is opened to pick an area. The
-  text stays in the database — `xray_studies.description` and `XrayStudyDto.description`.
-- An empty section distinguishes two cases: an empty table (no transfer from v1 has happened yet — a
-  placeholder with the `npm run db:import` command) and "this patient has no studies". The difference
-  is provided by `xray:count`, which counts the rows in the whole table.
+- `xray_studies` is the content of the **«Рентген»** tab. Rows arrive through the one-shot v1
+  transfer and through the **«Новое исследование»** form in the card's section navigator; the
+  columns repeat v1 and the transferred ids are kept as they are.
+- Channels: `xray:studies`, `xray:count`, `xray:add`, `xray:referred-by` (`src/main/xray.ts`).
+  The form selects are drawn from the shared lists (`XRAY_STUDY_AREAS`, `XRAY_STUDY_TYPES`,
+  `XRAY_CASSETTES`, `XRAY_STUDY_COUNTS`), and main rejects anything outside them — a "custom"
+  value means a corrupted request, not a user choice. Main also checks that the patient exists.
+- Deleting a patient removes their studies in the same transaction: the SQLite connection runs
+  without foreign keys, so `ON DELETE CASCADE` cannot be relied on.
+- The list is a table — «Дата · Вид · Область · Кассета · Снимков · Доза · Направил · Диагноз» —
+  newest first, grouped by date into collapsible branches. The data is loaded by `useXrayStudies`
+  (`src/renderer/src/lib/xray.ts`), which is why the number on the tab is ready before the tab is
+  opened. The study description is stored but not shown in a row: it does not fit.
+- The **«Направил»** field suggests the unique non-empty `referred_by` values of the whole table
+  (`xray:referred-by`), sorted with `localeCompare('ru')` — SQLite compares Cyrillic by bytes.
+- Clicking a row runs the description flow: area → projection → detail window. It is a scaffold —
+  nothing is saved and the area names are still placeholders. For the knee joints the detail window
+  offers **«Суставная щель»**, which appends a generated phrase to the description
+  (`jointSpaceDescription`), and the description draft of a picked projection comes from
+  `studyDescriptionDraft` (`src/renderer/src/lib/xray.ts`). Stacking order and what closes what are
+  documented next to the components in `components/patients/xray/`.
+- An empty section tells two cases apart: an empty table (no transfer yet — a placeholder with the
+  `npm run db:import` command) and "this patient has no studies", via `xray:count`.
 
 ## Packaging
 
-- The `appId` in `electron-builder.yml` (`com.myworkspace.v2`) matches the `AppUserModelId`
-  in `src/main/index.ts`: the binding of system notifications and of the Windows shortcut depends
-  on it.
+- The `appId` in `electron-builder.yml` (`com.myworkspace.v2`) matches the `AppUserModelId` in
+  `src/main/index.ts`: the binding of system notifications and of the Windows shortcut depends on it.
 - Auto-update is not configured — there is no `publish` block in the config.
-- The package does not include the service directories (`.agents`, `.claude`, `.windsurf`, `.qwen`,
-  `.kilo`), `scripts/`, `prisma/`, the CLI configs and the local `*.db` files — only `out/` and the
-  production dependencies.
-- The packaged app is verified with the same smoke test: set `SMOKE_TEST=1`
-  (and `SMOKE_TEST_PATIENTS=1`) for `dist/win-unpacked/myworkspace-v2.exe` — on success the process
+- The package does not include the service directories, `scripts/`, `prisma/`, the CLI configs and
+  the local `*.db` files — only `out/` and the production dependencies.
+- The packaged app is verified with the same smoke test: set `SMOKE_TEST=1` (and
+  `SMOKE_TEST_PATIENTS=1`) for `dist/win-unpacked/myworkspace-v2.exe` — on success the process
   exits with code 0.
 
 ## Service scripts
 
 - `npm run db:inspect` — the contents of the app's database (or of the given one:
-  `npm run db:inspect -- "<path>"`): the size, the tables with row counts, the DDL,
-  `integrity_check`. It helps verify the result of an import.
-- `scripts/stop-app.ps1` — kills a running instance of the app (before `db:import`, so that an open
-  database does not produce `SQLITE_BUSY`).
+  `npm run db:inspect -- "<path>"`): size, tables with row counts, DDL, `integrity_check`.
+- `scripts/stop-app.ps1` — kills a running instance of the app (before `db:import`, so that an
+  open database does not produce `SQLITE_BUSY`).
 - The scripts run on plain Node.js and take the userData path from `scripts/lib/app-paths.mjs`,
   which repeats the logic of Electron's `app.getPath('userData')`.
 
@@ -413,18 +192,10 @@ npm run build
 $env:SMOKE_TEST = '1'; npx electron .   # prints "[smoke] prisma/sqlite ok" and exits 0
 ```
 
-Search, creation, editing and deletion of patients are verified separately. v1 data is not needed
-for that: on an empty database the check creates a patient itself, runs search, editing and deletion
-on it, and removes the row at the end.
+Patient CRUD and the «Рентген» section are verified separately, on temporary rows that the check
+creates and removes itself — no v1 data is needed.
 
 ```powershell
 $env:SMOKE_TEST = '1'; $env:SMOKE_TEST_PATIENTS = '1'; npx electron .
-```
-
-The «Рентген» section is verified separately in the same way — on a temporary patient and two studies
-for them (the "newest on top" order, line breaks in the description, an empty description, the DTO
-fields, and the fact that the studies go away together with the patient).
-
-```powershell
 $env:SMOKE_TEST = '1'; $env:SMOKE_TEST_XRAY = '1'; npx electron .
 ```
