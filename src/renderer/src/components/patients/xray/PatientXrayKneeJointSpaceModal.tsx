@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
+import kneeLeftImage from '../../../assets/knee/knee-left.jpg'
+import kneeRightImage from '../../../assets/knee/knee-right.jpg'
 
 interface PatientXrayKneeJointSpaceModalProps {
   /** Close the window: Escape and its own «✕». The backdrop is dimming only. */
@@ -20,9 +22,10 @@ const closeButtonClassName =
  * earlier windows do: a stacked window has no reason to outlive the one it belongs to.
  *
  * The window sets the shape of the next step the way the detail window once set its own: it repeats
- * the size of that window on purpose — a step of the same flow must not read as a hint — and stands
- * empty for now: the fields describing the joint space are still to be filled in, and until then
- * nothing is validated and nothing is saved. z-[60] is what puts it over the detail window (z-50),
+ * the size of that window on purpose — a step of the same flow must not read as a hint — and its body
+ * shows the two knee images side by side (left joint on the left half, right joint on the right)
+ * while the fields describing the joint space are still to be filled in: until then nothing is
+ * validated and nothing is saved. z-[60] is what puts it over the detail window (z-50),
  * exactly as ConfirmDialog stands over the patient form: with equal z-index the order would be left
  * to the DOM.
  */
@@ -70,9 +73,28 @@ export default function PatientXrayKneeJointSpaceModal({
           </button>
         </header>
 
-        {/* Empty so far: the fields of the joint space description are yet to be filled in. The
-            body still takes the free height, so that adding them does not change the window's size. */}
-        <div className="min-h-0 flex-1" />
+        {/* The body carries the two knee images as backgrounds: the left joint fills the left half
+            of the window, the right joint the right half. They are backgrounds rather than <img>
+            elements because they only frame the fields still to come — a background is clipped to
+            the panel and scales with it, so no absolute wrapper or object-fit is needed. bg-cover
+            keeps the aspect ratio of the picture while it fills its half; the neutral backdrop
+            shows through only if a half is wider than the image's proportions allow. */}
+        <div className="flex min-h-0 flex-1">
+          <div
+            role="img"
+            aria-label="Рентгенограмма левого коленного сустава"
+            className="h-full w-1/2 bg-neutral-100 bg-cover bg-center bg-no-repeat"
+            style={{ backgroundImage: `url(${kneeLeftImage})` }}
+          />
+          {/* The line marks the border between the joints: without it two pictures of the same
+              tone blend into one. */}
+          <div
+            role="img"
+            aria-label="Рентгенограмма правого коленного сустава"
+            className="h-full w-1/2 border-l border-neutral-200 bg-neutral-100 bg-cover bg-center bg-no-repeat"
+            style={{ backgroundImage: `url(${kneeRightImage})` }}
+          />
+        </div>
       </div>
     </div>,
     document.body

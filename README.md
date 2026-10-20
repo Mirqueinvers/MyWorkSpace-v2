@@ -294,10 +294,12 @@ Preload is typed as `Api`, so an implementation that drifts from the contract wi
   place of the detail modal but **stands on top of it** (`z-[60]` over `z-50`, the way `ConfirmDialog`
   stands over the patient form): the chosen area and the typed description stay visible under it, and
   Escape closes only the upper window — the detail modal lets the key through while its joint space
-  window is open. The joint space window repeats the size of the detail modal and is still empty:
-  nothing but the size is described in it yet. Closing the detail modal closes both, because the joint
-  space window is rendered by it and not by the study list, unlike the two windows before it. The
-  multiline field arrives non-empty: the choice of the previous
+  window is open. The joint space window repeats the size of the detail modal and shows the two knee
+  images as backgrounds (`src/renderer/src/assets/knee/knee-left.jpg` and `knee-right.jpg`): the left
+  joint fills the left half of the window, the right joint the right half. The fields describing the
+  joint space are still to be filled in: nothing is entered or saved there yet. Closing the detail
+  modal closes both, because the joint space window is rendered by it and not by the study list,
+  unlike the two windows before it. The multiline field arrives non-empty: the choice of the previous
   step turns into the beginning of the study description — so far only for the knee joints, for
   example «В прямой проекции» → «Рентгенография коленных суставов в прямой проекции»,
   «Правый прямая + боковая» → «Рентгенография правого коленного сустава в прямой и боковой
