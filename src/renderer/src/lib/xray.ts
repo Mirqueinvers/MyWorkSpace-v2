@@ -95,15 +95,23 @@ export interface JointSpaceCharacteristics {
   narrowing: 'Равномерно' | 'Неравномерно'
 }
 
-/** Names the phrase is assembled from; user-facing, therefore Russian. */
-const JOINT_SPACE_JOINT_LABELS: Record<JointSpacePointPlace['joint'], string> = {
-  left: 'левого коленного сустава',
-  right: 'правого коленного сустава'
+/**
+ * The joints as the phrase names them when each joint gets a sentence of its own: the name opens the
+ * sentence, so it stands in the nominative case («Левый коленный сустав: …»).
+ */
+const JOINT_SPACE_JOINT_HEADLINES: Record<JointSpacePointPlace['joint'], string> = {
+  left: 'Левый коленный сустав',
+  right: 'Правый коленный сустав'
 }
 
-const JOINT_SPACE_SIDE_LABELS: Record<JointSpaceSide, string> = {
-  lateral: 'в латеральном отделе',
-  medial: 'в медиальном отделе'
+/**
+ * A side of one joint in the prepositional case, the form the phrase needs for «в латеральном отделе».
+ * Only the adjective is listed: a sentence about one joint writes the noun itself, in the number its
+ * sides call for (see jointSpaceJointSidesLabel).
+ */
+const JOINT_SPACE_SIDE_ADJECTIVES: Record<JointSpaceSide, string> = {
+  lateral: 'латеральном',
+  medial: 'медиальном'
 }
 
 /**
@@ -173,6 +181,16 @@ const jointSpaceSidesLabel = (sides: readonly JointSpaceSide[]): string =>
   `в ${sides.map((side) => JOINT_SPACE_SIDE_PLURAL_ADJECTIVES[side]).join(' и ')} отделах`
 
 /**
+ * The sides of one joint: «в медиальном отделе» for a single side and «в латеральном и медиальном
+ * отделах» for both — each side keeps its own singular adjective, only the noun goes plural, because it
+ * is the two departments that are named, not one of them twice.
+ */
+const jointSpaceJointSidesLabel = (sides: readonly JointSpaceSide[]): string => {
+  const adjectives = sides.map((side) => JOINT_SPACE_SIDE_ADJECTIVES[side]).join(' и ')
+  return sides.length === 1 ? `в ${adjectives} отделе` : `в ${adjectives} отделах`
+}
+
+/**
  * The phrase the joint space window adds to the study description
  * (PatientXrayKneeJointSpaceModal → PatientXrayStudyDetailModal): first the two characteristics of
  * the card over the pictures as one summary sentence, then the marks written out, e.g.
@@ -180,12 +198,20 @@ const jointSpaceSidesLabel = (sides: readonly JointSpaceSide[]): string =>
  * Сужение отмечается в медиальных отделах обоих суставов, где высота снижена умеренно.
  * В латеральных отделах высота суставной щели сохранена.»
  *
- * The marks are read through the sides rather than through the joints: a side both joints describe the
- * same way — the same degree of narrowing, or no mark at all — is one sentence about the two joints,
- * while a side the joints describe differently stays a sentence per joint. An unmarked point is the
- * norm and reads as a preserved height, so the untouched side of the gap is mentioned as well, and it
- * goes last: what is found comes first. Two sides narrowed to the same degree share one sentence
- * («… в латеральных и медиальных отделах обоих суставов, где высота снижена умеренно»).
+ * The marks are read through the sides rather than through the joints: when both joints are described
+ * the same way — the same degree of narrowing on a side, or no mark at all — the phrase speaks about
+ * the two of them at once, and an unmarked point is the norm, so the untouched side reads as a
+ * preserved height and goes last: what is found comes first. Two sides narrowed to the same degree
+ * share one sentence («… в латеральных и медиальных отделах обоих суставов, где высота снижена
+ * умеренно»).
+ *
+ * Marks that differ switch the phrase to one sentence per joint, the left one first, and the preserved
+ * sides close that sentence through a comma:
+ * «Левый коленный сустав: суставная щель в медиальном отделе сужена резко, в латеральном отделе
+ * суставная щель сохранена. Правый коленный сустав: суставная щель в медиальном отделе сужена
+ * выраженно, в латеральном отделе суставная щель сохранена.» A joint without a single mark says so in
+ * the same shape: «Левый коленный сустав: суставная щель в латеральном и медиальном отделах
+ * сохранена.»
  *
  * The summary depends on the two choices only: the card describes both joints at once, so its answer
  * opens the phrase whatever points are marked. The rest depends on the marks and not on the order they
@@ -194,9 +220,10 @@ const jointSpaceSidesLabel = (sides: readonly JointSpaceSide[]): string =>
  * the window keeps its «Добавить» button disabled in that case, so the empty phrase never reaches the
  * field.
  *
- * The sentences are joined by a space, not by a line break: the phrase lands in the description as one
- * paragraph, next to the sentence it follows, and a new line after a full stop would read as a separate
- * entry of the report.
+ * The sentences are joined by a space, not by a line break: the phrase is appended to the description
+ * as one line of its own (PatientXrayStudyDetailModal), so a line break between its sentences would
+ * read as separate entries of the report. The single line break the window adds belongs to the step
+ * that puts the phrase into the field, not to the phrase itself.
  */
 export function jointSpaceDescription(
   notes: readonly JointSpacePointNote[],
@@ -217,48 +244,75 @@ export function jointSpaceDescription(
   ): string | null =>
     notes.find((note) => note.joint === joint && note.side === side)?.description ?? null
 
+  /** The degree as the phrase says it; a description the table does not know keeps its own wording. */
+  const degreeOf = (description: string): string =>
+    JOINT_SPACE_NARROWING_DEGREES[description] ?? lowerFirstLetter(description)
+
   /** Sides both joints describe the same way: one sentence speaks for the two of them. */
   const sharedSides = JOINT_SPACE_SIDES.filter(
     (side) => descriptionOf('left', side) === descriptionOf('right', side)
   )
 
-  // Sides narrowed to the same degree share a sentence, hence the grouping; it also keeps the order of
-  // JOINT_SPACE_SIDES, because a Map remembers the order its keys were inserted in.
-  const narrowedSides = new Map<string, JointSpaceSide[]>()
-  for (const side of sharedSides) {
-    const description = descriptionOf('left', side)
-    if (description === null) continue
-    narrowedSides.set(description, [...(narrowedSides.get(description) ?? []), side])
-  }
+  if (sharedSides.length === JOINT_SPACE_SIDES.length) {
+    // Sides narrowed to the same degree share a sentence, hence the grouping; it also keeps the order of
+    // JOINT_SPACE_SIDES, because a Map remembers the order its keys were inserted in.
+    const narrowedSides = new Map<string, JointSpaceSide[]>()
+    for (const side of sharedSides) {
+      const description = descriptionOf('left', side)
+      if (description === null) continue
+      narrowedSides.set(description, [...(narrowedSides.get(description) ?? []), side])
+    }
 
-  for (const [description, sides] of narrowedSides) {
-    const degree = JOINT_SPACE_NARROWING_DEGREES[description] ?? lowerFirstLetter(description)
-    sentences.push(
-      `Сужение отмечается ${jointSpaceSidesLabel(sides)} обоих суставов, ` +
-        `где высота снижена ${degree}.`
-    )
-  }
+    for (const [description, sides] of narrowedSides) {
+      sentences.push(
+        `Сужение отмечается ${jointSpaceSidesLabel(sides)} обоих суставов, ` +
+          `где высота снижена ${degreeOf(description)}.`
+      )
+    }
 
-  // The preserved sides follow what is found: they are the unmarked points, taken as the norm.
-  for (const side of sharedSides) {
-    if (descriptionOf('left', side) !== null) continue
-    sentences.push(
-      `${upperFirstLetter(jointSpaceSidesLabel([side]))} высота суставной щели сохранена.`
-    )
-  }
+    // The preserved sides follow what is found: they are the unmarked points, taken as the norm.
+    for (const side of sharedSides) {
+      if (descriptionOf('left', side) !== null) continue
+      sentences.push(
+        `${upperFirstLetter(jointSpaceSidesLabel([side]))} высота суставной щели сохранена.`
+      )
+    }
+  } else {
+    // The marks differ, so a sentence about both joints would be wrong: every joint is written out on
+    // its own, the narrowed sides before the preserved ones and the left joint before the right one.
+    for (const joint of JOINT_SPACE_JOINTS) {
+      // The sides narrowed to the same degree are named together again, this time inside one joint:
+      // «в латеральном и медиальном отделах сужена умеренно» needs one verb, not two.
+      const narrowedSides = new Map<string, JointSpaceSide[]>()
+      const preserved: JointSpaceSide[] = []
+      for (const side of JOINT_SPACE_SIDES) {
+        const description = descriptionOf(joint, side)
+        if (description === null) {
+          preserved.push(side)
+          continue
+        }
+        narrowedSides.set(description, [...(narrowedSides.get(description) ?? []), side])
+      }
 
-  // The sides the joints describe differently: still one sentence per joint, and only its marked points
-  // are listed — the wording for an asymmetric lesion is not written yet.
-  for (const joint of JOINT_SPACE_JOINTS) {
-    const parts = JOINT_SPACE_SIDES.flatMap((side) => {
-      if (sharedSides.includes(side)) return []
-      const description = descriptionOf(joint, side)
-      if (description === null) return []
-      return [`${JOINT_SPACE_SIDE_LABELS[side]} ${lowerFirstLetter(description)}`]
-    })
+      if (narrowedSides.size === 0) {
+        sentences.push(
+          `${JOINT_SPACE_JOINT_HEADLINES[joint]}: суставная щель ` +
+            `${jointSpaceJointSidesLabel(preserved)} сохранена.`
+        )
+        continue
+      }
 
-    if (parts.length > 0) {
-      sentences.push(`Суставная щель ${JOINT_SPACE_JOINT_LABELS[joint]}: ${parts.join(', ')}.`)
+      // The preserved sides close the same sentence through a comma: a joint reads as one sentence,
+      // and «в латеральном отделе суставная щель сохранена» is said in it rather than after it.
+      const parts = [...narrowedSides].map(
+        ([description, sides]) =>
+          `${jointSpaceJointSidesLabel(sides)} сужена ${degreeOf(description)}`
+      )
+      if (preserved.length > 0) {
+        parts.push(`${jointSpaceJointSidesLabel(preserved)} суставная щель сохранена`)
+      }
+
+      sentences.push(`${JOINT_SPACE_JOINT_HEADLINES[joint]}: суставная щель ${parts.join(', ')}.`)
     }
   }
 

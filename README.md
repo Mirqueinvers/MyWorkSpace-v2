@@ -334,20 +334,25 @@ Preload is typed as `Api`, so an implementation that drifts from the contract wi
   the window there is the **«Добавить»** button (the «✕» stays at the right one): it turns the
   marked points into the phrase of the description and appends it to the multiline field of the detail
   modal, after which the window closes — the text it has produced is visible in the field underneath,
-  and there is nothing left to show over it. The phrase continues the description in the same
-  paragraph, separated from it by a space, and its own sentences are separated by spaces as well: a
-  line break after a full stop would read as a separate entry of the report. The phrase is assembled by
+  and there is nothing left to show over it. The phrase starts on a new line under the description,
+  while inside it nothing is broken: its own sentences follow one another in that single line, because
+  the line break separates the added phrase from what was typed before it and not its parts. The
+  phrase is assembled by
   `jointSpaceDescription` (`src/renderer/src/lib/xray.ts`): the summary sentence of the card first,
-  then the marks read through the sides of the gap rather than through the joints. A side the two
-  joints describe the same way — the same degree of narrowing — is one sentence about both of them:
-  «Сужение отмечается в медиальных отделах обоих суставов, где высота снижена умеренно.» Two sides
-  narrowed to the same degree share one sentence as well («… в латеральных и медиальных отделах обоих
-  суставов, где высота снижена умеренно»), and the marks themselves become the words of that sentence
-  («Умеренно сужена» → «где высота снижена умеренно»). An unmarked point is the norm: a side where
-  neither joint carries a description is written out as preserved, after what is found —
-  «В латеральных отделах высота суставной щели сохранена.». A side the joints describe differently
-  still falls back to one sentence per joint (e.g. «Суставная щель левого коленного сустава: в
-  латеральном отделе умеренно сужена») — the wording for an asymmetric lesion is still to come. The
+  then the marks read through the sides of the gap rather than through the joints. While both joints
+  are described the same way — the same degree of narrowing on a side, or no mark at all — one
+  sentence speaks about both of them: «Сужение отмечается в медиальных отделах обоих суставов, где
+  высота снижена умеренно.» Two sides narrowed to the same degree share one sentence as well
+  («… в латеральных и медиальных отделах обоих суставов, где высота снижена умеренно»), and the marks
+  themselves become the words of that sentence («Умеренно сужена» → «где высота снижена умеренно»). An
+  unmarked point is the norm: a side where neither joint carries a description is written out as
+  preserved, after what is found — «В латеральных отделах высота суставной щели сохранена.».
+  Marks that differ switch the phrase to one sentence per joint, the left one first, and the preserved
+  sides close that sentence through a comma: «Левый коленный сустав: суставная щель в медиальном
+  отделе сужена резко, в латеральном отделе суставная щель сохранена. Правый коленный сустав:
+  суставная щель в медиальном отделе сужена выраженно, в латеральном отделе суставная щель
+  сохранена.» A joint without a single mark says so in the same shape: «Левый коленный сустав:
+  суставная щель в латеральном и медиальном отделах сохранена.» The
   sides go in a fixed order (lateral before medial) and so do the joints (left before right), so the
   same marks always read the same way whatever the order they were made in. While no point is marked
   the button is disabled: an empty phrase has nothing to add. Closing the detail modal closes

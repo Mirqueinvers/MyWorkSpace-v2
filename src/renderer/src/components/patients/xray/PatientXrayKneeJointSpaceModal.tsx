@@ -111,8 +111,8 @@ const JOINT_SPACE_POINT_PLACES: Record<JointSpacePointId, JointSpacePointPlace> 
 /**
  * The four points listed for the phrase: the right joint first, because it is the one drawn on the
  * left half of the picture. The order is only a listing — the phrase groups the points by the side of
- * the gap itself (`jointSpaceDescription`), and only the sides the two joints describe differently stay
- * one sentence per joint, where it puts the left joint before the right one.
+ * the gap itself (`jointSpaceDescription`), and when the two joints have to be described separately it
+ * puts the left joint before the right one.
  */
 const JOINT_SPACE_POINT_IDS: readonly JointSpacePointId[] = [
   'rightLateral',
