@@ -174,6 +174,15 @@ const upperFirstLetter = (text: string): string =>
   text.charAt(0).toLocaleUpperCase('ru') + text.slice(1)
 
 /**
+ * A Russian list of the parts a sentence enumerates: «… справа и … слева» for two, a comma each for
+ * the rest («…, … и …»), so the last part is the only one joined by «и».
+ */
+const joinRussianList = (parts: readonly string[]): string =>
+  parts.length > 2
+    ? `${parts.slice(0, -1).join(', ')} и ${parts[parts.length - 1]}`
+    : parts.join(' и ')
+
+/**
  * Both joints at once through the sides: «в медиальных отделах», «в латеральных и медиальных
  * отделах». The noun is written once, after the adjectives, because the sides share it.
  */
@@ -341,13 +350,24 @@ const JOINT_SURFACE_SCLEROSIS_DEGREES: Record<string, string> = {
   'Резко выраженный склероз': 'резко выраженный'
 }
 
+/** How the asymmetric sentence names a joint: «… справа», «… слева». */
+const JOINT_SURFACE_JOINT_ADVERBS: Record<JointSpacePointPlace['joint'], string> = {
+  left: 'слева',
+  right: 'справа'
+}
+
+/** The asymmetric sentence names the right knee first: «… справа, … слева». */
+const JOINT_SURFACE_JOINTS: readonly JointSpacePointPlace['joint'][] = ['right', 'left']
+
 /**
  * The phrase the articular surfaces window adds to the study description
- * (PatientXrayKneeJointSurfacesModal → PatientXrayStudyDetailModal): the symmetry as a summary
- * sentence, then the marks read through the sides exactly as the joint space reads them —
- * «Отмечается умеренный субхондральный склероз замыкательных пластинок в медиальных отделах.
- * В латеральных отделах замыкательные пластинки не изменены.» Marks that differ switch the phrase to
- * one sentence per joint, the left one first, as in jointSpaceDescription.
+ * (PatientXrayKneeJointSurfacesModal → PatientXrayStudyDetailModal), read through the sides as the
+ * joint space reads them: «… Отмечается умеренный субхондральный склероз замыкательных пластинок в
+ * медиальных отделах. В латеральных отделах замыкательные пластинки не изменены.» Marks that differ
+ * replace the symmetry summary with one asymmetric sentence naming only the sclerosed sides, the knee
+ * after each of them: «Отмечается ассиметричный субхондральный склероз замыкательных пластинок
+ * (умеренный в медиальном отделе справа, выраженный в латеральном отделе слева). В латеральном отделе
+ * справа и в медиальном отделе слева замыкательные пластинки не изменены.»
  *
  * A mark carries its whole wording («Умеренный склероз»), so the sentence takes the degree out of it
  * (JOINT_SURFACE_SCLEROSIS_DEGREES); an unmarked point is the norm and reads as «не изменены». No mark
@@ -358,11 +378,6 @@ export function jointSurfaceDescription(
   characteristics: Pick<JointSpaceCharacteristics, 'process'>
 ): string {
   if (notes.length === 0) return ''
-
-  const sentences: string[] = [
-    'Рентгенологические суставные поверхности ' +
-      `${JOINT_SURFACE_PROCESS_LABELS[characteristics.process]} склерозированы.`
-  ]
 
   /** The sclerosis written on one point; `null` is an unmarked point, and therefore the norm. */
   const descriptionOf = (
@@ -380,63 +395,81 @@ export function jointSurfaceDescription(
     (side) => descriptionOf('left', side) === descriptionOf('right', side)
   )
 
+  // Sides sclerosed to the same degree share a sentence; the Map keeps the order of JOINT_SPACE_SIDES,
+  // so the same marks always read the same way.
+  const sharedSclerosedSides = new Map<string, JointSpaceSide[]>()
+  for (const side of sharedSides) {
+    const description = descriptionOf('left', side)
+    if (description === null) continue
+    sharedSclerosedSides.set(description, [...(sharedSclerosedSides.get(description) ?? []), side])
+  }
+
+  const sentences: string[] = []
+
   if (sharedSides.length === JOINT_SPACE_SIDES.length) {
-    // Sides sclerosed to the same degree share a sentence; the Map keeps the order of
-    // JOINT_SPACE_SIDES, so the same marks always read the same way.
-    const sclerosedSides = new Map<string, JointSpaceSide[]>()
-    for (const side of sharedSides) {
-      const description = descriptionOf('left', side)
-      if (description === null) continue
-      sclerosedSides.set(description, [...(sclerosedSides.get(description) ?? []), side])
-    }
+    sentences.push(
+      'Рентгенологические суставные поверхности ' +
+        `${JOINT_SURFACE_PROCESS_LABELS[characteristics.process]} склерозированы.`
+    )
+  }
 
-    for (const [description, sides] of sclerosedSides) {
-      sentences.push(
-        `Отмечается ${degreeOf(description)} субхондральный склероз замыкательных пластинок ` +
-          `${jointSpaceSidesLabel(sides)}.`
-      )
-    }
+  for (const [description, sides] of sharedSclerosedSides) {
+    sentences.push(
+      `Отмечается ${degreeOf(description)} субхондральный склероз замыкательных пластинок ` +
+        `${jointSpaceSidesLabel(sides)}.`
+    )
+  }
 
-    // The unmarked sides are the norm, so they go after what is found.
-    for (const side of sharedSides) {
-      if (descriptionOf('left', side) !== null) continue
-      sentences.push(
-        `${upperFirstLetter(jointSpaceSidesLabel([side]))} замыкательные пластинки не изменены.`
-      )
-    }
-  } else {
-    for (const joint of JOINT_SPACE_JOINTS) {
-      // The sides sclerosed to the same degree are named together again, this time inside one joint.
+  if (sharedSides.length !== JOINT_SPACE_SIDES.length) {
+    // Only the sclerosed sides go inside the parenthetical, one knee at a time and the right one first,
+    // the way the sentence names them («справа», «слева»).
+    const asymmetricSides = JOINT_SPACE_SIDES.filter((side) => !sharedSides.includes(side))
+    const jointParts = JOINT_SURFACE_JOINTS.map((joint): string => {
       const sclerosedSides = new Map<string, JointSpaceSide[]>()
-      const preserved: JointSpaceSide[] = []
-      for (const side of JOINT_SPACE_SIDES) {
+      for (const side of asymmetricSides) {
         const description = descriptionOf(joint, side)
-        if (description === null) {
-          preserved.push(side)
-          continue
-        }
+        if (description === null) continue
         sclerosedSides.set(description, [...(sclerosedSides.get(description) ?? []), side])
       }
 
-      if (sclerosedSides.size === 0) {
-        sentences.push(
-          `${JOINT_SPACE_JOINT_HEADLINES[joint]}: замыкательные пластинки ` +
-            `${jointSpaceJointSidesLabel(preserved)} не изменены.`
+      return [...sclerosedSides]
+        .map(
+          ([description, sides]) =>
+            `${degreeOf(description)} ${jointSpaceJointSidesLabel(sides)} ` +
+            JOINT_SURFACE_JOINT_ADVERBS[joint]
         )
-        continue
-      }
+        .join(' и ')
+    }).filter((part) => part.length > 0)
 
-      const parts = [...sclerosedSides].map(
-        ([description, sides]) =>
-          `${jointSpaceJointSidesLabel(sides)} отмечается ${degreeOf(description)} ` +
-          'субхондральный склероз замыкательных пластинок'
+    if (jointParts.length > 0) {
+      sentences.push(
+        'Отмечается ассиметричный субхондральный склероз замыкательных пластинок ' +
+          `(${jointParts.join(', ')}).`
       )
-      if (preserved.length > 0) {
-        parts.push(`${jointSpaceJointSidesLabel(preserved)} замыкательные пластинки не изменены`)
-      }
-
-      sentences.push(`${JOINT_SPACE_JOINT_HEADLINES[joint]}: ${parts.join(', ')}.`)
     }
+  }
+
+  // The unmarked sides are the norm, so they go after what is found. A side both joints leave untouched
+  // speaks for them at once; a side only one of them leaves untouched keeps that knee's own word, so
+  // «В латеральном отделе справа и в медиальном отделе слева замыкательные пластинки не изменены.»
+  const untouchedSides = JOINT_SPACE_SIDES.filter(
+    (side) => descriptionOf('left', side) === null && descriptionOf('right', side) === null
+  )
+  const untouchedParts = untouchedSides.length > 0 ? [jointSpaceSidesLabel(untouchedSides)] : []
+  for (const joint of JOINT_SURFACE_JOINTS) {
+    const untouched = JOINT_SPACE_SIDES.filter(
+      (side) => descriptionOf(joint, side) === null && !untouchedSides.includes(side)
+    )
+    if (untouched.length === 0) continue
+    untouchedParts.push(
+      `${jointSpaceJointSidesLabel(untouched)} ${JOINT_SURFACE_JOINT_ADVERBS[joint]}`
+    )
+  }
+
+  if (untouchedParts.length > 0) {
+    sentences.push(
+      `${upperFirstLetter(joinRussianList(untouchedParts))} замыкательные пластинки не изменены.`
+    )
   }
 
   return sentences.join(' ')
