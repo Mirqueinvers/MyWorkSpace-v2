@@ -418,16 +418,25 @@ const jointSurfaceRangeLabel = (range: JointSurfaceRange): string =>
   range[0] === range[1] ? `${range[0]} мм` : `${range[0]}–${range[1]} мм`
 
 /**
- * One range marker written out: «На этом фоне в субхондральной зоне медиального мыщелка правой
- * бедренной кости определяются единичные мелкие очаги кистовидной перестройки (1–3 мм).» «На этом
- * фоне» points back at the sclerosis written before it, which is why these sentences close the phrase.
+ * One item of the sentence about the ranges: «медиального мыщелка правой бедренной кости определяются
+ * единичные мелкие очаги кистовидной перестройки (1–3 мм)». Every item repeats its own bone, knee and
+ * verb, because the lead-in in front of them names only the background.
  */
-const jointSurfaceRangeSentence = (note: JointSurfaceRangeNote): string =>
-  'На этом фоне в субхондральной зоне ' +
+const jointSurfaceRangeItem = (note: JointSurfaceRangeNote): string =>
   `${JOINT_SURFACE_SIDE_GENITIVES[note.side]} мыщелка ` +
   `${JOINT_SURFACE_JOINT_GENITIVES[note.joint]} ${JOINT_SURFACE_BONES[note.level]} кости ` +
   `определяются единичные ${jointSurfaceFocusSize(note.range)} очаги кистовидной перестройки ` +
-  `(${jointSurfaceRangeLabel(note.range)}).`
+  `(${jointSurfaceRangeLabel(note.range)})`
+
+/**
+ * All picked ranges as one sentence: «На этом фоне в субхондральной зоне медиального мыщелка правой
+ * бедренной кости определяются единичные средние очаги кистовидной перестройки (4–6 мм), медиального
+ * мыщелка левой бедренной кости определяются единичные крупные очаги кистовидной перестройки (8–10
+ * мм).» «На этом фоне» points back at the sclerosis written before it, which is why these sentences
+ * close the phrase, and the lead-in names the background once for every pick.
+ */
+const jointSurfaceRangesSentence = (notes: readonly JointSurfaceRangeNote[]): string =>
+  'На этом фоне в субхондральной зоне ' + `${notes.map(jointSurfaceRangeItem).join(', ')}.`
 
 /**
  * The phrase the articular surfaces window adds to the study description
@@ -441,11 +450,13 @@ const jointSurfaceRangeSentence = (note: JointSurfaceRangeNote): string =>
  * отделе справа, выраженный в латеральном отделе слева). В латеральном отделе справа и в медиальном
  * отделе слева замыкательные пластинки не изменены.»
  *
- * A picked range marker closes the phrase with a sentence of its own, after the sclerosis it refers
+ * The picked ranges close the phrase with one sentence of their own, after the sclerosis they refer
  * back to: «На этом фоне в субхондральной зоне медиального мыщелка правой бедренной кости
- * определяются единичные мелкие очаги кистовидной перестройки (1–3 мм).» The markers are read in a
- * fixed order — the joint, then the side, then the marker above the point — so the same picks always
- * read the same way.
+ * определяются единичные средние очаги кистовидной перестройки (4–6 мм), медиального мыщелка левой
+ * бедренной кости определяются единичные крупные очаги кистовидной перестройки (8–10 мм).» The
+ * lead-in names the background once, so every pick shares it. The ranges are read in a fixed order —
+ * the joint, then the side, then the marker above the point — so the same picks always read the same
+ * way.
  *
  * A mark carries its whole wording («Умеренный склероз»), so the sentence takes the degree out of it
  * (JOINT_SURFACE_SCLEROSIS_DEGREES); an unmarked point is the norm and reads as «не изменены». No mark
@@ -558,17 +569,20 @@ export function jointSurfaceDescription(
     )
   }
 
-  // The ranges come last: «на этом фоне» points back at the sclerosis written above them.
+  // The ranges close the phrase as one sentence: «на этом фоне» points back at the sclerosis written
+  // above them. The fixed order keeps the same picks reading the same way whatever order they came in.
+  const rangeNotes: JointSurfaceRangeNote[] = []
   for (const joint of JOINT_SURFACE_JOINTS) {
     for (const side of JOINT_SPACE_SIDES) {
       for (const level of JOINT_SURFACE_RANGE_SIDES) {
-        const range = ranges.find(
-          (note) => note.joint === joint && note.side === side && note.level === level
+        const note = ranges.find(
+          (range) => range.joint === joint && range.side === side && range.level === level
         )
-        if (range) sentences.push(jointSurfaceRangeSentence(range))
+        if (note) rangeNotes.push(note)
       }
     }
   }
+  if (rangeNotes.length > 0) sentences.push(jointSurfaceRangesSentence(rangeNotes))
 
   return sentences.join(' ')
 }
