@@ -656,62 +656,187 @@ export interface OsteophytePointPlace extends JointSpacePointPlace {
 
 /**
  * A described osteophyte: its place and the size written on it, e.g. «Умеренные (2-3 мм)». The sizes are
- * the buttons' own strings (OSTEOPHYTE_SIZES in PatientXrayKneeOsteophytesModal), as everywhere in this
- * flow — a renamed option is renamed here as well.
+ * the buttons' own strings (OSTEOPHYTE_SIZES), as everywhere in this flow — a renamed option is renamed
+ * here as well.
  */
 export interface OsteophyteNote extends OsteophytePointPlace {
-  description: string
+  description: OsteophyteSize
+}
+
+/** The margins of a joint: the bone and the side of it an osteophyte grows off. */
+type OsteophyteMargin = Omit<OsteophytePointPlace, 'joint'>
+
+/** Margins in the order the window draws them: the femur row, then the tibia row, lateral before medial. */
+const OSTEOPHYTE_MARGINS: readonly OsteophyteMargin[] = [
+  { level: 'above', side: 'lateral' },
+  { level: 'above', side: 'medial' },
+  { level: 'below', side: 'lateral' },
+  { level: 'below', side: 'medial' }
+]
+
+/**
+ * The sizes the osteophytes window offers, smallest first — its list and the phrase read in this order.
+ * The window imports them from here: a size cannot be written on a margin without the phrase knowing how
+ * to word it.
+ */
+export const OSTEOPHYTE_SIZES = [
+  'Начальные (до 1 мм)',
+  'Мелкие (1-2 мм)',
+  'Умеренные (2-3 мм)',
+  'Крупные (3-5 мм)',
+  'Массивные (5+ мм)'
+] as const
+
+export type OsteophyteSize = (typeof OSTEOPHYTE_SIZES)[number]
+
+/** How one size is worded: a single margin reads in the singular, two or more of them in the plural. */
+interface OsteophyteSizePhrase {
+  /** «мелкий краевой остеофит линейной формы размером 1–2 мм». */
+  singular: string
+  /** «мелкие краевые остеофиты линейной формы размером 1–2 мм». */
+  plural: string
+}
+
+const OSTEOPHYTE_SIZE_PHRASES: Record<OsteophyteSize, OsteophyteSizePhrase> = {
+  'Начальные (до 1 мм)': {
+    singular: 'начальное краевое костное разрастание в виде мелкого заострения (до 1 мм)',
+    plural: 'начальные краевые костные разрастания в виде мелких заострений краев (до 1 мм)'
+  },
+  'Мелкие (1-2 мм)': {
+    singular: 'мелкий краевой остеофит линейной формы размером 1–2 мм',
+    plural: 'мелкие краевые остеофиты линейной формы размером 1–2 мм'
+  },
+  'Умеренные (2-3 мм)': {
+    singular: 'умеренно выраженный краевой остеофит размером 2–3 мм',
+    plural: 'умеренно выраженные краевые остеофиты размером 2–3 мм'
+  },
+  'Крупные (3-5 мм)': {
+    singular: 'крупный деформирующий краевой остеофит клювовидной формы размером 3–5 мм',
+    plural: 'крупные деформирующие краевые остеофиты клювовидной формы размером 3–5 мм'
+  },
+  'Массивные (5+ мм)': {
+    singular:
+      'массивное грубое костное разрастание размером более 5 мм, ' +
+      'значительно деформирующее контур сустава',
+    plural:
+      'массивные грубые костные разрастания размером более 5 мм, ' +
+      'значительно деформирующие контуры сустава'
+  }
+}
+
+/** The millimetres of a size, the only part the summary sentence keeps: «(3–5 мм)». */
+const OSTEOPHYTE_SIZE_EXTENTS: Record<OsteophyteSize, string> = {
+  'Начальные (до 1 мм)': 'до 1 мм',
+  'Мелкие (1-2 мм)': '1–2 мм',
+  'Умеренные (2-3 мм)': '2–3 мм',
+  'Крупные (3-5 мм)': '3–5 мм',
+  'Массивные (5+ мм)': 'более 5 мм'
+}
+
+/**
+ * The two cases the phrase names a condyle in: the genitive after «по краю суставной поверхности» and the
+ * prepositional after «наиболее выраженные в». The adjectives agree with the bone, which keeps the same
+ * forms in both cases («правой бедренной кости» / «в правой бедренной кости»).
+ */
+const OSTEOPHYTE_CONDYLE_CASES: Record<'genitive' | 'prepositional', OsteophyteCondyleCase> = {
+  genitive: { sides: JOINT_SURFACE_SIDE_GENITIVES, one: 'мыщелка', many: 'мыщелков' },
+  prepositional: { sides: JOINT_SPACE_SIDE_ADJECTIVES, one: 'мыщелке', many: 'мыщелках' }
+}
+/** One case of a condyle name: the side adjectives and the noun in its singular and plural. */
+interface OsteophyteCondyleCase {
+  sides: Record<JointSpaceSide, string>
+  one: string
+  many: string
+}
+
+/**
+ * Names of the marked condyles of one size, grouped the way the picture is read: the joints left before
+ * right, the femur above the joint line before the tibia below it, and the two sides of a bone merged into
+ * one name, because they share it — «латерального и медиального мыщелков правой бедренной кости». The
+ * joint stands inside every name, since one sentence speaks for both of them.
+ */
+const osteophyteCondyleList = (
+  margins: readonly OsteophytePointPlace[],
+  condyleCase: keyof typeof OSTEOPHYTE_CONDYLE_CASES
+): string => {
+  const forms = OSTEOPHYTE_CONDYLE_CASES[condyleCase]
+
+  return joinRussianList(
+    JOINT_SPACE_JOINTS.flatMap((joint): string[] =>
+      JOINT_SURFACE_RANGE_SIDES.flatMap((level): string[] => {
+        const sides = JOINT_SPACE_SIDES.filter((side) =>
+          margins.some(
+            (margin) => margin.joint === joint && margin.level === level && margin.side === side
+          )
+        )
+        if (sides.length === 0) return []
+        const names = sides.map((side) => forms.sides[side])
+        const bone = `${JOINT_SURFACE_JOINT_GENITIVES[joint]} ${JOINT_SURFACE_BONES[level]} кости`
+        return [
+          names.length === 1
+            ? `${names[0]} ${forms.one} ${bone}`
+            : `${names.join(' и ')} ${forms.many} ${bone}`
+        ]
+      })
+    )
+  )
 }
 
 /**
  * The phrase the osteophytes window adds to the study description (PatientXrayKneeOsteophytesModal →
- * PatientXrayStudyDetailModal): one sentence per joint, then the margins left unmarked as the norm:
- * «Левый коленный сустав: краевые остеофиты латерального мыщелка бедренной кости мелкие (1-2 мм),
- * медиального мыщелка бедренной кости — умеренные (2-3 мм). В остальных отделах краевые остеофиты не
- * определяются.»
+ * PatientXrayStudyDetailModal): one sentence per size, and then the margins left unmarked as the norm:
+ * «По краям суставных поверхностей латерального и медиального мыщелков правой бедренной кости
+ * визуализируются мелкие краевые остеофиты линейной формы размером 1–2 мм. По краю суставной
+ * поверхности медиального мыщелка левой большеберцовой кости определяется умеренно выраженный краевой
+ * остеофит размером 2–3 мм. В остальных отделах краевые остеофиты не определяются.»
  *
- * The items go in a fixed order — the bone first (the femur above the joint line, the tibia below it),
- * then the margin (lateral before medial) — so the same picks always read the same way, and the left
- * joint comes before the right one. An unmarked margin is a margin without osteophytes, so the closing
- * sentence is dropped only when all eight of them are marked.
+ * The margins are merged by the size written on them, both joints in one sentence, and the joint is
+ * named inside the condyle («правой бедренной кости») because no sentence speaks for one knee alone: a
+ * single margin reads in the singular, several of them in the plural. The sizes go from the smallest to
+ * the largest, the condyles of a size keep the order of the picture. An unmarked margin is a margin
+ * without osteophytes, so the closing sentence is dropped only when all eight of them are marked.
+ *
+ * Three sizes and more are too many to enumerate, so they collapse into one summary sentence: «По краям
+ * суставных поверхностей определяются множественные остеофиты различного размера, наиболее выраженные в
+ * латеральном мыщелке правой бедренной кости (3–5 мм).» The worst size names its condyles, the millimetres
+ * alone say how large they grew.
  */
 export function osteophyteDescription(notes: readonly OsteophyteNote[]): string {
   if (notes.length === 0) return ''
 
-  /** The size written on one margin; `undefined` is an unmarked margin, and therefore the norm. */
-  const noteOf = (
-    joint: JointSpacePointPlace['joint'],
-    level: JointSurfaceRangeSide,
-    side: JointSpaceSide
-  ): OsteophyteNote | undefined =>
-    notes.find((note) => note.joint === joint && note.level === level && note.side === side)
-
   const sentences: string[] = []
+  const sizes = OSTEOPHYTE_SIZES.filter((size) => notes.some((note) => note.description === size))
 
-  for (const joint of JOINT_SPACE_JOINTS) {
-    const items: string[] = []
-    for (const level of JOINT_SURFACE_RANGE_SIDES) {
-      for (const side of JOINT_SPACE_SIDES) {
-        const note = noteOf(joint, level, side)
-        if (note === undefined) continue
-        const place = `${JOINT_SURFACE_SIDE_GENITIVES[side]} мыщелка ${JOINT_SURFACE_BONES[level]} кости`
-        const size = lowerFirstLetter(note.description)
-        // The first item follows the noun, the next ones hang off it after a dash:
-        // «краевые остеофиты латерального мыщелка бедренной кости мелкие (1-2 мм), медиального …».
-        items.push(items.length === 0 ? `${place} ${size}` : `${place} — ${size}`)
-      }
-    }
-
-    if (items.length > 0) {
+  if (sizes.length > 2) {
+    const worst = sizes[sizes.length - 1]
+    const places = osteophyteCondyleList(
+      notes.filter((note) => note.description === worst),
+      'prepositional'
+    )
+    sentences.push(
+      'По краям суставных поверхностей определяются множественные остеофиты различного размера, ' +
+        `наиболее выраженные в ${places} (${OSTEOPHYTE_SIZE_EXTENTS[worst]}).`
+    )
+  } else {
+    for (const size of sizes) {
+      const described = notes.filter((note) => note.description === size)
+      const phrase = OSTEOPHYTE_SIZE_PHRASES[size]
+      const names = osteophyteCondyleList(described, 'genitive')
       sentences.push(
-        `${JOINT_SPACE_JOINT_HEADLINES[joint]}: краевые остеофиты ${items.join(', ')}.`
+        `${upperFirstLetter(
+          described.length === 1
+            ? `по краю суставной поверхности ${names} определяется ${phrase.singular}`
+            : `по краям суставных поверхностей ${names} визуализируются ${phrase.plural}`
+        )}.`
       )
     }
   }
 
   const everyMarginMarked = JOINT_SPACE_JOINTS.every((joint) =>
-    JOINT_SURFACE_RANGE_SIDES.every((level) =>
-      JOINT_SPACE_SIDES.every((side) => noteOf(joint, level, side) !== undefined)
+    OSTEOPHYTE_MARGINS.every((margin) =>
+      notes.some(
+        (note) => note.joint === joint && note.level === margin.level && note.side === margin.side
+      )
     )
   )
   if (!everyMarginMarked) sentences.push('В остальных отделах краевые остеофиты не определяются.')

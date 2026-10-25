@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  OSTEOPHYTE_SIZES,
   osteophyteDescription,
   type OsteophyteNote,
-  type OsteophytePointPlace
+  type OsteophytePointPlace,
+  type OsteophyteSize
 } from '../../../lib/xray'
 import MarkerSelect from '../../ui/MarkerSelect'
 import kneeLeftImage from '../../../assets/knee/knee-left.jpg'
@@ -34,21 +36,6 @@ const addButtonClassName =
 const lateralisationMarkClassName =
   'pointer-events-none absolute top-3 z-10 flex h-12 w-12 items-center justify-center text-2xl ' +
   'leading-none font-semibold text-white'
-
-/**
- * Sizes offered for one osteophyte. The strings are user-facing and therefore Russian; the flow hands a
- * pick over as text, so the phrase builder (osteophyteDescription in lib/xray.ts) writes these very
- * strings.
- */
-const OSTEOPHYTE_SIZES = [
-  'Начальные (до 1 мм)',
-  'Мелкие (1-2 мм)',
-  'Умеренные (2-3 мм)',
-  'Крупные (3-5 мм)',
-  'Массивные (5+ мм)'
-] as const
-
-type OsteophyteSize = (typeof OSTEOPHYTE_SIZES)[number]
 
 /**
  * The eight margins of the window: both bones of both joints, each on the lateral and the medial side.

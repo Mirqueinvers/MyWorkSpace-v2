@@ -172,9 +172,14 @@ implementation that drifts from the contract does not compile. Channels are name
   without a single mark.
 - The osteophytes window marks eight margins — both condyles of both bones of each joint, the femur
   above the joint line and the tibia below it — each with a size of its own: «Начальные (до 1 мм)»,
-  «Мелкие (1-2 мм)», «Умеренные (2-3 мм)», «Крупные (3-5 мм)», «Массивные (5+ мм)». An unmarked
-  margin counts as a margin without osteophytes, so the phrase closes with «В остальных отделах
-  краевые остеофиты не определяются.» unless all eight are marked.
+  «Мелкие (1-2 мм)», «Умеренные (2-3 мм)», «Крупные (3-5 мм)», «Массивные (5+ мм)». The phrase merges
+  the margins size by size, both joints in one sentence: several margins of a size read in the plural
+  («по краям суставных поверхностей … визуализируются мелкие краевые остеофиты линейной формы размером
+  1–2 мм»), a lone one in the singular, and the joint travels inside the condyle name («правой бедренной
+  кости»). Three sizes and more collapse into one summary sentence — «По краям суставных поверхностей
+  определяются множественные остеофиты различного размера, наиболее выраженные в … (3–5 мм)», where the
+  worst size names its condyles. An unmarked margin counts as a margin without osteophytes, so the phrase
+  closes with «В остальных отделах краевые остеофиты не определяются.» unless all eight are marked.
   Stacking order and what closes what are documented next to the components in
   `components/patients/xray/`.
 - An empty section tells two cases apart: an empty table (no transfer yet — a placeholder with the
