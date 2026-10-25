@@ -2,10 +2,14 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   OSTEOPHYTE_SIZES,
+  OSTEOPHYTE_TUBERCLE_STATES,
   osteophyteDescription,
+  osteophyteTubercleDescription,
   type OsteophyteNote,
   type OsteophytePointPlace,
-  type OsteophyteSize
+  type OsteophyteSize,
+  type OsteophyteTubercleNote,
+  type OsteophyteTubercleState
 } from '../../../lib/xray'
 import MarkerSelect from '../../ui/MarkerSelect'
 import kneeLeftImage from '../../../assets/knee/knee-left.jpg'
@@ -13,8 +17,9 @@ import kneeRightImage from '../../../assets/knee/knee-right.jpg'
 
 interface PatientXrayKneeOsteophytesModalProps {
   /**
-   * Phrase of the described margins: the window reports the text and nothing else — the field it lands
-   * in belongs to the detail window (PatientXrayStudyDetailModal), which appends it to its own state.
+   * Phrase of the described margins and tubercles: the window reports the text and nothing else — the
+   * field it lands in belongs to the detail window (PatientXrayStudyDetailModal), which appends it to
+   * its own state.
    */
   onAddText: (text: string) => void
   /** Close the window: Escape and its own «✕». The backdrop is dimming only. */
@@ -110,6 +115,27 @@ const rightMarginColumn = 'left-[calc(66.667%_+_0.5cm)]'
 const leftTibiaMarginColumn = 'left-[calc(33.333%_-_0.8cm)]'
 const rightTibiaMarginColumn = 'left-[calc(66.667%_+_0.8cm)]'
 
+/**
+ * The row of the intercondylar tubercles: the middle of a half, 0.6 cm below the femur row — the eminence
+ * rises between the condyles, so its marker sits between the two margins of the joint and under them.
+ */
+const tubercleTop = 'top-[calc(56%_-_1cm)]'
+const tubercleColumn = 'left-1/2'
+
+/** The two tubercle points, one per joint: the state of its intercondylar eminence, not a size. */
+type OsteophyteTuberclePointId = 'right' | 'left'
+
+type OsteophyteTubercles = Record<OsteophyteTuberclePointId, OsteophyteTubercleState | null>
+
+/** Nothing described yet: a fresh window starts with both pairs of tubercles unmarked. */
+const EMPTY_OSTEOPHYTE_TUBERCLES: OsteophyteTubercles = {
+  right: null,
+  left: null
+}
+
+/** The right joint first, because it is the one drawn on the left half of the picture. */
+const OSTEOPHYTE_TUBERCLE_POINT_IDS: readonly OsteophyteTuberclePointId[] = ['right', 'left']
+
 interface OsteophyteMarginMarkerProps {
   /** Which of the eight margins the marker describes. */
   point: OsteophytePointId
@@ -147,6 +173,37 @@ function OsteophyteMarginMarker({
   )
 }
 
+interface OsteophyteTubercleMarkerProps {
+  /** Which of the two joints the marker describes. */
+  point: OsteophyteTuberclePointId
+  /** Russian name of the joint for assistive tech: «правого коленного сустава». */
+  caption: string
+  /** Which way the list grows: towards the middle of the window, so it stays in the picture area. */
+  align: 'start' | 'end'
+  value: OsteophyteTubercleState | null
+  onChange: (point: OsteophyteTuberclePointId, state: OsteophyteTubercleState | null) => void
+}
+
+/** The intercondylar tubercles of one joint: a marker of the same size, in the middle of its half. */
+function OsteophyteTubercleMarker({
+  point,
+  caption,
+  align,
+  value,
+  onChange
+}: OsteophyteTubercleMarkerProps): React.JSX.Element {
+  return (
+    <MarkerSelect
+      label={`Межмыщелковые бугорки ${caption}`}
+      options={OSTEOPHYTE_TUBERCLE_STATES}
+      value={value}
+      onChange={(state) => onChange(point, state)}
+      className={`${tubercleTop} ${tubercleColumn}`}
+      align={align}
+    />
+  )
+}
+
 /**
  * Window of the osteophytes of the knee joints: the third window opened from the fourth quarter of the
  * detail window (PatientXrayStudyDetailModal), next to «Суставная щель» and «Суставные поверхности»,
@@ -157,6 +214,9 @@ function OsteophyteMarginMarker({
  * tibia below it — and both margins of each of them, so every osteophyte gets a size of its own. The
  * markers keep the one-centimetre size of the joint space points and sit a little higher, or lower, and
  * a little further out than them: that is where the osteophytes of the condyles are.
+ *
+ * The two markers in the middle of the halves describe the intercondylar tubercles of each joint — a
+ * state, not a size — and their sentence closes the phrase, after the osteophytes.
  */
 export default function PatientXrayKneeOsteophytesModal({
   onAddText,
@@ -171,32 +231,53 @@ export default function PatientXrayKneeOsteophytesModal({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
 
-  // The sizes belong to the window, as everything else here does: the study stores none of them, so a
-  // reopened window starts empty — only the phrase built from them travels up, once, through onAddText.
+  // The sizes and the tubercle states belong to the window, as everything else here does: the study
+  // stores none of them, so a reopened window starts empty — only the phrase built from them travels
+  // up, once, through onAddText.
   const [osteophytes, setOsteophytes] = useState<OsteophytePoints>(EMPTY_OSTEOPHYTE_POINTS)
+  const [tubercles, setTubercles] = useState<OsteophyteTubercles>(EMPTY_OSTEOPHYTE_TUBERCLES)
 
   const setMarginSize = (point: OsteophytePointId, size: OsteophyteSize | null): void => {
     setOsteophytes((current) => ({ ...current, [point]: size }))
   }
 
-  /** At least one margin is described: only then is there anything to add to the field underneath. */
-  const hasDescribedMargins = OSTEOPHYTE_POINT_IDS.some((point) => osteophytes[point] !== null)
+  const setTubercleState = (
+    point: OsteophyteTuberclePointId,
+    state: OsteophyteTubercleState | null
+  ): void => {
+    setTubercles((current) => ({ ...current, [point]: state }))
+  }
+
+  /** At least one margin or one pair of tubercles is described: only then is there anything to add. */
+  const hasDescribedPoints =
+    OSTEOPHYTE_POINT_IDS.some((point) => osteophytes[point] !== null) ||
+    OSTEOPHYTE_TUBERCLE_POINT_IDS.some((point) => tubercles[point] !== null)
 
   /**
-   * «Добавить»: the described margins become the phrase of the description (osteophyteDescription) and
-   * go to the detail window, after which this window closes — the text it has just produced is in the
-   * field underneath. The phrase never comes out empty: the button is disabled while no margin is
-   * described (see addButtonClassName).
+   * «Добавить»: the described margins become the phrase of the description (osteophyteDescription), the
+   * tubercles follow it in a sentence of their own (osteophyteTubercleDescription), and the text goes to
+   * the detail window, after which this window closes — it is in the field underneath. The phrase never
+   * comes out empty: the button is disabled while nothing is described (see addButtonClassName).
    */
   const addDescription = (): void => {
     const notes = OSTEOPHYTE_POINT_IDS.flatMap((point): OsteophyteNote[] => {
       const description = osteophytes[point]
       return description === null ? [] : [{ ...OSTEOPHYTE_POINT_PLACES[point], description }]
     })
+    const tubercleNotes = OSTEOPHYTE_TUBERCLE_POINT_IDS.flatMap(
+      (point): OsteophyteTubercleNote[] => {
+        const description = tubercles[point]
+        return description === null ? [] : [{ joint: point, description }]
+      }
+    )
 
-    if (notes.length === 0) return
+    const text = [osteophyteDescription(notes), osteophyteTubercleDescription(tubercleNotes)]
+      .filter((part) => part.length > 0)
+      .join(' ')
 
-    onAddText(osteophyteDescription(notes))
+    if (text.length === 0) return
+
+    onAddText(text)
     onClose()
   }
 
@@ -217,7 +298,7 @@ export default function PatientXrayKneeOsteophytesModal({
           <button
             type="button"
             aria-label="Добавить описание остеофитов в текстовое поле"
-            disabled={!hasDescribedMargins}
+            disabled={!hasDescribedPoints}
             onClick={addDescription}
             className={`mr-auto ${addButtonClassName}`}
           >
@@ -245,12 +326,12 @@ export default function PatientXrayKneeOsteophytesModal({
           </span>
 
           {/* Each half carries four margins of its joint: the femur row above the joint line and the
-              tibia row below it, each with the lateral and the medial margin. The lateral side of the
-              right joint faces the outer edge of the half and its medial side the middle of the
-              window, while on the left half it is the medial margin of the left joint that lies nearer
-              the middle — hence the two columns mirrored across the centre line, as in the windows next
-              to this one. Every list opens inwards, because the window's overflow-hidden would clip one
-              growing outwards. */}
+              tibia row below it, each with the lateral and the medial margin, and between the two upper
+              ones the marker of the intercondylar tubercles. The lateral side of the right joint faces
+              the outer edge of the half and its medial side the middle of the window, while on the left
+              half it is the medial margin of the left joint that lies nearer the middle — hence the two
+              columns mirrored across the centre line, as in the windows next to this one. Every list
+              opens inwards, because the window's overflow-hidden would clip one growing outwards. */}
           <div className="relative h-full w-1/2">
             <div
               role="img"
@@ -293,6 +374,13 @@ export default function PatientXrayKneeOsteophytesModal({
               align="end"
               value={osteophytes.rightMedialTibia}
               onChange={setMarginSize}
+            />
+            <OsteophyteTubercleMarker
+              point="right"
+              caption="правого коленного сустава"
+              align="start"
+              value={tubercles.right}
+              onChange={setTubercleState}
             />
           </div>
 
@@ -340,6 +428,13 @@ export default function PatientXrayKneeOsteophytesModal({
               align="end"
               value={osteophytes.leftLateralTibia}
               onChange={setMarginSize}
+            />
+            <OsteophyteTubercleMarker
+              point="left"
+              caption="левого коленного сустава"
+              align="end"
+              value={tubercles.left}
+              onChange={setTubercleState}
             />
           </div>
         </div>

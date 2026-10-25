@@ -183,7 +183,11 @@ implementation that drifts from the contract does not compile. Channels are name
   латерального мыщелка правой большеберцовой кости определяются множественные остеофиты различного
   размера, наиболее выраженные в … (3–5 мм)», which lists every marked margin first and then names the
   condyles of the worst size. Only the marked margins are worded — a margin left empty adds nothing (no
-  «В остальных отделах краевые остеофиты не определяются.»).
+  «В остальных отделах краевые остеофиты не определяются.»). Between the two upper margins of each half
+  sits the marker of its intercondylar tubercles — «Не изменены», «Заострены», «Вытянуты»,
+  «Деформированы», «Уплощены» — and its sentence closes the phrase, after the osteophytes:
+  «Межмыщелковые бугорки заострены.»; a state the knees do not share is named per joint
+  («Межмыщелковые бугорки правого коленного сустава заострены.»).
   Stacking order and what closes what are documented next to the components in
   `components/patients/xray/`.
 - An empty section tells two cases apart: an empty table (no transfer yet — a placeholder with the

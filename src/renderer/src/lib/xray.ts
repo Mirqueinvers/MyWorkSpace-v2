@@ -922,6 +922,68 @@ export function osteophyteDescription(notes: readonly OsteophyteNote[]): string 
 }
 
 /**
+ * The states offered for the intercondylar tubercles of one knee — the list of that marker and the wording
+ * of its sentence, so a renamed option is renamed once. The norm is a pick of its own: the tubercles are
+ * reported even when nothing changed in them.
+ */
+export const OSTEOPHYTE_TUBERCLE_STATES = [
+  'Не изменены',
+  'Заострены',
+  'Вытянуты',
+  'Деформированы',
+  'Уплощены'
+] as const
+
+export type OsteophyteTubercleState = (typeof OSTEOPHYTE_TUBERCLE_STATES)[number]
+
+/** A described pair of tubercles: the knee it belongs to and the state written on it. */
+export interface OsteophyteTubercleNote {
+  joint: JointSpacePointPlace['joint']
+  description: OsteophyteTubercleState
+}
+
+/** How a state is worded after «Межмыщелковые бугорки», the subject of the sentence. */
+const OSTEOPHYTE_TUBERCLE_PREDICATES: Record<OsteophyteTubercleState, string> = {
+  'Не изменены': 'не изменены',
+  Заострены: 'заострены',
+  Вытянуты: 'вытянуты',
+  Деформированы: 'деформированы',
+  Уплощены: 'уплощены'
+}
+
+/** The knees as the sentence names them: «Межмыщелковые бугорки правого коленного сустава …». */
+const OSTEOPHYTE_TUBERCLE_JOINT_GENITIVES: Record<JointSpacePointPlace['joint'], string> = {
+  left: 'левого коленного сустава',
+  right: 'правого коленного сустава'
+}
+
+/**
+ * The sentence about the intercondylar tubercles, appended after the phrase about the osteophytes of the
+ * same window: a state both knees share reads once and without naming them («Межмыщелковые бугорки
+ * заострены»), otherwise every knee gets a sentence of its own — one knee named by both would read as a
+ * statement about the other one too.
+ */
+export function osteophyteTubercleDescription(notes: readonly OsteophyteTubercleNote[]): string {
+  const described = JOINT_SPACE_JOINTS.flatMap((joint) => {
+    const note = notes.find((item) => item.joint === joint)
+    return note === undefined ? [] : [note]
+  })
+  if (described.length === 0) return ''
+
+  if (described.length === 2 && described[0].description === described[1].description) {
+    return `Межмыщелковые бугорки ${OSTEOPHYTE_TUBERCLE_PREDICATES[described[0].description]}.`
+  }
+
+  return described
+    .map(
+      (note) =>
+        `Межмыщелковые бугорки ${OSTEOPHYTE_TUBERCLE_JOINT_GENITIVES[note.joint]} ` +
+        `${OSTEOPHYTE_TUBERCLE_PREDICATES[note.description]}.`
+    )
+    .join(' ')
+}
+
+/**
  * Исследования одной даты — ветка дерева в списке: дата уходит в шапку ветки, строки — в её
  * содержимое.
  */
