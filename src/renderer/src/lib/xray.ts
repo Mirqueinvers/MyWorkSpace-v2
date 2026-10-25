@@ -647,6 +647,79 @@ export function jointSurfaceDescription(
 }
 
 /**
+ * Where an osteophyte sits: the joint, the margin of that joint and the bone under it.
+ */
+export interface OsteophytePointPlace extends JointSpacePointPlace {
+  /** Above the joint line lies the femur, below it the tibia. */
+  level: JointSurfaceRangeSide
+}
+
+/**
+ * A described osteophyte: its place and the size written on it, e.g. «Умеренные (2-3 мм)». The sizes are
+ * the buttons' own strings (OSTEOPHYTE_SIZES in PatientXrayKneeOsteophytesModal), as everywhere in this
+ * flow — a renamed option is renamed here as well.
+ */
+export interface OsteophyteNote extends OsteophytePointPlace {
+  description: string
+}
+
+/**
+ * The phrase the osteophytes window adds to the study description (PatientXrayKneeOsteophytesModal →
+ * PatientXrayStudyDetailModal): one sentence per joint, then the margins left unmarked as the norm:
+ * «Левый коленный сустав: краевые остеофиты латерального мыщелка бедренной кости мелкие (1-2 мм),
+ * медиального мыщелка бедренной кости — умеренные (2-3 мм). В остальных отделах краевые остеофиты не
+ * определяются.»
+ *
+ * The items go in a fixed order — the bone first (the femur above the joint line, the tibia below it),
+ * then the margin (lateral before medial) — so the same picks always read the same way, and the left
+ * joint comes before the right one. An unmarked margin is a margin without osteophytes, so the closing
+ * sentence is dropped only when all eight of them are marked.
+ */
+export function osteophyteDescription(notes: readonly OsteophyteNote[]): string {
+  if (notes.length === 0) return ''
+
+  /** The size written on one margin; `undefined` is an unmarked margin, and therefore the norm. */
+  const noteOf = (
+    joint: JointSpacePointPlace['joint'],
+    level: JointSurfaceRangeSide,
+    side: JointSpaceSide
+  ): OsteophyteNote | undefined =>
+    notes.find((note) => note.joint === joint && note.level === level && note.side === side)
+
+  const sentences: string[] = []
+
+  for (const joint of JOINT_SPACE_JOINTS) {
+    const items: string[] = []
+    for (const level of JOINT_SURFACE_RANGE_SIDES) {
+      for (const side of JOINT_SPACE_SIDES) {
+        const note = noteOf(joint, level, side)
+        if (note === undefined) continue
+        const place = `${JOINT_SURFACE_SIDE_GENITIVES[side]} мыщелка ${JOINT_SURFACE_BONES[level]} кости`
+        const size = lowerFirstLetter(note.description)
+        // The first item follows the noun, the next ones hang off it after a dash:
+        // «краевые остеофиты латерального мыщелка бедренной кости мелкие (1-2 мм), медиального …».
+        items.push(items.length === 0 ? `${place} ${size}` : `${place} — ${size}`)
+      }
+    }
+
+    if (items.length > 0) {
+      sentences.push(
+        `${JOINT_SPACE_JOINT_HEADLINES[joint]}: краевые остеофиты ${items.join(', ')}.`
+      )
+    }
+  }
+
+  const everyMarginMarked = JOINT_SPACE_JOINTS.every((joint) =>
+    JOINT_SURFACE_RANGE_SIDES.every((level) =>
+      JOINT_SPACE_SIDES.every((side) => noteOf(joint, level, side) !== undefined)
+    )
+  )
+  if (!everyMarginMarked) sentences.push('В остальных отделах краевые остеофиты не определяются.')
+
+  return sentences.join(' ')
+}
+
+/**
  * Исследования одной даты — ветка дерева в списке: дата уходит в шапку ветки, строки — в её
  * содержимое.
  */

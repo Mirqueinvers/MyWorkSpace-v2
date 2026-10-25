@@ -158,17 +158,23 @@ implementation that drifts from the contract does not compile. Channels are name
   (`xray:referred-by`), sorted with `localeCompare('ru')` — SQLite compares Cyrillic by bytes.
 - Clicking a row runs the description flow: area → projection → detail window. It is a scaffold —
   nothing is saved and the area names are still placeholders. For the knee joints the detail window
-  offers **«Суставная щель»** and **«Суставные поверхности»**, which append a generated phrase to the
-  description (`jointSpaceDescription` / `jointSurfaceDescription`), and the description draft of a
-  picked projection comes from `studyDescriptionDraft` (`src/renderer/src/lib/xray.ts`). Each point
-  of the surfaces also carries two half-size range markers (1–10 mm): the picked ranges append one
-  sentence about cystic foci under the sclerosis above them («На этом фоне в субхондральной зоне
-  медиального мыщелка правой бедренной кости …»), the femur above the joint line and the tibia below
-  it, and both condyles of one bone read as a single item spanning their smallest and largest focus.
+  offers **«Суставная щель»**, **«Суставные поверхности»** and **«Остеофиты»**, which append a
+  generated phrase to the description (`jointSpaceDescription` / `jointSurfaceDescription` /
+  `osteophyteDescription`), and the description draft of a picked projection comes from
+  `studyDescriptionDraft` (`src/renderer/src/lib/xray.ts`). Each point of the surfaces also carries
+  two half-size range markers (1–10 mm): the picked ranges append one sentence about cystic foci
+  under the sclerosis above them («На этом фоне в субхондральной зоне медиального мыщелка правой
+  бедренной кости …»), the femur above the joint line and the tibia below it, and both condyles of
+  one bone read as a single item spanning their smallest and largest focus.
   The card over the pictures asks for the osteoporosis: «Остеопороз» (Справа / Двухсторонний / Слева)
   plus «Характер остеопороза» (Диффузный / Пятнистый) close the phrase with «Определяется диффузное
   снижение плотности костной ткани костей составляющих правый коленный сустав.» and can be added
   without a single mark.
+- The osteophytes window marks eight margins — both condyles of both bones of each joint, the femur
+  above the joint line and the tibia below it — each with a size of its own: «Начальные (до 1 мм)»,
+  «Мелкие (1-2 мм)», «Умеренные (2-3 мм)», «Крупные (3-5 мм)», «Массивные (5+ мм)». An unmarked
+  margin counts as a margin without osteophytes, so the phrase closes with «В остальных отделах
+  краевые остеофиты не определяются.» unless all eight are marked.
   Stacking order and what closes what are documented next to the components in
   `components/patients/xray/`.
 - An empty section tells two cases apart: an empty table (no transfer yet — a placeholder with the

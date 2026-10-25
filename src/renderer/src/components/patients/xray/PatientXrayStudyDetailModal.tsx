@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { studyDescriptionDraft } from '../../../lib/xray'
 import PatientXrayKneeJointSpaceModal from './PatientXrayKneeJointSpaceModal'
 import PatientXrayKneeJointSurfacesModal from './PatientXrayKneeJointSurfacesModal'
+import PatientXrayKneeOsteophytesModal from './PatientXrayKneeOsteophytesModal'
 
 interface PatientXrayStudyDetailModalProps {
   /**
@@ -57,15 +58,17 @@ const jointSpaceButtonClassName =
  * The window defines the shape of the next step the way the area modal itself once defined the
  * shape of the choice. Three quarters of the width hold the fields — a multi-line one that takes the
  * free height and a one-line one under it — and the fourth quarter is the place next to them: while
- * the knee joints are chosen it holds the «Суставная щель» and «Суставные поверхности» buttons, which
- * open the joint space and the surfaces windows (PatientXrayKneeJointSpaceModal /
- * PatientXrayKneeJointSurfacesModal) on top of this one — a window opened from here is stacked, not
+ * the knee joints are chosen it holds the «Суставная щель», «Суставные поверхности» and «Остеофиты»
+ * buttons, which open the joint space, the surfaces and the osteophytes windows
+ * (PatientXrayKneeJointSpaceModal / PatientXrayKneeJointSurfacesModal /
+ * PatientXrayKneeOsteophytesModal) on top of this one — a window opened from here is stacked, not
  * substituted, so the choice and the typed description stay visible under it. Any other
  * area leaves the quarter empty, as it was. The multi-line field does not open blank: it carries the
  * choice of the previous step written out (studyDescriptionDraft in lib/xray.ts) — the drafts are
  * filled in area by area and so far only for the knee joints, so any other area leaves the field
- * empty. Both stacked windows append their own phrase to the same field (onAddText), therefore the
- * text lives in this window's state and not in the DOM. The one-line field under it has no draft yet.
+ * empty. All three stacked windows append their own phrase to the same field (onAddText), therefore
+ * the text lives in this window's state and not in the DOM. The one-line field under it has no draft
+ * yet.
  * Nothing is validated and nothing is saved.
  */
 export default function PatientXrayStudyDetailModal({
@@ -77,17 +80,21 @@ export default function PatientXrayStudyDetailModal({
   const [jointSpaceOpen, setJointSpaceOpen] = useState(false)
   /** The articular surfaces window is open over this one (the second button of that quarter). */
   const [jointSurfacesOpen, setJointSurfacesOpen] = useState(false)
+  /** The osteophytes window is open over this one (the third button of that quarter). */
+  const [osteophytesOpen, setOsteophytesOpen] = useState(false)
 
   // Escape closes the window, as in the app's other modals. While a stacked window stands on top, the
   // key is left to it — otherwise one press would close both windows at once, exactly as the delete
   // confirmation is spared by the patient form. The «✕» in the bar is the other way out.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape' && !jointSpaceOpen && !jointSurfacesOpen) onClose()
+      if (event.key === 'Escape' && !jointSpaceOpen && !jointSurfacesOpen && !osteophytesOpen) {
+        onClose()
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [jointSpaceOpen, jointSurfacesOpen, onClose])
+  }, [jointSpaceOpen, jointSurfacesOpen, osteophytesOpen, onClose])
 
   // The phrase this step starts with: the area and the projection that were chosen in the previous
   // window. The field is controlled (value rather than defaultValue) because the joint space window
@@ -164,8 +171,9 @@ export default function PatientXrayStudyDetailModal({
             <input type="text" aria-label="Поле ввода" className={fieldClassName} />
           </div>
           {/* The fourth quarter is where whatever stands next to the fields will go. So far it holds
-              two things, and only for the knee joints: the buttons of their joint space and of their
-              articular surfaces. Any other area leaves the quarter empty, as it was. */}
+              three things, and only for the knee joints: the buttons of their joint space, of their
+              articular surfaces and of their osteophytes. Any other area leaves the quarter empty, as
+              it was. */}
           <div className="col-span-1 border-l border-neutral-100 p-4">
             {isKneeJointArea && (
               <div className="flex flex-col gap-2">
@@ -182,6 +190,13 @@ export default function PatientXrayStudyDetailModal({
                   className={jointSpaceButtonClassName}
                 >
                   Суставные поверхности
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOsteophytesOpen(true)}
+                  className={jointSpaceButtonClassName}
+                >
+                  Остеофиты
                 </button>
               </div>
             )}
@@ -203,12 +218,20 @@ export default function PatientXrayStudyDetailModal({
         )}
 
         {/* The window of the articular surfaces: stacked the same way and for the same reason. Only
-            one of the two is open at a time — both are opened from the same quarter, and each of them
+            one of the three is open at a time — all are opened from the same quarter, and each of them
             covers it. */}
         {jointSurfacesOpen && (
           <PatientXrayKneeJointSurfacesModal
             onAddText={appendDescription}
             onClose={() => setJointSurfacesOpen(false)}
+          />
+        )}
+
+        {/* The window of the osteophytes: the third of the quarter, stacked the same way. */}
+        {osteophytesOpen && (
+          <PatientXrayKneeOsteophytesModal
+            onAddText={appendDescription}
+            onClose={() => setOsteophytesOpen(false)}
           />
         )}
       </div>
