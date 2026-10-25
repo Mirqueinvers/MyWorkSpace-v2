@@ -104,12 +104,13 @@ const OSTEOPHYTE_POINT_IDS: readonly OsteophytePointId[] = [
 ]
 
 /**
- * Rows of the markers: the joint line the joint space window marks (56 % − 0.8 cm) moved up for the
- * femur and down for the tibia by 1.3 cm — the marker's own diameter plus the gap that keeps the two
- * rows apart. `cm` keeps the distance physical, so the rows do not drift when the window is resized.
+ * Rows of the markers: the joint line of the joint space window (56 % − 0.8 cm) moved 0.8 cm up for the
+ * femur and 0.8 cm down for the tibia, so the two rows of one-centimetre circles stay apart by a hair
+ * and the osteophytes of the condyles, right above and below the joint line, are read on the picture
+ * itself. `cm` keeps the distance physical, so the rows do not drift when the window is resized.
  */
-const femurRowTop = 'top-[calc(56%_-_2.1cm)]'
-const tibiaRowTop = 'top-[calc(56%_+_0.5cm)]'
+const femurRowTop = 'top-[calc(56%_-_1.6cm)]'
+const tibiaRowTop = 'top-[56%]'
 
 /**
  * Columns of the markers: the anchors of the joint space window (1/3 and 2/3 of a half) moved 0.5 cm
@@ -118,12 +119,16 @@ const tibiaRowTop = 'top-[calc(56%_+_0.5cm)]'
 const leftMarginColumn = 'left-[calc(33.333%_-_0.5cm)]'
 const rightMarginColumn = 'left-[calc(66.667%_+_0.5cm)]'
 
+/** The tibia row of both halves is spread 0.3 cm further out than the femur row. */
+const leftTibiaMarginColumn = 'left-[calc(33.333%_-_0.8cm)]'
+const rightTibiaMarginColumn = 'left-[calc(66.667%_+_0.8cm)]'
+
 interface OsteophyteMarginMarkerProps {
   /** Which of the eight margins the marker describes. */
   point: OsteophytePointId
   /** Russian name of the margin for assistive tech: «правого латерального мыщелка бедренной кости». */
   caption: string
-  /** Column on the half of the picture (see leftMarginColumn / rightMarginColumn). */
+  /** Column on the half of the picture (see the column constants above). */
   horizontal: string
   /** The row: the femur above the joint line, the tibia below it. */
   vertical: string
@@ -287,7 +292,7 @@ export default function PatientXrayKneeOsteophytesModal({
             <OsteophyteMarginMarker
               point="rightLateralTibia"
               caption="правого латерального мыщелка большеберцовой кости"
-              horizontal={leftMarginColumn}
+              horizontal={leftTibiaMarginColumn}
               vertical={tibiaRowTop}
               align="start"
               value={osteophytes.rightLateralTibia}
@@ -296,7 +301,7 @@ export default function PatientXrayKneeOsteophytesModal({
             <OsteophyteMarginMarker
               point="rightMedialTibia"
               caption="правого медиального мыщелка большеберцовой кости"
-              horizontal={rightMarginColumn}
+              horizontal={rightTibiaMarginColumn}
               vertical={tibiaRowTop}
               align="end"
               value={osteophytes.rightMedialTibia}
@@ -334,7 +339,7 @@ export default function PatientXrayKneeOsteophytesModal({
             <OsteophyteMarginMarker
               point="leftMedialTibia"
               caption="левого медиального мыщелка большеберцовой кости"
-              horizontal={leftMarginColumn}
+              horizontal={leftTibiaMarginColumn}
               vertical={tibiaRowTop}
               align="end"
               value={osteophytes.leftMedialTibia}
@@ -343,7 +348,7 @@ export default function PatientXrayKneeOsteophytesModal({
             <OsteophyteMarginMarker
               point="leftLateralTibia"
               caption="левого латерального мыщелка большеберцовой кости"
-              horizontal={rightMarginColumn}
+              horizontal={rightTibiaMarginColumn}
               vertical={tibiaRowTop}
               align="end"
               value={osteophytes.leftLateralTibia}
