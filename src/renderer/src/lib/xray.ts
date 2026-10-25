@@ -365,7 +365,7 @@ const JOINT_SURFACE_JOINTS: readonly JointSpacePointPlace['joint'][] = ['right',
  * joint space reads them: «… Отмечается умеренный субхондральный склероз замыкательных пластинок в
  * медиальных отделах. В латеральных отделах замыкательные пластинки не изменены.» Marks that differ
  * replace the symmetry summary with one asymmetric sentence naming only the sclerosed sides, the knee
- * after each of them: «Отмечается ассиметричный субхондральный склероз замыкательных пластинок
+ * after each of them: «Отмечается асимметричный субхондральный склероз замыкательных пластинок
  * (умеренный в медиальном отделе справа, выраженный в латеральном отделе слева). В латеральном отделе
  * справа и в медиальном отделе слева замыкательные пластинки не изменены.»
  *
@@ -438,12 +438,12 @@ export function jointSurfaceDescription(
             `${degreeOf(description)} ${jointSpaceJointSidesLabel(sides)} ` +
             JOINT_SURFACE_JOINT_ADVERBS[joint]
         )
-        .join(' и ')
+        .join(', ')
     }).filter((part) => part.length > 0)
 
     if (jointParts.length > 0) {
       sentences.push(
-        'Отмечается ассиметричный субхондральный склероз замыкательных пластинок ' +
+        'Отмечается асимметричный субхондральный склероз замыкательных пластинок ' +
           `(${jointParts.join(', ')}).`
       )
     }
