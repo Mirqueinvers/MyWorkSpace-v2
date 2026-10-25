@@ -261,7 +261,7 @@ function JointSurfacePointMarkers({
  * The points mark the degree of sclerosis of a surface, so an unmarked point is a surface without
  * sclerosis: the phrase reads it as «не изменены». Each point also carries two half-size range markers
  * (1–10), one above and one below it, which close the phrase with one sentence about cystic changes. The
- * card over the pictures picks the osteoporosis, which a surface cannot show: the pick opens the phrase
+ * card over the pictures picks the osteoporosis, which a surface cannot show: the pick closes the phrase
  * and needs no mark of its own.
  */
 export default function PatientXrayKneeJointSurfacesModal({

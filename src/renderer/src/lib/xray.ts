@@ -359,8 +359,7 @@ const JOINT_SURFACE_OSTEOPOROSIS_PATTERNS: Record<JointSurfaceOsteoporosisPatter
 
 /**
  * The osteoporosis as the phrase writes it: «Определяется диффузный остеопороз костей составляющих
- * правый коленный сустав.» — the bones come first, because the loss of density is theirs and not the
- * surface's.
+ * правый коленный сустав.» — said about the bone, therefore appended after the sentences about surfaces.
  */
 const jointSurfaceOsteoporosisSentence = (osteoporosis: JointSurfaceOsteoporosis): string =>
   `Определяется ${JOINT_SURFACE_OSTEOPOROSIS_PATTERNS[osteoporosis.pattern]} остеопороз костей ` +
@@ -492,11 +491,11 @@ const jointSurfaceRangesSentence = (items: readonly string[]): string =>
 /**
  * The phrase the articular surfaces window adds to the study description
  * (PatientXrayKneeJointSurfacesModal → PatientXrayStudyDetailModal), read through the sides as the
- * joint space reads them: «… Отмечается умеренный субхондральный склероз замыкательных пластинок в
+ * joint space reads them: «Отмечается умеренный субхондральный склероз замыкательных пластинок в
  * медиальных отделах. В латеральных отделах замыкательные пластинки не изменены.» A second degree
  * continues the same sentence through a comma («… в латеральных отделах, умеренный в медиальных
- * отделах»), because these sides speak about both joints at once. Marks that differ replace the summary
- * sentence with one asymmetric sentence naming only the sclerosed sides, the knee after each of them:
+ * отделах»), because these sides speak about both joints at once. Marks that differ make one asymmetric
+ * sentence naming only the sclerosed sides, the knee after each of them:
  * «Отмечается асимметричный субхондральный склероз замыкательных пластинок (умеренный в медиальном
  * отделе справа, выраженный в латеральном отделе слева). В латеральном отделе справа и в медиальном
  * отделе слева замыкательные пластинки не изменены.»
@@ -511,9 +510,10 @@ const jointSurfaceRangesSentence = (items: readonly string[]): string =>
  * (2–4 мм).» The items are read in a fixed order — the joint, then the bone, then the condyle — so the
  * same picks always read the same way.
  *
- * The picked osteoporosis opens the phrase, because it speaks about the bone and not about a surface:
- * «Определяется диффузный остеопороз костей составляющих правый коленный сустав. Рентгенологические
- * суставные поверхности склерозированы. Отмечается …»
+ * The picked osteoporosis closes the phrase, after the surfaces it is not part of: «Отмечается умеренный
+ * субхондральный склероз замыкательных пластинок в медиальных отделах. В латеральных отделах
+ * замыкательные пластинки не изменены. Определяется диффузный остеопороз костей составляющих правый
+ * коленный сустав.»
  *
  * A mark carries its whole wording («Умеренный склероз»), so the sentence takes the degree out of it
  * (JOINT_SURFACE_SCLEROSIS_DEGREES); an unmarked point is the norm and reads as «не изменены». The
@@ -555,13 +555,7 @@ export function jointSurfaceDescription(
     sharedSclerosedSides.set(description, [...(sharedSclerosedSides.get(description) ?? []), side])
   }
 
-  // The osteoporosis comes first: it is said about the bone, while everything below is about surfaces.
-  const sentences: string[] =
-    osteoporosis === null ? [] : [jointSurfaceOsteoporosisSentence(osteoporosis)]
-
-  if (sharedSides.length === JOINT_SPACE_SIDES.length) {
-    sentences.push('Рентгенологические суставные поверхности склерозированы.')
-  }
+  const sentences: string[] = []
 
   if (sharedSclerosedSides.size > 0) {
     // One degree opens the sentence and the next one continues it through a comma, because the sides
@@ -644,6 +638,9 @@ export function jointSurfaceDescription(
     }
   }
   if (rangeItems.length > 0) sentences.push(jointSurfaceRangesSentence(rangeItems))
+
+  // The osteoporosis closes the phrase: it speaks about the bone, everything above it about surfaces.
+  if (osteoporosis !== null) sentences.push(jointSurfaceOsteoporosisSentence(osteoporosis))
 
   return sentences.join(' ')
 }
