@@ -363,11 +363,13 @@ const JOINT_SURFACE_JOINTS: readonly JointSpacePointPlace['joint'][] = ['right',
  * The phrase the articular surfaces window adds to the study description
  * (PatientXrayKneeJointSurfacesModal → PatientXrayStudyDetailModal), read through the sides as the
  * joint space reads them: «… Отмечается умеренный субхондральный склероз замыкательных пластинок в
- * медиальных отделах. В латеральных отделах замыкательные пластинки не изменены.» Marks that differ
- * replace the symmetry summary with one asymmetric sentence naming only the sclerosed sides, the knee
- * after each of them: «Отмечается асимметричный субхондральный склероз замыкательных пластинок
- * (умеренный в медиальном отделе справа, выраженный в латеральном отделе слева). В латеральном отделе
- * справа и в медиальном отделе слева замыкательные пластинки не изменены.»
+ * медиальных отделах. В латеральных отделах замыкательные пластинки не изменены.» A second degree
+ * continues the same sentence through a comma («… в латеральных отделах, умеренный в медиальных
+ * отделах»), because these sides speak about both joints at once. Marks that differ replace the symmetry
+ * summary with one asymmetric sentence naming only the sclerosed sides, the knee after each of them:
+ * «Отмечается асимметричный субхондральный склероз замыкательных пластинок (умеренный в медиальном
+ * отделе справа, выраженный в латеральном отделе слева). В латеральном отделе справа и в медиальном
+ * отделе слева замыкательные пластинки не изменены.»
  *
  * A mark carries its whole wording («Умеренный склероз»), so the sentence takes the degree out of it
  * (JOINT_SURFACE_SCLEROSIS_DEGREES); an unmarked point is the norm and reads as «не изменены». No mark
@@ -413,11 +415,17 @@ export function jointSurfaceDescription(
     )
   }
 
-  for (const [description, sides] of sharedSclerosedSides) {
-    sentences.push(
-      `Отмечается ${degreeOf(description)} субхондральный склероз замыкательных пластинок ` +
-        `${jointSpaceSidesLabel(sides)}.`
-    )
+  if (sharedSclerosedSides.size > 0) {
+    // One degree opens the sentence and the next one continues it through a comma, because the sides
+    // speak about both joints at once: «… в латеральных отделах, умеренный в медиальных отделах.»
+    const parts = [...sharedSclerosedSides].map(([description, sides], index) => {
+      const label = jointSpaceSidesLabel(sides)
+      return index === 0
+        ? `Отмечается ${degreeOf(description)} субхондральный склероз замыкательных пластинок ` +
+            label
+        : `${degreeOf(description)} ${label}`
+    })
+    sentences.push(`${parts.join(', ')}.`)
   }
 
   if (sharedSides.length !== JOINT_SPACE_SIDES.length) {
