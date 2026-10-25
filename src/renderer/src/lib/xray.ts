@@ -663,17 +663,6 @@ export interface OsteophyteNote extends OsteophytePointPlace {
   description: OsteophyteSize
 }
 
-/** The margins of a joint: the bone and the side of it an osteophyte grows off. */
-type OsteophyteMargin = Omit<OsteophytePointPlace, 'joint'>
-
-/** Margins in the order the window draws them: the femur row, then the tibia row, lateral before medial. */
-const OSTEOPHYTE_MARGINS: readonly OsteophyteMargin[] = [
-  { level: 'above', side: 'lateral' },
-  { level: 'above', side: 'medial' },
-  { level: 'below', side: 'lateral' },
-  { level: 'below', side: 'medial' }
-]
-
 /**
  * The sizes the osteophytes window offers, smallest first — its list and the phrase read in this order.
  * The window imports them from here: a size cannot be written on a margin without the phrase knowing how
@@ -770,23 +759,25 @@ const OSTEOPHYTE_BONES_PLURAL: Record<JointSurfaceRangeSide, string> = {
 }
 
 /**
- * The marked margins of one bone under one name: the bone itself, the sides that share the name and the
- * joints they belong to — one knee, or both when they mirror each other.
+ * The marked margins under one name: the bones that share it (the femur before the tibia), the sides that
+ * share it and the joints they belong to — one knee, or both when they mirror each other.
  */
 interface OsteophyteCondyleGroup {
-  level: JointSurfaceRangeSide
+  levels: JointSurfaceRangeSide[]
   sides: JointSpaceSide[]
   joints: JointSpacePointPlace['joint'][]
 }
 
 /**
- * The marked margins gathered per bone, in the order the picture is read: the femur above the joint line
- * before the tibia below it, the lateral side before the medial one.
+ * The marked margins gathered under one name per side, in the order the picture is read: the lateral side
+ * before the medial one, the femur above the joint line before the tibia below it.
  */
 const osteophyteCondyleGroups = (
   margins: readonly OsteophytePointPlace[]
-): OsteophyteCondyleGroup[] =>
-  JOINT_SURFACE_RANGE_SIDES.flatMap((level): OsteophyteCondyleGroup[] => {
+): OsteophyteCondyleGroup[] => {
+  const groups: OsteophyteCondyleGroup[] = []
+
+  for (const level of JOINT_SURFACE_RANGE_SIDES) {
     const sidesOf = (joint: JointSpacePointPlace['joint']): JointSpaceSide[] =>
       JOINT_SPACE_SIDES.filter((side) =>
         margins.some(
@@ -799,14 +790,30 @@ const osteophyteCondyleGroups = (
     const mirrored = JOINT_SPACE_SIDES.filter(
       (side) => sidesOf('left').includes(side) && sidesOf('right').includes(side)
     )
-    const groups: OsteophyteCondyleGroup[] = []
-    if (mirrored.length > 0) groups.push({ level, sides: mirrored, joints: ['left', 'right'] })
+    const bones: OsteophyteCondyleGroup[] = []
+    if (mirrored.length > 0)
+      bones.push({ levels: [level], sides: mirrored, joints: ['left', 'right'] })
     for (const joint of JOINT_SPACE_JOINTS) {
       const own = sidesOf(joint).filter((side) => !mirrored.includes(side))
-      if (own.length > 0) groups.push({ level, sides: own, joints: [joint] })
+      if (own.length > 0) bones.push({ levels: [level], sides: own, joints: [joint] })
     }
-    return groups
-  })
+
+    for (const bone of bones) {
+      // Both knees marked on both bones in the same places read as one name — «латеральных и медиальных
+      // мыщелков бедренных костей и большеберцовых костей» — so the tibia joins the femur already listed.
+      const shared = groups.find(
+        (group) =>
+          group.joints.length === 2 &&
+          bone.joints.length === 2 &&
+          group.sides.every((side, index) => side === bone.sides[index])
+      )
+      if (shared) shared.levels.push(level)
+      else groups.push(bone)
+    }
+  }
+
+  return groups
+}
 
 /**
  * One name: «латерального мыщелка правой бедренной кости», «латерального и медиального мыщелков правой
@@ -820,11 +827,13 @@ const osteophyteCondyleName = (
   const mirrored = group.joints.length === 2
   const sides = group.sides.map((side) => (mirrored ? forms.sidesPlural[side] : forms.sides[side]))
   const condyles = mirrored || sides.length === 2 ? forms.many : forms.one
-  const bone = mirrored
-    ? `${OSTEOPHYTE_BONES_PLURAL[group.level]} костей`
-    : `${JOINT_SURFACE_JOINT_GENITIVES[group.joints[0]]} ${JOINT_SURFACE_BONES[group.level]} кости`
+  const bones = group.levels.map((level) =>
+    mirrored
+      ? `${OSTEOPHYTE_BONES_PLURAL[level]} костей`
+      : `${JOINT_SURFACE_JOINT_GENITIVES[group.joints[0]]} ${JOINT_SURFACE_BONES[level]} кости`
+  )
 
-  return `${sides.join(' и ')} ${condyles} ${bone}`
+  return `${sides.join(' и ')} ${condyles} ${joinRussianList(bones)}`
 }
 
 /** The names of the marked condyles of one size, in the order the picture is read. */
@@ -843,6 +852,16 @@ const osteophyteCondyleList = (
 ): string => joinRussianList(osteophyteCondyleNames(margins, condyleCase))
 
 /**
+ * The same names after «наиболее выраженные в». An «и» between two of them would drown in the «и» a name
+ * merges its own sides with, so a list that has one of those switches to commas: «… в латеральном мыщелке
+ * левой бедренной кости, латеральном и медиальном мыщелках левой большеберцовой кости (5+ мм)».
+ */
+const osteophyteCondylePlaces = (margins: readonly OsteophytePointPlace[]): string => {
+  const names = osteophyteCondyleNames(margins, 'prepositional')
+  return names.some((name) => name.includes(' и ')) ? names.join(', ') : joinRussianList(names)
+}
+
+/**
  * The same names for the summary sentence that lists every marked margin: the names separated by commas
  * only, so a name that carries an «и» of its own stays whole — «медиального мыщелка правой бедренной
  * кости, латерального мыщелка правой большеберцовой кости».
@@ -852,25 +871,24 @@ const osteophyteCondyleEnumeration = (margins: readonly OsteophytePointPlace[]):
 
 /**
  * The phrase the osteophytes window adds to the study description (PatientXrayKneeOsteophytesModal →
- * PatientXrayStudyDetailModal): one sentence per size, and then the margins left unmarked as the norm:
- * «По краям суставных поверхностей латерального и медиального мыщелков правой бедренной кости
- * визуализируются мелкие краевые остеофиты линейной формы размером 1–2 мм. По краю суставной
- * поверхности медиального мыщелка левой большеберцовой кости определяется умеренно выраженный краевой
- * остеофит размером 2–3 мм. В остальных отделах краевые остеофиты не определяются.»
+ * PatientXrayStudyDetailModal): one sentence per size, and nothing else — the phrase speaks only about the
+ * margins that were marked: «По краям суставных поверхностей латерального и медиального мыщелков правой
+ * бедренной кости визуализируются мелкие краевые остеофиты линейной формы размером 1–2 мм. По краю
+ * суставной поверхности медиального мыщелка левой большеберцовой кости определяется умеренно выраженный
+ * краевой остеофит размером 2–3 мм.»
  *
  * The margins are merged by the size written on them, both joints in one sentence, and the joint is
  * named inside the condyle («правой бедренной кости») because no sentence speaks for one knee alone: a
  * single margin reads in the singular, several of them in the plural. A side marked on both knees is named
  * once, in the plural — «По краям суставных поверхностей медиальных мыщелков большеберцовых костей
  * визуализируются мелкие краевые остеофиты линейной формы размером 1–2 мм.» The sizes go from the smallest
- * to the largest, the condyles of a size keep the order of the picture. An unmarked margin is a margin
- * without osteophytes, so the closing sentence is dropped only when all eight of them are marked.
+ * to the largest, the condyles of a size keep the order of the picture.
  *
  * Three sizes and more are too many to enumerate, so they collapse into one summary sentence that first
- * lists every marked margin: «По краям медиального мыщелка правой бедренной кости, латерального мыщелка
- * правой большеберцовой кости определяются множественные остеофиты различного размера, наиболее
- * выраженные в медиальном мыщелке левой большеберцовой кости (3–5 мм).» The worst size names its condyles,
- * the millimetres alone say how large they grew.
+ * lists every marked margin: «По краям латеральных и медиальных мыщелков бедренных костей и большеберцовых
+ * костей определяются множественные остеофиты различного размера, наиболее выраженные в латеральном
+ * мыщелке левой бедренной кости, латеральном и медиальном мыщелках левой большеберцовой кости (5+ мм).»
+ * The worst size names its condyles, the millimetres alone say how large they grew.
  */
 export function osteophyteDescription(notes: readonly OsteophyteNote[]): string {
   if (notes.length === 0) return ''
@@ -880,10 +898,7 @@ export function osteophyteDescription(notes: readonly OsteophyteNote[]): string 
 
   if (sizes.length > 2) {
     const worst = sizes[sizes.length - 1]
-    const places = osteophyteCondyleList(
-      notes.filter((note) => note.description === worst),
-      'prepositional'
-    )
+    const places = osteophyteCondylePlaces(notes.filter((note) => note.description === worst))
     sentences.push(
       `По краям ${osteophyteCondyleEnumeration(notes)} определяются множественные остеофиты ` +
         `различного размера, наиболее выраженные в ${places} (${OSTEOPHYTE_SIZE_EXTENTS[worst]}).`
@@ -902,15 +917,6 @@ export function osteophyteDescription(notes: readonly OsteophyteNote[]): string 
       )
     }
   }
-
-  const everyMarginMarked = JOINT_SPACE_JOINTS.every((joint) =>
-    OSTEOPHYTE_MARGINS.every((margin) =>
-      notes.some(
-        (note) => note.joint === joint && note.level === margin.level && note.side === margin.side
-      )
-    )
-  )
-  if (!everyMarginMarked) sentences.push('В остальных отделах краевые остеофиты не определяются.')
 
   return sentences.join(' ')
 }

@@ -177,12 +177,13 @@ implementation that drifts from the contract does not compile. Channels are name
   («по краям суставных поверхностей … визуализируются мелкие краевые остеофиты линейной формы размером
   1–2 мм»), a lone one in the singular, and the joint travels inside the condyle name («правой бедренной
   кости»). A side marked on both knees is named once, in the plural — «По краям суставных поверхностей
-  медиальных мыщелков большеберцовых костей визуализируются … 1–2 мм». Three sizes and more collapse
-  into one summary sentence — «По краям медиального мыщелка правой бедренной кости, латерального мыщелка
-  правой большеберцовой кости определяются множественные остеофиты различного размера, наиболее
-  выраженные в … (3–5 мм)», which lists every marked margin first and then names the condyles of the worst
-  size. An unmarked margin counts as a margin without osteophytes, so the phrase closes with «В остальных
-  отделах краевые остеофиты не определяются.» unless all eight are marked.
+  медиальных мыщелков большеберцовых костей визуализируются … 1–2 мм» — and both bones marked the same way
+  share one name too: «латеральных и медиальных мыщелков бедренных костей и большеберцовых костей». Three
+  sizes and more collapse into one summary sentence — «По краям медиального мыщелка правой бедренной кости,
+  латерального мыщелка правой большеберцовой кости определяются множественные остеофиты различного
+  размера, наиболее выраженные в … (3–5 мм)», which lists every marked margin first and then names the
+  condyles of the worst size. Only the marked margins are worded — a margin left empty adds nothing (no
+  «В остальных отделах краевые остеофиты не определяются.»).
   Stacking order and what closes what are documented next to the components in
   `components/patients/xray/`.
 - An empty section tells two cases apart: an empty table (no transfer yet — a placeholder with the
