@@ -158,11 +158,13 @@ implementation that drifts from the contract does not compile. Channels are name
   (`xray:referred-by`), sorted with `localeCompare('ru')` — SQLite compares Cyrillic by bytes.
 - Clicking a row runs the description flow: area → projection → detail window. It is a scaffold —
   nothing is saved and the area names are still placeholders. For the knee joints the detail window
-  offers **«Общее»**, **«Суставная щель»**, **«Суставные поверхности»** and **«Остеофиты»**, which
-  append a generated phrase to the description (`kneeGeneralDescription` / `jointSpaceDescription` /
-  `jointSurfaceDescription` / `osteophyteDescription`), and the description draft of a picked
-  projection comes from `studyDescriptionDraft` (`src/renderer/src/lib/xray.ts`). The general window
-  is a card of five button groups — «Костно-деструктивные изменения», «Конгруэнтность»,
+  offers **«Общее»**, **«Суставная щель»**, **«Суставные поверхности»**, **«Остеофиты»** and
+  **«Надколенник»**; the first four append a generated phrase to the description
+  (`kneeGeneralDescription` / `jointSpaceDescription` / `jointSurfaceDescription` /
+  `osteophyteDescription`), and the description draft of a picked projection comes from
+  `studyDescriptionDraft` (`src/renderer/src/lib/xray.ts`). The patella window is pictures only so
+  far — the axial radiograph on the right half and its mirrored copy on the left one. The general
+  window is a card of five button groups — «Костно-деструктивные изменения», «Конгруэнтность»,
   «Подвывих», «Сторона», «Эндопротез» — and its phrase never comes out empty: the first two
   answers open on the norm; the subluxation, its side and the prosthesis add their clauses only
   once picked. A picked prosthesis ends the phrase with a sentence about the prosthesis and a line

@@ -5,6 +5,7 @@ import PatientXrayKneeGeneralModal from './PatientXrayKneeGeneralModal'
 import PatientXrayKneeJointSpaceModal from './PatientXrayKneeJointSpaceModal'
 import PatientXrayKneeJointSurfacesModal from './PatientXrayKneeJointSurfacesModal'
 import PatientXrayKneeOsteophytesModal from './PatientXrayKneeOsteophytesModal'
+import PatientXrayKneePatellaModal from './PatientXrayKneePatellaModal'
 
 interface PatientXrayStudyDetailModalProps {
   /**
@@ -59,10 +60,11 @@ const jointSpaceButtonClassName =
  * The window defines the shape of the next step the way the area modal itself once defined the
  * shape of the choice. Three quarters of the width hold the fields — a multi-line one that takes the
  * free height and a one-line one under it — and the fourth quarter is the place next to them: while
- * the knee joints are chosen it holds the «Общее», «Суставная щель», «Суставные поверхности» and
- * «Остеофиты» buttons, which open the general, the joint space, the surfaces and the osteophytes
- * windows (PatientXrayKneeGeneralModal / PatientXrayKneeJointSpaceModal /
- * PatientXrayKneeJointSurfacesModal / PatientXrayKneeOsteophytesModal) on top of this one — a window
+ * the knee joints are chosen it holds the «Общее», «Суставная щель», «Суставные поверхности»,
+ * «Остеофиты» and «Надколенник» buttons, which open the general, the joint space, the surfaces, the
+ * osteophytes and the patella windows (PatientXrayKneeGeneralModal / PatientXrayKneeJointSpaceModal /
+ * PatientXrayKneeJointSurfacesModal / PatientXrayKneeOsteophytesModal / PatientXrayKneePatellaModal)
+ * on top of this one — a window
  * opened from here is stacked, not substituted, so the choice and the typed description stay visible
  * under it. Any other area leaves the quarter empty, as it was. The multi-line field does not open
  * blank: it carries the choice of the previous step written out (studyDescriptionDraft in
@@ -85,6 +87,8 @@ export default function PatientXrayStudyDetailModal({
   const [jointSurfacesOpen, setJointSurfacesOpen] = useState(false)
   /** The osteophytes window is open over this one (the third button of that quarter). */
   const [osteophytesOpen, setOsteophytesOpen] = useState(false)
+  /** The patella window is open over this one (the button under «Остеофиты»). */
+  const [patellaOpen, setPatellaOpen] = useState(false)
 
   // Escape closes the window, as in the app's other modals. While a stacked window stands on top, the
   // key is left to it — otherwise one press would close both windows at once, exactly as the delete
@@ -96,14 +100,15 @@ export default function PatientXrayStudyDetailModal({
         !generalOpen &&
         !jointSpaceOpen &&
         !jointSurfacesOpen &&
-        !osteophytesOpen
+        !osteophytesOpen &&
+        !patellaOpen
       ) {
         onClose()
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [generalOpen, jointSpaceOpen, jointSurfacesOpen, osteophytesOpen, onClose])
+  }, [generalOpen, jointSpaceOpen, jointSurfacesOpen, osteophytesOpen, patellaOpen, onClose])
 
   // The phrase this step starts with: the area and the projection that were chosen in the previous
   // window. The field is controlled (value rather than defaultValue) because the joint space window
@@ -180,9 +185,9 @@ export default function PatientXrayStudyDetailModal({
             <input type="text" aria-label="Поле ввода" className={fieldClassName} />
           </div>
           {/* The fourth quarter is where whatever stands next to the fields will go. So far it holds
-              four things, and only for the knee joints: the buttons of the general description, of
-              their joint space, of their articular surfaces and of their osteophytes. Any other area
-              leaves the quarter empty, as it was. */}
+              five things, and only for the knee joints: the buttons of the general description, of
+              their joint space, of their articular surfaces, of their osteophytes and of their
+              patella. Any other area leaves the quarter empty, as it was. */}
           <div className="col-span-1 border-l border-neutral-100 p-4">
             {isKneeJointArea && (
               <div className="flex flex-col gap-2">
@@ -214,6 +219,13 @@ export default function PatientXrayStudyDetailModal({
                 >
                   Остеофиты
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setPatellaOpen(true)}
+                  className={jointSpaceButtonClassName}
+                >
+                  Надколенник
+                </button>
               </div>
             )}
           </div>
@@ -221,7 +233,7 @@ export default function PatientXrayStudyDetailModal({
 
         {/* The general window of the knee joints: the first of the quarter and the only one without
             pictures, stacked the same way. It is a sibling here for the same reason as the other
-            three — closing the detail window takes it away with it. */}
+            four — closing the detail window takes it away with it. */}
         {generalOpen && (
           <PatientXrayKneeGeneralModal
             onAddText={appendDescription}
@@ -244,7 +256,7 @@ export default function PatientXrayStudyDetailModal({
         )}
 
         {/* The window of the articular surfaces: stacked the same way and for the same reason. Only
-            one of the four is open at a time — all are opened from the same quarter, and each of them
+            one of the five is open at a time — all are opened from the same quarter, and each of them
             covers it. */}
         {jointSurfacesOpen && (
           <PatientXrayKneeJointSurfacesModal
@@ -260,6 +272,10 @@ export default function PatientXrayStudyDetailModal({
             onClose={() => setOsteophytesOpen(false)}
           />
         )}
+
+        {/* The window of the patella: the last of the quarter, stacked the same way. It has nothing to
+            commit yet, so it takes no onAddText and leaves the field above untouched. */}
+        {patellaOpen && <PatientXrayKneePatellaModal onClose={() => setPatellaOpen(false)} />}
       </div>
     </div>,
     document.body
