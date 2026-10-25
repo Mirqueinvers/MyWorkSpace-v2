@@ -117,9 +117,9 @@ export default function PatientXrayStudyDetailModal({
    * Text of the joint space window added to the description as a paragraph of its own (the window
    * reports the phrase, the field is this window's own state). The trailing whitespace of what is
    * already typed is dropped first: the field is edited by hand and may end with a newline or a space,
-   * and the phrase would otherwise start a blank line below it. The phrase goes on a new line, but
-   * inside it nothing is broken: its own sentences follow one another, because the line separates the
-   * added phrase from what was typed before it and not its parts.
+   * and the phrase would otherwise start a blank line below it. The phrase goes on a new line, while
+   * its sentences follow one another inside it — only the lead-in a prosthesis leaves for the other
+   * knee («Левый коленный сустав:») keeps a line of its own, and the per-knee phrases land under it.
    */
   const appendDescription = (text: string): void => {
     setDescription((current) => {

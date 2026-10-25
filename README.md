@@ -165,7 +165,9 @@ implementation that drifts from the contract does not compile. Channels are name
   is a card of five button groups — «Костно-деструктивные изменения», «Конгруэнтность»,
   «Подвывих», «Сторона», «Эндопротез» — and its phrase never comes out empty: the first two
   answers open on the norm; the subluxation, its side and the prosthesis add their clauses only
-  once picked. Each point of the surfaces also carries
+  once picked. A picked prosthesis ends the phrase with a sentence about the prosthesis and a line
+  of its own that names the knee still left to describe («Левый коленный сустав:» after a right
+  prosthesis), which the per-knee phrases land under. Each point of the surfaces also carries
   two half-size range markers (1–10 mm): the picked ranges append one sentence about cystic foci
   under the sclerosis above them («На этом фоне в субхондральной зоне медиального мыщелка правой
   бедренной кости …»), the femur above the joint line and the tibia below it, and both condyles of

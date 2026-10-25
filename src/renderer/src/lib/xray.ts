@@ -1037,6 +1037,31 @@ const KNEE_SIDE_ADVERBS: Record<KneeSide, string> = {
 }
 
 /**
+ * A prosthesis gets a sentence of its own instead of a label: the joint in the genitive after
+ * «эндопротез».
+ */
+const KNEE_ENDOPROSTHESIS_JOINTS: Record<KneeEndoprosthesis, string> = {
+  Справа: 'правого коленного сустава',
+  Слева: 'левого коленного сустава',
+  'С двух сторон': 'обоих коленных суставов'
+}
+
+const KNEE_ENDOPROSTHESIS_FINDINGS =
+  'признаков миграции или нарушения целостности металлоконструкции не выявлено.'
+
+/**
+ * The line a prosthesis ends the phrase with: it names the knee that is still left to describe, so
+ * the per-knee phrases of the other windows are appended under it — the other knee, not the one the
+ * prosthesis is on. A prosthesis on both knees leaves no other knee to name, and the phrase falls
+ * back to the right one, where the per-knee description starts.
+ */
+const KNEE_ENDOPROSTHESIS_HEADINGS: Record<KneeEndoprosthesis, string> = {
+  Справа: 'Левый коленный сустав:',
+  Слева: 'Правый коленный сустав:',
+  'С двух сторон': 'Правый коленный сустав:'
+}
+
+/**
  * The sentence about the joint as a whole: the deformity and the subluxation share it, the way they
  * are dictated together, and the picked side closes it — one word for both clauses. With neither
  * there is nothing the side could qualify, so the answer «Не нарушена» is repeated as the norm the
@@ -1070,28 +1095,29 @@ function kneeJointSentence(
 /**
  * The phrase the general window adds to the study description: the preamble with the bone
  * destruction, then the joint — its congruence, or the deformity and the subluxation ended by the
- * picked side — and the prosthesis last. It never comes out empty, unlike the phrases of the other
- * windows of the flow: the first two answers open on their defaults, so the window has nothing to
- * wait for. The sentences are joined by a space, as in jointSpaceDescription: the phrase is appended
- * to the description as one line of its own.
+ * picked side — and a picked prosthesis last, followed by the line that opens the other knee. Like
+ * the phrases of the other windows it never comes out empty: the first two answers open on their
+ * defaults, so the window has nothing to wait for. The sentences are joined by a space, as in
+ * jointSpaceDescription, and only the prosthesis line breaks the phrase in two.
  */
 export function kneeGeneralDescription(characteristics: KneeGeneralCharacteristics): string {
   const { boneDestruction, congruence, subluxation, side, endoprosthesis } = characteristics
 
-  const sentences = [
+  const phrase = [
     `${KNEE_GENERAL_PREAMBLE} ${KNEE_BONE_DESTRUCTION_CLAUSES[boneDestruction]}`,
     kneeJointSentence(
       KNEE_DEFORMITY_TYPES[congruence],
       subluxation === null ? null : KNEE_SUBLUXATION_ADJECTIVES[subluxation],
       side === null ? null : KNEE_SIDE_ADVERBS[side]
     )
-  ]
+  ].join(' ')
 
-  if (endoprosthesis !== null) {
-    sentences.push(`Эндопротез ${endoprosthesis.toLocaleLowerCase('ru')}.`)
-  }
+  if (endoprosthesis === null) return phrase
 
-  return sentences.join(' ')
+  return (
+    `${phrase} Определяется эндопротез ${KNEE_ENDOPROSTHESIS_JOINTS[endoprosthesis]}, ` +
+    `${KNEE_ENDOPROSTHESIS_FINDINGS}\n${KNEE_ENDOPROSTHESIS_HEADINGS[endoprosthesis]}`
+  )
 }
 
 /**
