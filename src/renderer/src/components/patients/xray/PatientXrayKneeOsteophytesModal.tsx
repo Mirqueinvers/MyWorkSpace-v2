@@ -194,7 +194,7 @@ function OsteophyteTubercleMarker({
 }: OsteophyteTubercleMarkerProps): React.JSX.Element {
   return (
     <MarkerSelect
-      label={`Межмыщелковые бугорки ${caption}`}
+      label={`Бугорки межмыщелковых возвышений ${caption}`}
       options={OSTEOPHYTE_TUBERCLE_STATES}
       value={value}
       onChange={(state) => onChange(point, state)}
@@ -255,9 +255,9 @@ export default function PatientXrayKneeOsteophytesModal({
 
   /**
    * «Добавить»: the described margins become the phrase of the description (osteophyteDescription), the
-   * tubercles follow it in a sentence of their own (osteophyteTubercleDescription), and the text goes to
-   * the detail window, after which this window closes — it is in the field underneath. The phrase never
-   * comes out empty: the button is disabled while nothing is described (see addButtonClassName).
+   * tubercles always follow it in a sentence of their own (osteophyteTubercleDescription), and the text
+   * goes to the detail window, after which this window closes — it is in the field underneath. The phrase
+   * never comes out empty: the button is disabled while nothing is described (see addButtonClassName).
    */
   const addDescription = (): void => {
     const notes = OSTEOPHYTE_POINT_IDS.flatMap((point): OsteophyteNote[] => {

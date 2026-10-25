@@ -923,8 +923,8 @@ export function osteophyteDescription(notes: readonly OsteophyteNote[]): string 
 
 /**
  * The states offered for the intercondylar tubercles of one knee — the list of that marker and the wording
- * of its sentence, so a renamed option is renamed once. The norm is a pick of its own: the tubercles are
- * reported even when nothing changed in them.
+ * of its sentence, so a renamed option is renamed once. The norm is a pick of its own, and it is also what
+ * a side left unchosen reads as: the sentence about the tubercles is always written.
  */
 export const OSTEOPHYTE_TUBERCLE_STATES = [
   'Не изменены',
@@ -942,7 +942,7 @@ export interface OsteophyteTubercleNote {
   description: OsteophyteTubercleState
 }
 
-/** How a state is worded after «Межмыщелковые бугорки», the subject of the sentence. */
+/** How a state is worded after «Бугорки межмыщелковых возвышений», the subject of the sentence. */
 const OSTEOPHYTE_TUBERCLE_PREDICATES: Record<OsteophyteTubercleState, string> = {
   'Не изменены': 'не изменены',
   Заострены: 'заострены',
@@ -951,36 +951,29 @@ const OSTEOPHYTE_TUBERCLE_PREDICATES: Record<OsteophyteTubercleState, string> = 
   Уплощены: 'уплощены'
 }
 
-/** The knees as the sentence names them: «Межмыщелковые бугорки правого коленного сустава …». */
-const OSTEOPHYTE_TUBERCLE_JOINT_GENITIVES: Record<JointSpacePointPlace['joint'], string> = {
-  left: 'левого коленного сустава',
-  right: 'правого коленного сустава'
-}
-
 /**
  * The sentence about the intercondylar tubercles, appended after the phrase about the osteophytes of the
- * same window: a state both knees share reads once and without naming them («Межмыщелковые бугорки
- * заострены»), otherwise every knee gets a sentence of its own — one knee named by both would read as a
- * statement about the other one too.
+ * same window. A side left unchosen is the norm, so the sentence is written even when the markers were
+ * not touched: a state both knees share stays one sentence («Бугорки межмыщелковых возвышений
+ * заострены»), two different ones are named per side («Бугорки межмыщелковых возвышений справа
+ * заострены, слева уплощены»).
  */
 export function osteophyteTubercleDescription(notes: readonly OsteophyteTubercleNote[]): string {
-  const described = JOINT_SPACE_JOINTS.flatMap((joint) => {
-    const note = notes.find((item) => item.joint === joint)
-    return note === undefined ? [] : [note]
-  })
-  if (described.length === 0) return ''
+  const stateOf = (joint: OsteophyteTubercleNote['joint']): OsteophyteTubercleState =>
+    notes.find((note) => note.joint === joint)?.description ?? 'Не изменены'
 
-  if (described.length === 2 && described[0].description === described[1].description) {
-    return `Межмыщелковые бугорки ${OSTEOPHYTE_TUBERCLE_PREDICATES[described[0].description]}.`
+  const right = stateOf('right')
+  const left = stateOf('left')
+
+  if (right === left) {
+    return `Бугорки межмыщелковых возвышений ${OSTEOPHYTE_TUBERCLE_PREDICATES[right]}.`
   }
 
-  return described
-    .map(
-      (note) =>
-        `Межмыщелковые бугорки ${OSTEOPHYTE_TUBERCLE_JOINT_GENITIVES[note.joint]} ` +
-        `${OSTEOPHYTE_TUBERCLE_PREDICATES[note.description]}.`
-    )
-    .join(' ')
+  return (
+    `Бугорки межмыщелковых возвышений ${JOINT_SURFACE_JOINT_ADVERBS.right} ` +
+    `${OSTEOPHYTE_TUBERCLE_PREDICATES[right]}, ${JOINT_SURFACE_JOINT_ADVERBS.left} ` +
+    `${OSTEOPHYTE_TUBERCLE_PREDICATES[left]}.`
+  )
 }
 
 /**

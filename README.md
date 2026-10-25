@@ -185,9 +185,10 @@ implementation that drifts from the contract does not compile. Channels are name
   condyles of the worst size. Only the marked margins are worded — a margin left empty adds nothing (no
   «В остальных отделах краевые остеофиты не определяются.»). Between the two upper margins of each half
   sits the marker of its intercondylar tubercles — «Не изменены», «Заострены», «Вытянуты»,
-  «Деформированы», «Уплощены» — and its sentence closes the phrase, after the osteophytes:
-  «Межмыщелковые бугорки заострены.»; a state the knees do not share is named per joint
-  («Межмыщелковые бугорки правого коленного сустава заострены.»).
+  «Деформированы», «Уплощены» — and its sentence always closes the phrase, after the osteophytes: a state
+  both knees share reads «Бугорки межмыщелковых возвышений заострены.», two different states are named per
+  side («Бугорки межмыщелковых возвышений справа заострены, слева уплощены.»), and untouched markers read
+  «Бугорки межмыщелковых возвышений не изменены.».
   Stacking order and what closes what are documented next to the components in
   `components/patients/xray/`.
 - An empty section tells two cases apart: an empty table (no transfer yet — a placeholder with the
