@@ -162,7 +162,7 @@ implementation that drifts from the contract does not compile. Channels are name
   append a generated phrase to the description (`kneeGeneralDescription` / `jointSpaceDescription` /
   `jointSurfaceDescription` / `osteophyteDescription`), and the description draft of a picked
   projection comes from `studyDescriptionDraft` (`src/renderer/src/lib/xray.ts`). The general window
-  is three plain selects — «Костно-деструктивные изменения», «Конгруэнтность», «Эндопротез» — and its
+  is a card of three button groups — «Костно-деструктивные изменения», «Конгруэнтность», «Эндопротез» — and its
   phrase never comes out empty: the first two answers open on the norm and a prosthesis adds a
   sentence only once a side is picked. Each point of the surfaces also carries
   two half-size range markers (1–10 mm): the picked ranges append one sentence about cystic foci

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   KNEE_BONE_DESTRUCTION_OPTIONS,
@@ -9,7 +9,6 @@ import {
   type KneeCongruence,
   type KneeEndoprosthesis
 } from '../../../lib/xray'
-import Select, { type SelectOption } from '../../ui/Select'
 
 interface PatientXrayKneeGeneralModalProps {
   /**
@@ -21,8 +20,6 @@ interface PatientXrayKneeGeneralModalProps {
   /** Close the window: Escape and its own «✕». The backdrop is dimming only. */
   onClose: () => void
 }
-
-const labelClassName = 'text-xs font-medium text-neutral-600'
 
 const closeButtonClassName =
   'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-sm leading-none ' +
@@ -45,57 +42,78 @@ const DEFAULT_BONE_DESTRUCTION: KneeBoneDestruction = 'Не выявлены'
 const DEFAULT_CONGRUENCE: KneeCongruence = 'Не нарушена'
 
 /**
- * A prosthesis has no default: the list opens on «Не выбран», and until a side is picked the phrase
- * says nothing about it. The empty value is an ordinary option, as in the empty choice of the study
- * form — Select always shows a really chosen value.
+ * A choice of a group: the frame of the buttons of the joint space card
+ * (PatientXrayKneeJointSpaceModal) — the picked one filled, the rest outlined. Toggle buttons with
+ * `aria-pressed` rather than a dropdown: every answer is two or three short words, and the app keeps
+ * such choices visible.
  */
-type EndoprosthesisChoice = KneeEndoprosthesis | ''
+const choiceButtonClassName = (isPicked: boolean): string =>
+  'min-w-0 flex-1 cursor-pointer rounded-md border px-2 py-1 text-xs leading-none whitespace-nowrap ' +
+  'transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 ' +
+  'focus-visible:ring-sky-300 ' +
+  (isPicked
+    ? 'border-transparent bg-sky-700 font-medium text-white'
+    : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400 hover:text-neutral-900')
 
-const ENDOPROSTHESIS_OPTIONS: ReadonlyArray<SelectOption<EndoprosthesisChoice>> = [
-  { value: '', label: 'Не выбран' },
-  ...KNEE_ENDOPROSTHESIS_OPTIONS.map((option): SelectOption<EndoprosthesisChoice> => ({
-    value: option,
-    label: option
-  }))
-]
-
-const BONE_DESTRUCTION_OPTIONS: ReadonlyArray<SelectOption<KneeBoneDestruction>> =
-  KNEE_BONE_DESTRUCTION_OPTIONS.map((option) => ({ value: option, label: option }))
-
-const CONGRUENCE_OPTIONS: ReadonlyArray<SelectOption<KneeCongruence>> = KNEE_CONGRUENCE_OPTIONS.map(
-  (option) => ({ value: option, label: option })
-)
-
-interface GeneralFieldSelectProps<T extends string> {
-  /** Caption of the field, user-facing: «Костно-деструктивные изменения», «Конгруэнтность», … */
-  label: string
-  value: T
-  options: ReadonlyArray<SelectOption<T>>
+interface ChoiceGroupProps<T extends string> {
+  /** Caption of the group, user-facing: «Костно-деструктивные изменения», «Конгруэнтность», … */
+  caption: string
+  options: readonly T[]
+  /** `null` — nothing is picked, and no button of the group is filled. */
+  value: T | null
   onChange: (value: T) => void
+  /** Clears the pick: a repeated click on the filled button leaves the group empty. */
+  onClear?: () => void
 }
 
-/** One field of the window: the caption and the select under it, as the fields of the study form. */
-function GeneralFieldSelect<T extends string>({
-  label,
-  value,
+/**
+ * One group of the window: the caption, and under it the options in one row with the picked one
+ * filled. A group without a default opens with no filled button and reports `null` until one is
+ * picked; the caption names the group for assistive tech as well, hence `aria-labelledby` over a
+ * second label.
+ */
+function ChoiceGroup<T extends string>({
+  caption,
   options,
-  onChange
-}: GeneralFieldSelectProps<T>): React.JSX.Element {
+  value,
+  onChange,
+  onClear
+}: ChoiceGroupProps<T>): React.JSX.Element {
+  const captionId = useId()
+
   return (
-    <div className="flex flex-col gap-1">
-      <span className={labelClassName}>{label}</span>
-      <Select value={value} options={options} onChange={onChange} />
+    <div role="group" aria-labelledby={captionId} className="flex flex-col gap-1">
+      <span id={captionId} className="text-[0.62rem] leading-none text-neutral-500">
+        {caption}
+      </span>
+      <div className="flex gap-1">
+        {options.map((option) => {
+          const isPicked = option === value
+          return (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={isPicked}
+              onClick={() => (isPicked && onClear !== undefined ? onClear() : onChange(option))}
+              className={choiceButtonClassName(isPicked)}
+            >
+              {option}
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }
 
 /**
- * The general window of the knee joints: three plain selects — a bone destruction, a congruence and
- * a prosthesis — instead of the pictures the neighbouring windows of the flow mark up. It is stacked
- * over the detail window (PatientXrayStudyDetailModal) rather than taking its place, so the typed
- * description stays visible under it.
+ * The general window of the knee joints: three groups of buttons — a bone destruction, a congruence
+ * and a prosthesis — instead of the pictures the neighbouring windows of the flow mark up. The
+ * buttons are the ones of the joint space card, and the card sits in the middle of the window, so
+ * the two steps read the same. It is stacked over the detail window (PatientXrayStudyDetailModal)
+ * rather than taking its place, so the typed description stays visible under it.
  *
- * The window is as wide as its three fields need and not as wide as the picture windows: there is
+ * The window is as wide as its three groups need and not as wide as the picture windows: there is
  * nothing to draw here, and an empty canvas of 72 rem would read as a step whose content failed to
  * load.
  */
@@ -106,10 +124,12 @@ export default function PatientXrayKneeGeneralModal({
   const [boneDestruction, setBoneDestruction] =
     useState<KneeBoneDestruction>(DEFAULT_BONE_DESTRUCTION)
   const [congruence, setCongruence] = useState<KneeCongruence>(DEFAULT_CONGRUENCE)
-  const [endoprosthesis, setEndoprosthesis] = useState<EndoprosthesisChoice>('')
+  // A prosthesis has no default: no side is filled in until one is picked, and the phrase says
+  // nothing about it meanwhile. A repeated click clears the pick, so the group can be left empty.
+  const [endoprosthesis, setEndoprosthesis] = useState<KneeEndoprosthesis | null>(null)
 
-  // Escape closes the window, as in the app's other modals. A list of a select swallows the key
-  // itself while it is open (Select), so one press never closes the list and the window together.
+  // Escape closes the window, as in the app's other modals. The window has no lists that could
+  // swallow the key first, so one press always means the window.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') onClose()
@@ -124,13 +144,7 @@ export default function PatientXrayKneeGeneralModal({
    * has nothing to wait for.
    */
   const addDescription = (): void => {
-    onAddText(
-      kneeGeneralDescription({
-        boneDestruction,
-        congruence,
-        endoprosthesis: endoprosthesis === '' ? null : endoprosthesis
-      })
-    )
+    onAddText(kneeGeneralDescription({ boneDestruction, congruence, endoprosthesis }))
     onClose()
   }
 
@@ -165,25 +179,30 @@ export default function PatientXrayKneeGeneralModal({
           </button>
         </header>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
-          <GeneralFieldSelect
-            label="Костно-деструктивные изменения"
-            value={boneDestruction}
-            options={BONE_DESTRUCTION_OPTIONS}
-            onChange={setBoneDestruction}
-          />
-          <GeneralFieldSelect
-            label="Конгруэнтность"
-            value={congruence}
-            options={CONGRUENCE_OPTIONS}
-            onChange={setCongruence}
-          />
-          <GeneralFieldSelect
-            label="Эндопротез"
-            value={endoprosthesis}
-            options={ENDOPROSTHESIS_OPTIONS}
-            onChange={setEndoprosthesis}
-          />
+        {/* The card of the answers sits in the middle of the body, as the card of the joint space
+            window does over its pictures, and takes only the width its buttons need. */}
+        <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-4">
+          <div className="flex w-full max-w-sm flex-col gap-2.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-lg shadow-neutral-900/10">
+            <ChoiceGroup
+              caption="Костно-деструктивные изменения"
+              value={boneDestruction}
+              options={KNEE_BONE_DESTRUCTION_OPTIONS}
+              onChange={setBoneDestruction}
+            />
+            <ChoiceGroup
+              caption="Конгруэнтность"
+              value={congruence}
+              options={KNEE_CONGRUENCE_OPTIONS}
+              onChange={setCongruence}
+            />
+            <ChoiceGroup
+              caption="Эндопротез"
+              value={endoprosthesis}
+              options={KNEE_ENDOPROSTHESIS_OPTIONS}
+              onChange={setEndoprosthesis}
+              onClear={() => setEndoprosthesis(null)}
+            />
+          </div>
         </div>
       </div>
     </div>,
