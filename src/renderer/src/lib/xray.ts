@@ -353,17 +353,18 @@ const JOINT_SURFACE_OSTEOPOROSIS_SIDES: Record<JointSurfaceOsteoporosisSide, str
 }
 
 const JOINT_SURFACE_OSTEOPOROSIS_PATTERNS: Record<JointSurfaceOsteoporosisPattern, string> = {
-  Диффузный: 'диффузный',
-  Пятнистый: 'пятнистый'
+  Диффузный: 'диффузное',
+  Пятнистый: 'очаговое'
 }
 
 /**
- * The osteoporosis as the phrase writes it: «Определяется диффузный остеопороз костей составляющих
- * правый коленный сустав.» — said about the bone, therefore appended after the sentences about surfaces.
+ * The osteoporosis as the phrase writes it: «Определяется диффузное снижение плотности костной ткани
+ * костей составляющих правый коленный сустав.» — said about the bone, therefore appended after the
+ * sentences about surfaces.
  */
 const jointSurfaceOsteoporosisSentence = (osteoporosis: JointSurfaceOsteoporosis): string =>
-  `Определяется ${JOINT_SURFACE_OSTEOPOROSIS_PATTERNS[osteoporosis.pattern]} остеопороз костей ` +
-  `составляющих ${JOINT_SURFACE_OSTEOPOROSIS_SIDES[osteoporosis.side]}.`
+  `Определяется ${JOINT_SURFACE_OSTEOPOROSIS_PATTERNS[osteoporosis.pattern]} снижение плотности ` +
+  `костной ткани костей составляющих ${JOINT_SURFACE_OSTEOPOROSIS_SIDES[osteoporosis.side]}.`
 
 /**
  * Degree of sclerosis as the phrase says it: «Умеренный склероз» → «отмечается умеренный субхондральный
@@ -512,8 +513,8 @@ const jointSurfaceRangesSentence = (items: readonly string[]): string =>
  *
  * The picked osteoporosis closes the phrase, after the surfaces it is not part of: «Отмечается умеренный
  * субхондральный склероз замыкательных пластинок в медиальных отделах. В латеральных отделах
- * замыкательные пластинки не изменены. Определяется диффузный остеопороз костей составляющих правый
- * коленный сустав.»
+ * замыкательные пластинки не изменены. Определяется диффузное снижение плотности костной ткани костей
+ * составляющих правый коленный сустав.»
  *
  * A mark carries its whole wording («Умеренный склероз»), so the sentence takes the degree out of it
  * (JOINT_SURFACE_SCLEROSIS_DEGREES); an unmarked point is the norm and reads as «не изменены». The
