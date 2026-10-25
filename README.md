@@ -164,7 +164,8 @@ implementation that drifts from the contract does not compile. Channels are name
   of the surfaces also carries two half-size range markers (1–10 mm): the picked ranges append one
   sentence about cystic foci under the sclerosis above them («На этом фоне в субхондральной зоне
   медиального мыщелка правой бедренной кости …»), the femur above the joint line and the tibia below
-  it. Stacking order and what closes what are documented next to the components in
+  it, and both condyles of one bone read as a single item spanning their smallest and largest focus.
+  Stacking order and what closes what are documented next to the components in
   `components/patients/xray/`.
 - An empty section tells two cases apart: an empty table (no transfer yet — a placeholder with the
   `npm run db:import` command) and "this patient has no studies", via `xray:count`.

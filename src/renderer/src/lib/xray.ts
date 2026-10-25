@@ -417,26 +417,49 @@ const jointSurfaceFocusSize = (range: JointSurfaceRange): string => {
 const jointSurfaceRangeLabel = (range: JointSurfaceRange): string =>
   range[0] === range[1] ? `${range[0]} мм` : `${range[0]}–${range[1]} мм`
 
+/** How an item ends: «определяются единичные мелкие очаги кистовидной перестройки (1–3 мм)». */
+const jointSurfaceFocusPhrase = (range: JointSurfaceRange): string =>
+  `определяются единичные ${jointSurfaceFocusSize(range)} очаги кистовидной перестройки ` +
+  `(${jointSurfaceRangeLabel(range)})`
+
 /**
- * One item of the sentence about the ranges: «медиального мыщелка правой бедренной кости определяются
- * единичные мелкие очаги кистовидной перестройки (1–3 мм)». Every item repeats its own bone, knee and
- * verb, because the lead-in in front of them names only the background.
+ * An item about one condyle: «латерального мыщелка правой бедренной кости определяются единичные
+ * мелкие очаги кистовидной перестройки (1–3 мм)». Every item repeats its own knee and bone, because the
+ * lead-in in front of them names only the background.
  */
 const jointSurfaceRangeItem = (note: JointSurfaceRangeNote): string =>
   `${JOINT_SURFACE_SIDE_GENITIVES[note.side]} мыщелка ` +
   `${JOINT_SURFACE_JOINT_GENITIVES[note.joint]} ${JOINT_SURFACE_BONES[note.level]} кости ` +
-  `определяются единичные ${jointSurfaceFocusSize(note.range)} очаги кистовидной перестройки ` +
-  `(${jointSurfaceRangeLabel(note.range)})`
+  jointSurfaceFocusPhrase(note.range)
+
+/**
+ * An item about a bone whose both condyles are picked: the condyle drops out and the bone is named
+ * once — «правой бедренной кости определяются единичные средние очаги кистовидной перестройки
+ * (2–4 мм)».
+ */
+const jointSurfaceBoneItem = (
+  joint: JointSpacePointPlace['joint'],
+  level: JointSurfaceRangeSide,
+  range: JointSurfaceRange
+): string =>
+  `${JOINT_SURFACE_JOINT_GENITIVES[joint]} ${JOINT_SURFACE_BONES[level]} кости ` +
+  jointSurfaceFocusPhrase(range)
+
+/** The range of a bone picked on both condyles: from its smallest end to its largest one. */
+const jointSurfaceRangeBounds = (notes: readonly JointSurfaceRangeNote[]): JointSurfaceRange => {
+  const ends = notes.flatMap((note) => note.range)
+  return [Math.min(...ends), Math.max(...ends)]
+}
 
 /**
  * All picked ranges as one sentence: «На этом фоне в субхондральной зоне медиального мыщелка правой
  * бедренной кости определяются единичные средние очаги кистовидной перестройки (4–6 мм), медиального
  * мыщелка левой бедренной кости определяются единичные крупные очаги кистовидной перестройки (8–10
- * мм).» «На этом фоне» points back at the sclerosis written before it, which is why these sentences
- * close the phrase, and the lead-in names the background once for every pick.
+ * мм).» «На этом фоне» points back at the sclerosis written before it, which is why the sentence closes
+ * the phrase, and the lead-in names the background once for every pick.
  */
-const jointSurfaceRangesSentence = (notes: readonly JointSurfaceRangeNote[]): string =>
-  'На этом фоне в субхондральной зоне ' + `${notes.map(jointSurfaceRangeItem).join(', ')}.`
+const jointSurfaceRangesSentence = (items: readonly string[]): string =>
+  `На этом фоне в субхондральной зоне ${items.join(', ')}.`
 
 /**
  * The phrase the articular surfaces window adds to the study description
@@ -454,9 +477,11 @@ const jointSurfaceRangesSentence = (notes: readonly JointSurfaceRangeNote[]): st
  * back to: «На этом фоне в субхондральной зоне медиального мыщелка правой бедренной кости
  * определяются единичные средние очаги кистовидной перестройки (4–6 мм), медиального мыщелка левой
  * бедренной кости определяются единичные крупные очаги кистовидной перестройки (8–10 мм).» The
- * lead-in names the background once, so every pick shares it. The ranges are read in a fixed order —
- * the joint, then the side, then the marker above the point — so the same picks always read the same
- * way.
+ * lead-in names the background once, so every pick shares it. A bone marked on both condyles is named
+ * once, and its range widens to the smallest and the largest end picked on them: «… в субхондральной
+ * зоне правой бедренной кости определяются единичные средние очаги кистовидной перестройки
+ * (2–4 мм).» The items are read in a fixed order — the joint, then the bone, then the condyle — so the
+ * same picks always read the same way.
  *
  * A mark carries its whole wording («Умеренный склероз»), so the sentence takes the degree out of it
  * (JOINT_SURFACE_SCLEROSIS_DEGREES); an unmarked point is the norm and reads as «не изменены». No mark
@@ -570,19 +595,21 @@ export function jointSurfaceDescription(
   }
 
   // The ranges close the phrase as one sentence: «на этом фоне» points back at the sclerosis written
-  // above them. The fixed order keeps the same picks reading the same way whatever order they came in.
-  const rangeNotes: JointSurfaceRangeNote[] = []
+  // above them. A bone picked on both condyles is named once, from its smallest focus to its largest.
+  const rangeItems: string[] = []
   for (const joint of JOINT_SURFACE_JOINTS) {
-    for (const side of JOINT_SPACE_SIDES) {
-      for (const level of JOINT_SURFACE_RANGE_SIDES) {
-        const note = ranges.find(
-          (range) => range.joint === joint && range.side === side && range.level === level
-        )
-        if (note) rangeNotes.push(note)
+    for (const level of JOINT_SURFACE_RANGE_SIDES) {
+      const picked = JOINT_SPACE_SIDES.flatMap((side) =>
+        ranges.filter((note) => note.joint === joint && note.level === level && note.side === side)
+      )
+      if (picked.length === JOINT_SPACE_SIDES.length) {
+        rangeItems.push(jointSurfaceBoneItem(joint, level, jointSurfaceRangeBounds(picked)))
+      } else {
+        rangeItems.push(...picked.map(jointSurfaceRangeItem))
       }
     }
   }
-  if (rangeNotes.length > 0) sentences.push(jointSurfaceRangesSentence(rangeNotes))
+  if (rangeItems.length > 0) sentences.push(jointSurfaceRangesSentence(rangeItems))
 
   return sentences.join(' ')
 }
