@@ -4,11 +4,13 @@ import {
   KNEE_BONE_DESTRUCTION_OPTIONS,
   KNEE_CONGRUENCE_OPTIONS,
   KNEE_ENDOPROSTHESIS_OPTIONS,
+  KNEE_SIDE_OPTIONS,
   KNEE_SUBLUXATION_OPTIONS,
   kneeGeneralDescription,
   type KneeBoneDestruction,
   type KneeCongruence,
   type KneeEndoprosthesis,
+  type KneeSide,
   type KneeSubluxation
 } from '../../../lib/xray'
 
@@ -109,14 +111,14 @@ function ChoiceGroup<T extends string>({
 }
 
 /**
- * The general window of the knee joints: four groups of buttons — a bone destruction, a congruence,
- * a subluxation and a prosthesis — instead of the pictures the neighbouring windows of the flow mark
- * up. The buttons are the ones of the joint space card, and the card sits in the middle of the
- * window, so the two steps read the same. It is stacked over the detail window
+ * The general window of the knee joints: five groups of buttons — a bone destruction, a congruence,
+ * a subluxation with its side, and a prosthesis — instead of the pictures the neighbouring windows of
+ * the flow mark up. The buttons are the ones of the joint space card, and the card sits in the middle
+ * of the window, so the two steps read the same. It is stacked over the detail window
  * (PatientXrayStudyDetailModal) rather than taking its place, so the typed description stays visible
  * under it.
  *
- * The window is as wide as its four groups need and not as wide as the picture windows: there is
+ * The window is as wide as its five groups need and not as wide as the picture windows: there is
  * nothing to draw here, and an empty canvas of 72 rem would read as a step whose content failed to
  * load.
  */
@@ -127,10 +129,11 @@ export default function PatientXrayKneeGeneralModal({
   const [boneDestruction, setBoneDestruction] =
     useState<KneeBoneDestruction>(DEFAULT_BONE_DESTRUCTION)
   const [congruence, setCongruence] = useState<KneeCongruence>(DEFAULT_CONGRUENCE)
-  // The subluxation and the prosthesis have no default: nothing is filled in until a side is
-  // picked, and the phrase says nothing about them meanwhile. A repeated click clears the pick, so
-  // a group can be left empty again.
+  // The subluxation, its side and the prosthesis have no default: nothing is filled in until one is
+  // picked, and the phrase says nothing about them meanwhile. A repeated click clears the pick, so a
+  // group can be left empty again.
   const [subluxation, setSubluxation] = useState<KneeSubluxation | null>(null)
+  const [side, setSide] = useState<KneeSide | null>(null)
   const [endoprosthesis, setEndoprosthesis] = useState<KneeEndoprosthesis | null>(null)
 
   // Escape closes the window, as in the app's other modals. The window has no lists that could
@@ -149,7 +152,9 @@ export default function PatientXrayKneeGeneralModal({
    * has nothing to wait for.
    */
   const addDescription = (): void => {
-    onAddText(kneeGeneralDescription({ boneDestruction, congruence, subluxation, endoprosthesis }))
+    onAddText(
+      kneeGeneralDescription({ boneDestruction, congruence, subluxation, side, endoprosthesis })
+    )
     onClose()
   }
 
@@ -194,19 +199,31 @@ export default function PatientXrayKneeGeneralModal({
               options={KNEE_BONE_DESTRUCTION_OPTIONS}
               onChange={setBoneDestruction}
             />
-            <ChoiceGroup
-              caption="Конгруэнтность"
-              value={congruence}
-              options={KNEE_CONGRUENCE_OPTIONS}
-              onChange={setCongruence}
-            />
-            <ChoiceGroup
-              caption="Подвывих"
-              value={subluxation}
-              options={KNEE_SUBLUXATION_OPTIONS}
-              onChange={setSubluxation}
-              onClear={() => setSubluxation(null)}
-            />
+            {/* The three answers that describe one joint share a dashed frame: the congruence names
+                the deformity, the subluxation and its side qualify it, and the phrase turns all
+                three into one sentence. */}
+            <div className="flex flex-col gap-2.5 rounded-md border border-dashed border-neutral-300 p-2">
+              <ChoiceGroup
+                caption="Конгруэнтность"
+                value={congruence}
+                options={KNEE_CONGRUENCE_OPTIONS}
+                onChange={setCongruence}
+              />
+              <ChoiceGroup
+                caption="Подвывих"
+                value={subluxation}
+                options={KNEE_SUBLUXATION_OPTIONS}
+                onChange={setSubluxation}
+                onClear={() => setSubluxation(null)}
+              />
+              <ChoiceGroup
+                caption="Сторона"
+                value={side}
+                options={KNEE_SIDE_OPTIONS}
+                onChange={setSide}
+                onClear={() => setSide(null)}
+              />
+            </div>
             <ChoiceGroup
               caption="Эндопротез"
               value={endoprosthesis}
