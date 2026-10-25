@@ -4,10 +4,12 @@ import {
   KNEE_BONE_DESTRUCTION_OPTIONS,
   KNEE_CONGRUENCE_OPTIONS,
   KNEE_ENDOPROSTHESIS_OPTIONS,
+  KNEE_SUBLUXATION_OPTIONS,
   kneeGeneralDescription,
   type KneeBoneDestruction,
   type KneeCongruence,
-  type KneeEndoprosthesis
+  type KneeEndoprosthesis,
+  type KneeSubluxation
 } from '../../../lib/xray'
 
 interface PatientXrayKneeGeneralModalProps {
@@ -107,13 +109,14 @@ function ChoiceGroup<T extends string>({
 }
 
 /**
- * The general window of the knee joints: three groups of buttons — a bone destruction, a congruence
- * and a prosthesis — instead of the pictures the neighbouring windows of the flow mark up. The
- * buttons are the ones of the joint space card, and the card sits in the middle of the window, so
- * the two steps read the same. It is stacked over the detail window (PatientXrayStudyDetailModal)
- * rather than taking its place, so the typed description stays visible under it.
+ * The general window of the knee joints: four groups of buttons — a bone destruction, a congruence,
+ * a subluxation and a prosthesis — instead of the pictures the neighbouring windows of the flow mark
+ * up. The buttons are the ones of the joint space card, and the card sits in the middle of the
+ * window, so the two steps read the same. It is stacked over the detail window
+ * (PatientXrayStudyDetailModal) rather than taking its place, so the typed description stays visible
+ * under it.
  *
- * The window is as wide as its three groups need and not as wide as the picture windows: there is
+ * The window is as wide as its four groups need and not as wide as the picture windows: there is
  * nothing to draw here, and an empty canvas of 72 rem would read as a step whose content failed to
  * load.
  */
@@ -124,8 +127,10 @@ export default function PatientXrayKneeGeneralModal({
   const [boneDestruction, setBoneDestruction] =
     useState<KneeBoneDestruction>(DEFAULT_BONE_DESTRUCTION)
   const [congruence, setCongruence] = useState<KneeCongruence>(DEFAULT_CONGRUENCE)
-  // A prosthesis has no default: no side is filled in until one is picked, and the phrase says
-  // nothing about it meanwhile. A repeated click clears the pick, so the group can be left empty.
+  // The subluxation and the prosthesis have no default: nothing is filled in until a side is
+  // picked, and the phrase says nothing about them meanwhile. A repeated click clears the pick, so
+  // a group can be left empty again.
+  const [subluxation, setSubluxation] = useState<KneeSubluxation | null>(null)
   const [endoprosthesis, setEndoprosthesis] = useState<KneeEndoprosthesis | null>(null)
 
   // Escape closes the window, as in the app's other modals. The window has no lists that could
@@ -144,7 +149,7 @@ export default function PatientXrayKneeGeneralModal({
    * has nothing to wait for.
    */
   const addDescription = (): void => {
-    onAddText(kneeGeneralDescription({ boneDestruction, congruence, endoprosthesis }))
+    onAddText(kneeGeneralDescription({ boneDestruction, congruence, subluxation, endoprosthesis }))
     onClose()
   }
 
@@ -194,6 +199,13 @@ export default function PatientXrayKneeGeneralModal({
               value={congruence}
               options={KNEE_CONGRUENCE_OPTIONS}
               onChange={setCongruence}
+            />
+            <ChoiceGroup
+              caption="Подвывих"
+              value={subluxation}
+              options={KNEE_SUBLUXATION_OPTIONS}
+              onChange={setSubluxation}
+              onClear={() => setSubluxation(null)}
             />
             <ChoiceGroup
               caption="Эндопротез"

@@ -978,53 +978,101 @@ export function osteophyteTubercleDescription(notes: readonly OsteophyteTubercle
 
 /**
  * Choices of the general window of the knee joints (PatientXrayKneeGeneralModal): the bone
- * destruction, the congruence of the articular surfaces and a prosthesis. The strings are
- * user-facing, therefore Russian, and they are the options themselves — the phrase
+ * destruction, the congruence of the articular surfaces, a tibial subluxation and a prosthesis. The
+ * strings are user-facing, therefore Russian, and they are the options themselves — the phrase
  * (kneeGeneralDescription) is built from them, so a renamed option is renamed once.
  */
 export const KNEE_BONE_DESTRUCTION_OPTIONS = ['Не выявлены', 'Выявлены'] as const
 export const KNEE_CONGRUENCE_OPTIONS = ['Не нарушена', 'Вальгусная (Х)', 'Варусная (О)'] as const
+export const KNEE_SUBLUXATION_OPTIONS = ['Медиальный', 'Латеральный'] as const
 export const KNEE_ENDOPROSTHESIS_OPTIONS = ['Справа', 'Слева', 'С двух сторон'] as const
 
 export type KneeBoneDestruction = (typeof KNEE_BONE_DESTRUCTION_OPTIONS)[number]
 export type KneeCongruence = (typeof KNEE_CONGRUENCE_OPTIONS)[number]
+export type KneeSubluxation = (typeof KNEE_SUBLUXATION_OPTIONS)[number]
 export type KneeEndoprosthesis = (typeof KNEE_ENDOPROSTHESIS_OPTIONS)[number]
 
 /**
  * The answers of the general window. The first two have a default each — the norm the window opens
- * on — while `null` means the prosthesis was not picked, and the phrase then says nothing about it.
+ * on — while `null` means nothing was picked, and the phrase then says nothing about the
+ * subluxation or the prosthesis.
  */
 export interface KneeGeneralCharacteristics {
   boneDestruction: KneeBoneDestruction
   congruence: KneeCongruence
+  subluxation: KneeSubluxation | null
   endoprosthesis: KneeEndoprosthesis | null
 }
 
-const KNEE_BONE_DESTRUCTION_SENTENCES: Record<KneeBoneDestruction, string> = {
-  'Не выявлены': 'Костно-деструктивных изменений не выявлено.',
-  Выявлены: 'Костно-деструктивные изменения выявлены.'
+/** Every phrase of the window opens with this, whichever answer the bone destruction got. */
+const KNEE_GENERAL_PREAMBLE = 'На представленных рентгенограммах обоих коленных суставов'
+
+const KNEE_BONE_DESTRUCTION_CLAUSES: Record<KneeBoneDestruction, string> = {
+  'Не выявлены': 'костно-деструктивных и костно-травматических изменений не выявлено.',
+  Выявлены: 'определяются костно-деструктивные и костно-травматические изменения.'
 }
 
-const KNEE_CONGRUENCE_SENTENCES: Record<KneeCongruence, string> = {
-  'Не нарушена': 'Конгруэнтность суставных поверхностей не нарушена.',
-  'Вальгусная (Х)': 'Конгруэнтность суставных поверхностей нарушена по вальгусному типу (Х).',
-  'Варусная (О)': 'Конгруэнтность суставных поверхностей нарушена по варусному типу (О).'
+const KNEE_CONGRUENCE_SENTENCE = 'Конгруэнтность суставных поверхностей не нарушена.'
+
+/** The deformity as the dative after «по … типу»; `null` — the surfaces meet as they should. */
+const KNEE_DEFORMITY_TYPES: Record<KneeCongruence, string | null> = {
+  'Не нарушена': null,
+  'Вальгусная (Х)': 'вальгусному',
+  'Варусная (О)': 'варусному'
+}
+
+/** The side of the subluxation as the genitive after «признаки … подвывиха». */
+const KNEE_SUBLUXATION_ADJECTIVES: Record<KneeSubluxation, string> = {
+  Медиальный: 'медиального',
+  Латеральный: 'латерального'
 }
 
 /**
- * The phrase the general window adds to the study description: one sentence per answered question,
- * the prosthesis last and only when a side was picked. Unlike the phrases of the other windows of
- * the flow it never comes out empty — the first two answers open on their defaults — so the window
- * has nothing to wait for. The sentences are joined by a space, as in jointSpaceDescription: the
- * phrase is appended to the description as one line of its own.
+ * The sentence about the joint as a whole: the deformity and the subluxation share it, the way they
+ * are dictated together. With neither the surfaces are simply congruent — the sentence then repeats
+ * the answer «Не нарушена», since it is the norm the window opens on.
+ */
+function kneeJointSentence(
+  deformityType: string | null,
+  subluxationAdjective: string | null
+): string {
+  if (deformityType !== null && subluxationAdjective !== null) {
+    return (
+      `Определяется деформация коленных суставов по ${deformityType} типу и признаки ` +
+      `${subluxationAdjective} подвывиха большеберцовых костей.`
+    )
+  }
+
+  if (deformityType !== null) {
+    return `Определяется деформация коленных суставов по ${deformityType} типу.`
+  }
+
+  if (subluxationAdjective !== null) {
+    return `Определяются признаки ${subluxationAdjective} подвывиха большеберцовых костей.`
+  }
+
+  return KNEE_CONGRUENCE_SENTENCE
+}
+
+/**
+ * The phrase the general window adds to the study description: the preamble with the bone
+ * destruction first, then the joint — its congruence or the deformity and the subluxation — and the
+ * prosthesis last and only when a side was picked. Unlike the phrases of the other windows of the
+ * flow it never comes out empty: the first two answers open on their defaults, so the window has
+ * nothing to wait for. The sentences are joined by a space, as in jointSpaceDescription: the phrase
+ * is appended to the description as one line of its own.
  */
 export function kneeGeneralDescription(characteristics: KneeGeneralCharacteristics): string {
+  const { boneDestruction, congruence, subluxation, endoprosthesis } = characteristics
+
   const sentences = [
-    KNEE_BONE_DESTRUCTION_SENTENCES[characteristics.boneDestruction],
-    KNEE_CONGRUENCE_SENTENCES[characteristics.congruence]
+    `${KNEE_GENERAL_PREAMBLE} ${KNEE_BONE_DESTRUCTION_CLAUSES[boneDestruction]}`,
+    kneeJointSentence(
+      KNEE_DEFORMITY_TYPES[congruence],
+      subluxation === null ? null : KNEE_SUBLUXATION_ADJECTIVES[subluxation]
+    )
   ]
 
-  const { endoprosthesis } = characteristics
   if (endoprosthesis !== null) {
     sentences.push(`Эндопротез ${endoprosthesis.toLocaleLowerCase('ru')}.`)
   }
