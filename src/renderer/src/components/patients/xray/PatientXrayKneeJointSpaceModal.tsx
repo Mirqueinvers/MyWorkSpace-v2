@@ -36,6 +36,15 @@ const addButtonClassName =
   'disabled:cursor-default disabled:bg-neutral-300'
 
 /**
+ * A lateralisation mark: the plain letter in the corner of the picture area, drawn the way a
+ * radiograph carries it. pointer-events-none keeps the letter from swallowing clicks on the half it
+ * lies over.
+ */
+const lateralisationMarkClassName =
+  'pointer-events-none absolute top-3 z-10 flex h-12 w-12 items-center justify-center text-2xl ' +
+  'leading-none font-semibold text-white'
+
+/**
  * Vertical anchor of the points: a little below the middle of the picture (56 % of its height),
  * raised by another 0.8 cm — the gap of the knee joint shows up higher than that line, and the shift
  * is given in `cm`, like the point itself, so it is a physical distance on the screen and not a share
@@ -326,6 +335,16 @@ export default function PatientXrayKneeJointSpaceModal({
               onChange={setNarrowingCharacter}
             />
           </div>
+
+          {/* Lateralisation of the picture area: a front view puts the patient's right side on the
+              viewer's left, so R marks the left corner and L the right one, as on the radiograph.
+              Both are decorative — each half is already named by the aria-label of its picture. */}
+          <span aria-hidden="true" className={`${lateralisationMarkClassName} left-3`}>
+            R
+          </span>
+          <span aria-hidden="true" className={`${lateralisationMarkClassName} right-3`}>
+            L
+          </span>
 
           {/* Each half is relative because it carries the points of its joint: the two are placed at
               1/3 and 2/3 of the half's width, so they stay on the image when the window is resized.
