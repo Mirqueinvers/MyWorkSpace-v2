@@ -320,6 +320,115 @@ export function jointSpaceDescription(
 }
 
 /**
+ * How the symmetry of the process reads in the phrase about the articular surfaces: the card over the
+ * pictures of the surfaces window asks for it alone (a surface has no height to narrow), and its
+ * answer is the button's own string (PROCESS_CHARACTERS in PatientXrayKneeJointSurfacesModal).
+ */
+const JOINT_SURFACE_PROCESS_LABELS: Record<JointSpaceCharacteristics['process'], string> = {
+  Симметричный: 'симметрично',
+  Ассиметричный: 'ассиметрично'
+}
+
+/**
+ * The phrase the articular surfaces window adds to the study description
+ * (PatientXrayKneeJointSurfacesModal → PatientXrayStudyDetailModal): the symmetry as a summary
+ * sentence, then the marks read through the sides exactly as the joint space reads them —
+ * «В медиальных отделах обоих суставов суставные поверхности умеренно склерозированы.
+ * В латеральных отделах обоих суставов суставные поверхности не изменены.» Marks that differ switch
+ * the phrase to one sentence per joint, the left one first, as in jointSpaceDescription.
+ *
+ * A mark carries its whole wording («Умеренно склерозированы»), so only its first letter is folded;
+ * an unmarked point is the norm and reads as «не изменены». No mark at all gives an empty string — the
+ * window keeps its «Добавить» disabled then.
+ */
+export function jointSurfaceDescription(
+  notes: readonly JointSpacePointNote[],
+  characteristics: Pick<JointSpaceCharacteristics, 'process'>
+): string {
+  if (notes.length === 0) return ''
+
+  const sentences: string[] = [
+    'Рентгенологические суставные поверхности ' +
+      `${JOINT_SURFACE_PROCESS_LABELS[characteristics.process]} склерозированы.`
+  ]
+
+  /** The sclerosis written on one point; `null` is an unmarked point, and therefore the norm. */
+  const descriptionOf = (
+    joint: JointSpacePointPlace['joint'],
+    side: JointSpaceSide
+  ): string | null =>
+    notes.find((note) => note.joint === joint && note.side === side)?.description ?? null
+
+  /** Sides both joints describe the same way: one sentence speaks for the two of them. */
+  const sharedSides = JOINT_SPACE_SIDES.filter(
+    (side) => descriptionOf('left', side) === descriptionOf('right', side)
+  )
+
+  if (sharedSides.length === JOINT_SPACE_SIDES.length) {
+    // Sides sclerosed to the same degree share a sentence; the Map keeps the order of
+    // JOINT_SPACE_SIDES, so the same marks always read the same way.
+    const sclerosedSides = new Map<string, JointSpaceSide[]>()
+    for (const side of sharedSides) {
+      const description = descriptionOf('left', side)
+      if (description === null) continue
+      sclerosedSides.set(description, [...(sclerosedSides.get(description) ?? []), side])
+    }
+
+    for (const [description, sides] of sclerosedSides) {
+      sentences.push(
+        `${upperFirstLetter(jointSpaceSidesLabel(sides))} обоих суставов ` +
+          `суставные поверхности ${lowerFirstLetter(description)}.`
+      )
+    }
+
+    // The unmarked sides are the norm, so they go after what is found.
+    for (const side of sharedSides) {
+      if (descriptionOf('left', side) !== null) continue
+      sentences.push(
+        `${upperFirstLetter(jointSpaceSidesLabel([side]))} обоих суставов ` +
+          'суставные поверхности не изменены.'
+      )
+    }
+  } else {
+    for (const joint of JOINT_SPACE_JOINTS) {
+      // The sides sclerosed to the same degree are named together again, this time inside one joint.
+      const sclerosedSides = new Map<string, JointSpaceSide[]>()
+      const preserved: JointSpaceSide[] = []
+      for (const side of JOINT_SPACE_SIDES) {
+        const description = descriptionOf(joint, side)
+        if (description === null) {
+          preserved.push(side)
+          continue
+        }
+        sclerosedSides.set(description, [...(sclerosedSides.get(description) ?? []), side])
+      }
+
+      if (sclerosedSides.size === 0) {
+        sentences.push(
+          `${JOINT_SPACE_JOINT_HEADLINES[joint]}: суставные поверхности ` +
+            `${jointSpaceJointSidesLabel(preserved)} не изменены.`
+        )
+        continue
+      }
+
+      const parts = [...sclerosedSides].map(
+        ([description, sides]) =>
+          `${jointSpaceJointSidesLabel(sides)} ${lowerFirstLetter(description)}`
+      )
+      if (preserved.length > 0) {
+        parts.push(`${jointSpaceJointSidesLabel(preserved)} не изменены`)
+      }
+
+      sentences.push(
+        `${JOINT_SPACE_JOINT_HEADLINES[joint]}: суставные поверхности ${parts.join(', ')}.`
+      )
+    }
+  }
+
+  return sentences.join(' ')
+}
+
+/**
  * Исследования одной даты — ветка дерева в списке: дата уходит в шапку ветки, строки — в её
  * содержимое.
  */

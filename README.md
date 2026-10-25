@@ -158,10 +158,11 @@ implementation that drifts from the contract does not compile. Channels are name
   (`xray:referred-by`), sorted with `localeCompare('ru')` — SQLite compares Cyrillic by bytes.
 - Clicking a row runs the description flow: area → projection → detail window. It is a scaffold —
   nothing is saved and the area names are still placeholders. For the knee joints the detail window
-  offers **«Суставная щель»**, which appends a generated phrase to the description
-  (`jointSpaceDescription`), and the description draft of a picked projection comes from
-  `studyDescriptionDraft` (`src/renderer/src/lib/xray.ts`). Stacking order and what closes what are
-  documented next to the components in `components/patients/xray/`.
+  offers **«Суставная щель»** and **«Суставные поверхности»**, which append a generated phrase to the
+  description (`jointSpaceDescription` / `jointSurfaceDescription`), and the description draft of a
+  picked projection comes from `studyDescriptionDraft` (`src/renderer/src/lib/xray.ts`). Stacking
+  order and what closes what are documented next to the components in
+  `components/patients/xray/`.
 - An empty section tells two cases apart: an empty table (no transfer yet — a placeholder with the
   `npm run db:import` command) and "this patient has no studies", via `xray:count`.
 

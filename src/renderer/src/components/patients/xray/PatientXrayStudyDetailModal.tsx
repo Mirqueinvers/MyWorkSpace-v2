@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { studyDescriptionDraft } from '../../../lib/xray'
 import PatientXrayKneeJointSpaceModal from './PatientXrayKneeJointSpaceModal'
+import PatientXrayKneeJointSurfacesModal from './PatientXrayKneeJointSurfacesModal'
 
 interface PatientXrayStudyDetailModalProps {
   /**
@@ -56,13 +57,14 @@ const jointSpaceButtonClassName =
  * The window defines the shape of the next step the way the area modal itself once defined the
  * shape of the choice. Three quarters of the width hold the fields — a multi-line one that takes the
  * free height and a one-line one under it — and the fourth quarter is the place next to them: while
- * the knee joints are chosen it holds the «Суставная щель» button, which opens the joint space
- * window (PatientXrayKneeJointSpaceModal) on top of this one — the window opened from here is
- * stacked, not substituted, so the choice and the typed description stay visible under it. Any other
+ * the knee joints are chosen it holds the «Суставная щель» and «Суставные поверхности» buttons, which
+ * open the joint space and the surfaces windows (PatientXrayKneeJointSpaceModal /
+ * PatientXrayKneeJointSurfacesModal) on top of this one — a window opened from here is stacked, not
+ * substituted, so the choice and the typed description stay visible under it. Any other
  * area leaves the quarter empty, as it was. The multi-line field does not open blank: it carries the
  * choice of the previous step written out (studyDescriptionDraft in lib/xray.ts) — the drafts are
  * filled in area by area and so far only for the knee joints, so any other area leaves the field
- * empty. The joint space window appends its own phrase to the same field (onAddText), therefore the
+ * empty. Both stacked windows append their own phrase to the same field (onAddText), therefore the
  * text lives in this window's state and not in the DOM. The one-line field under it has no draft yet.
  * Nothing is validated and nothing is saved.
  */
@@ -73,17 +75,19 @@ export default function PatientXrayStudyDetailModal({
 }: PatientXrayStudyDetailModalProps): React.JSX.Element {
   /** The joint space window is open over this one (the button of the fourth quarter). */
   const [jointSpaceOpen, setJointSpaceOpen] = useState(false)
+  /** The articular surfaces window is open over this one (the second button of that quarter). */
+  const [jointSurfacesOpen, setJointSurfacesOpen] = useState(false)
 
-  // Escape closes the window, as in the app's other modals. While the joint space window stands on
-  // top, the key is left to it — otherwise one press would close both windows at once, exactly as
-  // the delete confirmation is spared by the patient form. The «✕» in the bar is the other way out.
+  // Escape closes the window, as in the app's other modals. While a stacked window stands on top, the
+  // key is left to it — otherwise one press would close both windows at once, exactly as the delete
+  // confirmation is spared by the patient form. The «✕» in the bar is the other way out.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape' && !jointSpaceOpen) onClose()
+      if (event.key === 'Escape' && !jointSpaceOpen && !jointSurfacesOpen) onClose()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose, jointSpaceOpen])
+  }, [jointSpaceOpen, jointSurfacesOpen, onClose])
 
   // The phrase this step starts with: the area and the projection that were chosen in the previous
   // window. The field is controlled (value rather than defaultValue) because the joint space window
@@ -145,8 +149,9 @@ export default function PatientXrayStudyDetailModal({
             window's whole content so far. The multi-line field fills the free height, so it needs
             min-h-0 — otherwise the flex floor keeps the textarea from shrinking and it pushes past
             the window instead. It opens with the draft of the previous step and stays an ordinary
-            editable field: the draft is a starting point, not a fixed value — and the joint space
-            window appends its own phrase to the same text (appendDescription). */}
+            editable field: the draft is a starting point, not a fixed value — and the windows opened
+            from the quarter on the right append their own phrase to the same text
+            (appendDescription). */}
         <div className="grid min-h-0 flex-1 grid-cols-4">
           <div className="col-span-3 flex min-h-0 flex-col gap-3 p-4">
             <textarea
@@ -159,17 +164,26 @@ export default function PatientXrayStudyDetailModal({
             <input type="text" aria-label="Поле ввода" className={fieldClassName} />
           </div>
           {/* The fourth quarter is where whatever stands next to the fields will go. So far it holds
-              one thing, and only for the knee joints: the button of their joint space. Any other area
-              leaves the quarter empty, as it was. */}
+              two things, and only for the knee joints: the buttons of their joint space and of their
+              articular surfaces. Any other area leaves the quarter empty, as it was. */}
           <div className="col-span-1 border-l border-neutral-100 p-4">
             {isKneeJointArea && (
-              <button
-                type="button"
-                onClick={() => setJointSpaceOpen(true)}
-                className={jointSpaceButtonClassName}
-              >
-                Суставная щель
-              </button>
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => setJointSpaceOpen(true)}
+                  className={jointSpaceButtonClassName}
+                >
+                  Суставная щель
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setJointSurfacesOpen(true)}
+                  className={jointSpaceButtonClassName}
+                >
+                  Суставные поверхности
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -185,6 +199,16 @@ export default function PatientXrayStudyDetailModal({
           <PatientXrayKneeJointSpaceModal
             onAddText={appendDescription}
             onClose={() => setJointSpaceOpen(false)}
+          />
+        )}
+
+        {/* The window of the articular surfaces: stacked the same way and for the same reason. Only
+            one of the two is open at a time — both are opened from the same quarter, and each of them
+            covers it. */}
+        {jointSurfacesOpen && (
+          <PatientXrayKneeJointSurfacesModal
+            onAddText={appendDescription}
+            onClose={() => setJointSurfacesOpen(false)}
           />
         )}
       </div>
