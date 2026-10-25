@@ -359,6 +359,76 @@ const JOINT_SURFACE_JOINT_ADVERBS: Record<JointSpacePointPlace['joint'], string>
 /** The asymmetric sentence names the right knee first: «… справа, … слева». */
 const JOINT_SURFACE_JOINTS: readonly JointSpacePointPlace['joint'][] = ['right', 'left']
 
+/** The two range markers of a point of the surfaces: one above the joint line, one below it. */
+export type JointSurfaceRangeSide = 'above' | 'below'
+
+/** A picked range in millimetres, its ends in the order the marker offers them. */
+export type JointSurfaceRange = readonly [number, number]
+
+/**
+ * A range marker: where its point sits, which side of the joint line it marks and the range itself.
+ * A range closes the phrase with a sentence about cystic changes against the sclerosis before it.
+ */
+export interface JointSurfaceRangeNote extends JointSpacePointPlace {
+  /** Above the joint line lies the femur, below it the tibia. */
+  level: JointSurfaceRangeSide
+  range: JointSurfaceRange
+}
+
+/**
+ * Genitive forms the cystic sentence needs — «в субхондральной зоне медиального мыщелка правой
+ * бедренной кости». The sclerosis sentences stop at the prepositional case, a range marker needs one
+ * more.
+ */
+const JOINT_SURFACE_SIDE_GENITIVES: Record<JointSpaceSide, string> = {
+  lateral: 'латерального',
+  medial: 'медиального'
+}
+
+const JOINT_SURFACE_JOINT_GENITIVES: Record<JointSpacePointPlace['joint'], string> = {
+  left: 'левой',
+  right: 'правой'
+}
+
+/** The bone a marker sits on: the femur above the joint line, the tibia below it. */
+const JOINT_SURFACE_BONES: Record<JointSurfaceRangeSide, string> = {
+  above: 'бедренной',
+  below: 'большеберцовой'
+}
+
+/** The markers of a point are read the way the window draws them: the upper one first. */
+const JOINT_SURFACE_RANGE_SIDES: readonly JointSurfaceRangeSide[] = ['above', 'below']
+
+/**
+ * The size of the foci as the sentence says it. The markers offer 1–10 mm, and the picker groups them
+ * in three: 1–3, 4–6, 7–10. A range that straddles two groups is named by its upper end, i.e. by the
+ * largest focus it describes.
+ */
+const jointSurfaceFocusSize = (range: JointSurfaceRange): string => {
+  const largest = Math.max(range[0], range[1])
+  if (largest <= 3) return 'мелкие'
+  if (largest <= 6) return 'средние'
+  return 'крупные'
+}
+
+/**
+ * The range as the sentence writes it: «1–3 мм», or a single «10 мм» when both ends match.
+ */
+const jointSurfaceRangeLabel = (range: JointSurfaceRange): string =>
+  range[0] === range[1] ? `${range[0]} мм` : `${range[0]}–${range[1]} мм`
+
+/**
+ * One range marker written out: «На этом фоне в субхондральной зоне медиального мыщелка правой
+ * бедренной кости определяются единичные мелкие очаги кистовидной перестройки (1–3 мм).» «На этом
+ * фоне» points back at the sclerosis written before it, which is why these sentences close the phrase.
+ */
+const jointSurfaceRangeSentence = (note: JointSurfaceRangeNote): string =>
+  'На этом фоне в субхондральной зоне ' +
+  `${JOINT_SURFACE_SIDE_GENITIVES[note.side]} мыщелка ` +
+  `${JOINT_SURFACE_JOINT_GENITIVES[note.joint]} ${JOINT_SURFACE_BONES[note.level]} кости ` +
+  `определяются единичные ${jointSurfaceFocusSize(note.range)} очаги кистовидной перестройки ` +
+  `(${jointSurfaceRangeLabel(note.range)}).`
+
 /**
  * The phrase the articular surfaces window adds to the study description
  * (PatientXrayKneeJointSurfacesModal → PatientXrayStudyDetailModal), read through the sides as the
@@ -371,13 +441,21 @@ const JOINT_SURFACE_JOINTS: readonly JointSpacePointPlace['joint'][] = ['right',
  * отделе справа, выраженный в латеральном отделе слева). В латеральном отделе справа и в медиальном
  * отделе слева замыкательные пластинки не изменены.»
  *
+ * A picked range marker closes the phrase with a sentence of its own, after the sclerosis it refers
+ * back to: «На этом фоне в субхондральной зоне медиального мыщелка правой бедренной кости
+ * определяются единичные мелкие очаги кистовидной перестройки (1–3 мм).» The markers are read in a
+ * fixed order — the joint, then the side, then the marker above the point — so the same picks always
+ * read the same way.
+ *
  * A mark carries its whole wording («Умеренный склероз»), so the sentence takes the degree out of it
  * (JOINT_SURFACE_SCLEROSIS_DEGREES); an unmarked point is the norm and reads as «не изменены». No mark
- * at all gives an empty string — the window keeps its «Добавить» disabled then.
+ * at all gives an empty string — the window keeps its «Добавить» disabled then, and a range without a
+ * mark has nothing to stand «на этом фоне» against either.
  */
 export function jointSurfaceDescription(
   notes: readonly JointSpacePointNote[],
-  characteristics: Pick<JointSpaceCharacteristics, 'process'>
+  characteristics: Pick<JointSpaceCharacteristics, 'process'>,
+  ranges: readonly JointSurfaceRangeNote[] = []
 ): string {
   if (notes.length === 0) return ''
 
@@ -478,6 +556,18 @@ export function jointSurfaceDescription(
     sentences.push(
       `${upperFirstLetter(joinRussianList(untouchedParts))} замыкательные пластинки не изменены.`
     )
+  }
+
+  // The ranges come last: «на этом фоне» points back at the sclerosis written above them.
+  for (const joint of JOINT_SURFACE_JOINTS) {
+    for (const side of JOINT_SPACE_SIDES) {
+      for (const level of JOINT_SURFACE_RANGE_SIDES) {
+        const range = ranges.find(
+          (note) => note.joint === joint && note.side === side && note.level === level
+        )
+        if (range) sentences.push(jointSurfaceRangeSentence(range))
+      }
+    }
   }
 
   return sentences.join(' ')

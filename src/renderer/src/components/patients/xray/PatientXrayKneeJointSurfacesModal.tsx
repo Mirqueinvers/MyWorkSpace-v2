@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom'
 import {
   jointSurfaceDescription,
   type JointSpacePointNote,
-  type JointSpacePointPlace
+  type JointSpacePointPlace,
+  type JointSurfaceRangeNote,
+  type JointSurfaceRangeSide
 } from '../../../lib/xray'
 import MarkerSelect, { MarkerRangeSelect } from '../../ui/MarkerSelect'
 import kneeLeftImage from '../../../assets/knee/knee-left.jpg'
@@ -104,23 +106,25 @@ const JOINT_SURFACE_POINT_IDS: readonly JointSurfacePointId[] = [
 ]
 
 /**
- * Numbers the range markers offer. Two picks make a range — «3–7» — and the window only keeps the
- * answer for now: nothing in the phrase reads the ranges yet.
+ * Numbers the range markers offer. Two picks make a range — «3–7» — which the phrase reads in three
+ * groups: 1–3 mm are small foci, 4–6 medium, 7–10 large (jointSurfaceFocusSize in lib/xray.ts), so the
+ * two lists have to change together.
  */
 const RANGE_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const
 
 type RangeOption = (typeof RANGE_OPTIONS)[number]
 
-/** A picked range: its two ends, in the order of RANGE_OPTIONS. */
-type JointSurfaceRange = readonly [RangeOption, RangeOption] | null
+/** What one marker holds: its two ends in the order of RANGE_OPTIONS, or nothing while half picked. */
+type JointSurfaceRangeValue = readonly [RangeOption, RangeOption] | null
 
-/** A range marker belongs to one side of the point it accompanies. */
-type JointSurfaceRangeSide = 'above' | 'below'
-
+/** The two markers of one point, keyed by the side of the joint line they sit on. */
 type JointSurfaceRanges = Record<
   JointSurfacePointId,
-  Record<JointSurfaceRangeSide, JointSurfaceRange>
+  Record<JointSurfaceRangeSide, JointSurfaceRangeValue>
 >
+
+/** The two markers of a point: above the joint line and below it. */
+const JOINT_SURFACE_RANGE_SIDES: readonly JointSurfaceRangeSide[] = ['above', 'below']
 
 /** Nothing picked: a fresh window starts with two empty ranges at every point. */
 const EMPTY_JOINT_SURFACE_RANGES: JointSurfaceRanges = {
@@ -194,18 +198,18 @@ interface JointSurfacePointMarkersProps {
     point: JointSurfacePointId,
     description: SurfaceSclerosisDescription | null
   ) => void
-  ranges: Record<JointSurfaceRangeSide, JointSurfaceRange>
+  ranges: Record<JointSurfaceRangeSide, JointSurfaceRangeValue>
   onRangeChange: (
     point: JointSurfacePointId,
     side: JointSurfaceRangeSide,
-    range: JointSurfaceRange
+    range: JointSurfaceRangeValue
   ) => void
 }
 
 /**
  * One point of the surfaces together with its two range markers: the point itself at a centimetre, the
- * ranges at half that, 5 mm off its edge, one above and one below. The ranges only collect an answer
- * for now — the phrase does not read them yet.
+ * ranges at half that, 5 mm off its edge, one above and one below. A picked range closes the phrase
+ * with a sentence about cystic changes (jointSurfaceDescription in lib/xray.ts).
  */
 function JointSurfacePointMarkers({
   point,
@@ -255,7 +259,7 @@ function JointSurfacePointMarkers({
  *
  * The points mark the degree of sclerosis of a surface, so an unmarked point is a surface without
  * sclerosis: the phrase reads it as «не изменены». Each point also carries two half-size range markers
- * (1–10), one above and one below it; they only collect an answer that no phrase reads yet.
+ * (1–10), one above and one below it, which close the phrase with a sentence about cystic changes.
  */
 export default function PatientXrayKneeJointSurfacesModal({
   onAddText,
@@ -272,7 +276,7 @@ export default function PatientXrayKneeJointSurfacesModal({
 
   const [surfaces, setSurfaces] = useState<JointSurfacePoints>(EMPTY_JOINT_SURFACE_POINTS)
 
-  // The ranges are collected, not described: no phrase reads them yet (see RANGE_OPTIONS).
+  // Not marks of their own: every picked range closes the phrase with a sentence (lib/xray.ts).
   const [ranges, setRanges] = useState<JointSurfaceRanges>(EMPTY_JOINT_SURFACE_RANGES)
 
   // Unlike the points, the symmetry always holds a value: the window asks for an answer already given.
@@ -289,7 +293,7 @@ export default function PatientXrayKneeJointSurfacesModal({
   const setPointRange = (
     point: JointSurfacePointId,
     side: JointSurfaceRangeSide,
-    range: JointSurfaceRange
+    range: JointSurfaceRangeValue
   ): void => {
     setRanges((current) => ({ ...current, [point]: { ...current[point], [side]: range } }))
   }
@@ -298,9 +302,9 @@ export default function PatientXrayKneeJointSurfacesModal({
   const hasDescribedPoints = JOINT_SURFACE_POINT_IDS.some((point) => surfaces[point] !== null)
 
   /**
-   * «Добавить»: the described points become the phrase of the description (jointSurfaceDescription)
-   * and go to the detail window, after which this window closes — the text it has just produced is in
-   * the field underneath.
+   * «Добавить»: the described points and the picked ranges become the phrase of the description
+   * (jointSurfaceDescription) and go to the detail window, after which this window closes — the text it
+   * has just produced is in the field underneath.
    */
   const addDescription = (): void => {
     const notes = JOINT_SURFACE_POINT_IDS.flatMap((point): JointSpacePointNote[] => {
@@ -308,9 +312,18 @@ export default function PatientXrayKneeJointSurfacesModal({
       return description === null ? [] : [{ ...JOINT_SURFACE_POINT_PLACES[point], description }]
     })
 
+    // The sclerosis is what the phrase is about: a range alone would open with «на этом фоне» and
+    // point at nothing, so a window without a single mark adds nothing.
     if (notes.length === 0) return
 
-    onAddText(jointSurfaceDescription(notes, { process: processCharacter }))
+    const rangeNotes = JOINT_SURFACE_POINT_IDS.flatMap((point): JointSurfaceRangeNote[] =>
+      JOINT_SURFACE_RANGE_SIDES.flatMap((level) => {
+        const range = ranges[point][level]
+        return range === null ? [] : [{ ...JOINT_SURFACE_POINT_PLACES[point], level, range }]
+      })
+    )
+
+    onAddText(jointSurfaceDescription(notes, { process: processCharacter }, rangeNotes))
     onClose()
   }
 
