@@ -1052,7 +1052,7 @@ function kneeJointSentence(
   if (deformityType !== null && subluxationAdjective !== null) {
     return (
       `Определяется деформация коленных суставов по ${deformityType} типу и признаки ` +
-      `${subluxationAdjective} подвывиха большеберцовых костей${sideSuffix}.`
+      `${subluxationAdjective} подвывиха большеберцовой кости${sideSuffix}.`
     )
   }
 
@@ -1061,7 +1061,7 @@ function kneeJointSentence(
   }
 
   if (subluxationAdjective !== null) {
-    return `Определяются признаки ${subluxationAdjective} подвывиха большеберцовых костей${sideSuffix}.`
+    return `Определяются признаки ${subluxationAdjective} подвывиха большеберцовой кости${sideSuffix}.`
   }
 
   return KNEE_CONGRUENCE_SENTENCE
