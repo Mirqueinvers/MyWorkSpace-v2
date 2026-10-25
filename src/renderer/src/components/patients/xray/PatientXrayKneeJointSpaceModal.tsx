@@ -72,7 +72,7 @@ type JointSpaceDescription = (typeof JOINT_SPACE_DESCRIPTIONS)[number]
  * how the gap narrows. The strings are user-facing, therefore Russian; they are the options
  * themselves and nothing else — the group shows every one of them, so a value has no separate label.
  */
-const PROCESS_CHARACTERS = ['Симметричный', 'Ассиметричный'] as const
+const PROCESS_CHARACTERS = ['Симметричный', 'Асимметричный'] as const
 const NARROWING_CHARACTERS = ['Равномерно', 'Неравномерно'] as const
 
 type ProcessCharacter = (typeof PROCESS_CHARACTERS)[number]

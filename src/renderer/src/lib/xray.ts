@@ -89,8 +89,8 @@ export interface JointSpacePointNote extends JointSpacePointPlace {
  * STUDY_DESCRIPTION_DRAFTS and the area modal.
  */
 export interface JointSpaceCharacteristics {
-  /** «Симметричный» or «Ассиметричный». */
-  process: 'Симметричный' | 'Ассиметричный'
+  /** «Симметричный» or «Асимметричный». */
+  process: 'Симметричный' | 'Асимметричный'
   /** «Равномерно» or «Неравномерно». */
   narrowing: 'Равномерно' | 'Неравномерно'
 }
@@ -131,7 +131,7 @@ const JOINT_SPACE_SIDE_PLURAL_ADJECTIVES: Record<JointSpaceSide, string> = {
  */
 const JOINT_SPACE_PROCESS_LABELS: Record<JointSpaceCharacteristics['process'], string> = {
   Симметричный: 'симметричны',
-  Ассиметричный: 'ассиметричны'
+  Асимметричный: 'асимметричны'
 }
 
 const JOINT_SPACE_NARROWING_LABELS: Record<JointSpaceCharacteristics['narrowing'], string> = {
