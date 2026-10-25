@@ -47,10 +47,10 @@ const jointSurfacePointTop = 'top-[calc(56%_-_0.8cm)]'
  * in lib/xray.ts) works from these very strings.
  */
 const SURFACE_SCLEROSIS_DESCRIPTIONS = [
-  'Незначительно склерозированы',
-  'Умеренно склерозированы',
-  'Выраженно склерозированы',
-  'Грубо склерозированы'
+  'Незначительный склероз',
+  'Умеренный склероз',
+  'Выраженный склероз',
+  'Грубый склероз'
 ] as const
 
 type SurfaceSclerosisDescription = (typeof SURFACE_SCLEROSIS_DESCRIPTIONS)[number]

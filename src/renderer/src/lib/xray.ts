@@ -330,16 +330,28 @@ const JOINT_SURFACE_PROCESS_LABELS: Record<JointSpaceCharacteristics['process'],
 }
 
 /**
+ * Degree of sclerosis as the phrase says it: «Умеренный склероз» → «отмечается умеренный субхондральный
+ * склероз …». The keys are the descriptions the window offers (SURFACE_SCLEROSIS_DESCRIPTIONS in
+ * PatientXrayKneeJointSurfacesModal), so a renamed option has to be renamed here as well.
+ */
+const JOINT_SURFACE_SCLEROSIS_DEGREES: Record<string, string> = {
+  'Незначительный склероз': 'незначительный',
+  'Умеренный склероз': 'умеренный',
+  'Выраженный склероз': 'выраженный',
+  'Грубый склероз': 'грубый'
+}
+
+/**
  * The phrase the articular surfaces window adds to the study description
  * (PatientXrayKneeJointSurfacesModal → PatientXrayStudyDetailModal): the symmetry as a summary
  * sentence, then the marks read through the sides exactly as the joint space reads them —
- * «В медиальных отделах обоих суставов суставные поверхности умеренно склерозированы.
- * В латеральных отделах обоих суставов суставные поверхности не изменены.» Marks that differ switch
- * the phrase to one sentence per joint, the left one first, as in jointSpaceDescription.
+ * «Отмечается умеренный субхондральный склероз замыкательных пластинок в медиальных отделах.
+ * В латеральных отделах замыкательные пластинки не изменены.» Marks that differ switch the phrase to
+ * one sentence per joint, the left one first, as in jointSpaceDescription.
  *
- * A mark carries its whole wording («Умеренно склерозированы»), so only its first letter is folded;
- * an unmarked point is the norm and reads as «не изменены». No mark at all gives an empty string — the
- * window keeps its «Добавить» disabled then.
+ * A mark carries its whole wording («Умеренный склероз»), so the sentence takes the degree out of it
+ * (JOINT_SURFACE_SCLEROSIS_DEGREES); an unmarked point is the norm and reads as «не изменены». No mark
+ * at all gives an empty string — the window keeps its «Добавить» disabled then.
  */
 export function jointSurfaceDescription(
   notes: readonly JointSpacePointNote[],
@@ -359,6 +371,10 @@ export function jointSurfaceDescription(
   ): string | null =>
     notes.find((note) => note.joint === joint && note.side === side)?.description ?? null
 
+  /** The degree as the phrase says it; a description the table does not know keeps its own wording. */
+  const degreeOf = (description: string): string =>
+    JOINT_SURFACE_SCLEROSIS_DEGREES[description] ?? lowerFirstLetter(description)
+
   /** Sides both joints describe the same way: one sentence speaks for the two of them. */
   const sharedSides = JOINT_SPACE_SIDES.filter(
     (side) => descriptionOf('left', side) === descriptionOf('right', side)
@@ -376,8 +392,8 @@ export function jointSurfaceDescription(
 
     for (const [description, sides] of sclerosedSides) {
       sentences.push(
-        `${upperFirstLetter(jointSpaceSidesLabel(sides))} обоих суставов ` +
-          `суставные поверхности ${lowerFirstLetter(description)}.`
+        `Отмечается ${degreeOf(description)} субхондральный склероз замыкательных пластинок ` +
+          `${jointSpaceSidesLabel(sides)}.`
       )
     }
 
@@ -385,8 +401,7 @@ export function jointSurfaceDescription(
     for (const side of sharedSides) {
       if (descriptionOf('left', side) !== null) continue
       sentences.push(
-        `${upperFirstLetter(jointSpaceSidesLabel([side]))} обоих суставов ` +
-          'суставные поверхности не изменены.'
+        `${upperFirstLetter(jointSpaceSidesLabel([side]))} замыкательные пластинки не изменены.`
       )
     }
   } else {
@@ -405,7 +420,7 @@ export function jointSurfaceDescription(
 
       if (sclerosedSides.size === 0) {
         sentences.push(
-          `${JOINT_SPACE_JOINT_HEADLINES[joint]}: суставные поверхности ` +
+          `${JOINT_SPACE_JOINT_HEADLINES[joint]}: замыкательные пластинки ` +
             `${jointSpaceJointSidesLabel(preserved)} не изменены.`
         )
         continue
@@ -413,15 +428,14 @@ export function jointSurfaceDescription(
 
       const parts = [...sclerosedSides].map(
         ([description, sides]) =>
-          `${jointSpaceJointSidesLabel(sides)} ${lowerFirstLetter(description)}`
+          `${jointSpaceJointSidesLabel(sides)} отмечается ${degreeOf(description)} ` +
+          'субхондральный склероз замыкательных пластинок'
       )
       if (preserved.length > 0) {
-        parts.push(`${jointSpaceJointSidesLabel(preserved)} не изменены`)
+        parts.push(`${jointSpaceJointSidesLabel(preserved)} замыкательные пластинки не изменены`)
       }
 
-      sentences.push(
-        `${JOINT_SPACE_JOINT_HEADLINES[joint]}: суставные поверхности ${parts.join(', ')}.`
-      )
+      sentences.push(`${JOINT_SPACE_JOINT_HEADLINES[joint]}: ${parts.join(', ')}.`)
     }
   }
 
