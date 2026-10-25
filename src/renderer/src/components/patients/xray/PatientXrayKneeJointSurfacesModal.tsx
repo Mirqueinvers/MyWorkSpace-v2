@@ -67,15 +67,15 @@ const SURFACE_SCLEROSIS_DESCRIPTIONS = [
 type SurfaceSclerosisDescription = (typeof SURFACE_SCLEROSIS_DESCRIPTIONS)[number]
 
 /**
- * The card over the pictures asks for the symmetry of the process and nothing else: a surface has no
- * height to narrow, so the window keeps only the first group of the joint space card.
+ * The two groups of the card over the pictures: which joints the osteoporosis covers and how it looks.
+ * The strings are user-facing, therefore Russian, and the phrase builder (jointSurfaceDescription in
+ * lib/xray.ts) works from these very strings.
  */
-const PROCESS_CHARACTERS = ['Симметричный', 'Ассиметричный'] as const
+const OSTEOPOROSIS_SIDES = ['Справа', 'Двухсторонний', 'Слева'] as const
+const OSTEOPOROSIS_PATTERNS = ['Диффузный', 'Пятнистый'] as const
 
-type ProcessCharacter = (typeof PROCESS_CHARACTERS)[number]
-
-/** A symmetric process is the picture the window is opened for, so it needs no click. */
-const DEFAULT_PROCESS_CHARACTER: ProcessCharacter = 'Симметричный'
+type OsteoporosisSide = (typeof OSTEOPOROSIS_SIDES)[number]
+type OsteoporosisPattern = (typeof OSTEOPOROSIS_PATTERNS)[number]
 
 /** The four points of the window, two per joint — the same places the joint space window marks. */
 type JointSurfacePointId = 'leftLateral' | 'leftMedial' | 'rightMedial' | 'rightLateral'
@@ -142,24 +142,25 @@ const choiceButtonClassName = (isPicked: boolean): string =>
     ? 'border-transparent bg-sky-700 font-medium text-white'
     : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400 hover:text-neutral-900')
 
-interface ProcessChoiceProps {
-  /** Caption of the group, user-facing: «Характер процесса». */
+interface CharacterChoiceProps<T extends string> {
+  /** Caption of the group, user-facing: «Остеопороз», «Характер остеопороза». */
   caption: string
-  options: readonly ProcessCharacter[]
-  value: ProcessCharacter
-  onChange: (value: ProcessCharacter) => void
+  options: readonly T[]
+  /** Nothing picked yet: the card opens with both groups empty. */
+  value: T | null
+  onChange: (value: T) => void
 }
 
 /**
- * The card of the window: the caption, and under it the options in one row with the picked one filled.
- * Toggle buttons with `aria-pressed` rather than a dropdown, as in the joint space window.
+ * One group of the card of the window: the caption, and under it the options in one row with the picked
+ * one filled. Toggle buttons with `aria-pressed` rather than a dropdown, as in the joint space window.
  */
-function ProcessChoice({
+function CharacterChoice<T extends string>({
   caption,
   options,
   value,
   onChange
-}: ProcessChoiceProps): React.JSX.Element {
+}: CharacterChoiceProps<T>): React.JSX.Element {
   const captionId = useId()
 
   return (
@@ -259,7 +260,9 @@ function JointSurfacePointMarkers({
  *
  * The points mark the degree of sclerosis of a surface, so an unmarked point is a surface without
  * sclerosis: the phrase reads it as «не изменены». Each point also carries two half-size range markers
- * (1–10), one above and one below it, which close the phrase with one sentence about cystic changes.
+ * (1–10), one above and one below it, which close the phrase with one sentence about cystic changes. The
+ * card over the pictures picks the osteoporosis, which a surface cannot show: the pick opens the phrase
+ * and needs no mark of its own.
  */
 export default function PatientXrayKneeJointSurfacesModal({
   onAddText,
@@ -279,9 +282,15 @@ export default function PatientXrayKneeJointSurfacesModal({
   // Not marks of their own: every picked range closes the phrase with a sentence (lib/xray.ts).
   const [ranges, setRanges] = useState<JointSurfaceRanges>(EMPTY_JOINT_SURFACE_RANGES)
 
-  // Unlike the points, the symmetry always holds a value: the window asks for an answer already given.
-  const [processCharacter, setProcessCharacter] =
-    useState<ProcessCharacter>(DEFAULT_PROCESS_CHARACTER)
+  // Both halves of the osteoporosis start unpicked: the sentence names the joints and the pattern
+  // together, and a card the user never touched must not claim osteoporosis.
+  const [osteoporosisSide, setOsteoporosisSide] = useState<OsteoporosisSide | null>(null)
+  const [osteoporosisPattern, setOsteoporosisPattern] = useState<OsteoporosisPattern | null>(null)
+
+  const osteoporosis =
+    osteoporosisSide === null || osteoporosisPattern === null
+      ? null
+      : { side: osteoporosisSide, pattern: osteoporosisPattern }
 
   const setPointDescription = (
     point: JointSurfacePointId,
@@ -298,13 +307,14 @@ export default function PatientXrayKneeJointSurfacesModal({
     setRanges((current) => ({ ...current, [point]: { ...current[point], [side]: range } }))
   }
 
-  /** At least one point is described: only then is there anything to add to the field underneath. */
-  const hasDescribedPoints = JOINT_SURFACE_POINT_IDS.some((point) => surfaces[point] !== null)
+  /** A mark or the osteoporosis: only then is there anything to add to the field underneath. */
+  const canAddDescription =
+    osteoporosis !== null || JOINT_SURFACE_POINT_IDS.some((point) => surfaces[point] !== null)
 
   /**
-   * «Добавить»: the described points and the picked ranges become the phrase of the description
-   * (jointSurfaceDescription) and go to the detail window, after which this window closes — the text it
-   * has just produced is in the field underneath.
+   * «Добавить»: the described points, the picked osteoporosis and the picked ranges become the phrase of
+   * the description (jointSurfaceDescription) and go to the detail window, after which this window
+   * closes — the text it has just produced is in the field underneath.
    */
   const addDescription = (): void => {
     const notes = JOINT_SURFACE_POINT_IDS.flatMap((point): JointSpacePointNote[] => {
@@ -312,9 +322,9 @@ export default function PatientXrayKneeJointSurfacesModal({
       return description === null ? [] : [{ ...JOINT_SURFACE_POINT_PLACES[point], description }]
     })
 
-    // The sclerosis is what the phrase is about: a range alone would open with «на этом фоне» and
-    // point at nothing, so a window without a single mark adds nothing.
-    if (notes.length === 0) return
+    // A range alone would open with «на этом фоне» and point at nothing, so the phrase needs a mark or
+    // the osteoporosis — it is a statement about the bone and stands on its own.
+    if (notes.length === 0 && osteoporosis === null) return
 
     const rangeNotes = JOINT_SURFACE_POINT_IDS.flatMap((point): JointSurfaceRangeNote[] =>
       JOINT_SURFACE_RANGE_SIDES.flatMap((level) => {
@@ -323,7 +333,7 @@ export default function PatientXrayKneeJointSurfacesModal({
       })
     )
 
-    onAddText(jointSurfaceDescription(notes, { process: processCharacter }, rangeNotes))
+    onAddText(jointSurfaceDescription(notes, osteoporosis, rangeNotes))
     onClose()
   }
 
@@ -339,12 +349,12 @@ export default function PatientXrayKneeJointSurfacesModal({
       {/* The size repeats the detail window: a step of the same flow must not read as a hint. */}
       <div className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
         {/* «Добавить» takes the left edge of the bar, mr-auto pushes the «✕» to the right one. It is
-            disabled while nothing is described: an empty phrase would only leave a blank line. */}
+            disabled while nothing is picked: an empty phrase would only leave a blank line. */}
         <header className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
           <button
             type="button"
             aria-label="Добавить описание суставных поверхностей в текстовое поле"
-            disabled={!hasDescribedPoints}
+            disabled={!canAddDescription}
             onClick={addDescription}
             className={`mr-auto ${addButtonClassName}`}
           >
@@ -365,11 +375,17 @@ export default function PatientXrayKneeJointSurfacesModal({
           {/* The card sits over the pictures because its answer describes both joints at once and
               belongs to none of the points. */}
           <div className="absolute top-6 left-1/2 z-20 flex w-full max-w-xs -translate-x-1/2 flex-col gap-2.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-lg shadow-neutral-900/10">
-            <ProcessChoice
-              caption="Характер процесса"
-              options={PROCESS_CHARACTERS}
-              value={processCharacter}
-              onChange={setProcessCharacter}
+            <CharacterChoice
+              caption="Остеопороз"
+              options={OSTEOPOROSIS_SIDES}
+              value={osteoporosisSide}
+              onChange={setOsteoporosisSide}
+            />
+            <CharacterChoice
+              caption="Характер остеопороза"
+              options={OSTEOPOROSIS_PATTERNS}
+              value={osteoporosisPattern}
+              onChange={setOsteoporosisPattern}
             />
           </div>
 

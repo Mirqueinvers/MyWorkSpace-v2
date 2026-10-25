@@ -165,6 +165,9 @@ implementation that drifts from the contract does not compile. Channels are name
   sentence about cystic foci under the sclerosis above them («На этом фоне в субхондральной зоне
   медиального мыщелка правой бедренной кости …»), the femur above the joint line and the tibia below
   it, and both condyles of one bone read as a single item spanning their smallest and largest focus.
+  The card over the pictures asks for the osteoporosis: «Остеопороз» (Справа / Двухсторонний / Слева)
+  plus «Характер остеопороза» (Диффузный / Пятнистый) open the phrase with «Определяется диффузный
+  остеопороз костей составляющих правый коленный сустав.» and can be added without a single mark.
   Stacking order and what closes what are documented next to the components in
   `components/patients/xray/`.
 - An empty section tells two cases apart: an empty table (no transfer yet — a placeholder with the

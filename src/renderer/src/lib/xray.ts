@@ -329,14 +329,42 @@ export function jointSpaceDescription(
 }
 
 /**
- * How the symmetry of the process reads in the phrase about the articular surfaces: the card over the
- * pictures of the surfaces window asks for it alone (a surface has no height to narrow), and its
- * answer is the button's own string (PROCESS_CHARACTERS in PatientXrayKneeJointSurfacesModal).
+ * The osteoporosis the card over the pictures asks for: which joints it covers and how it looks. The
+ * two halves are the buttons' own strings (OSTEOPOROSIS_SIDES / OSTEOPOROSIS_PATTERNS in
+ * PatientXrayKneeJointSurfacesModal) — the flow hands a pick over as text, as everywhere in this window.
  */
-const JOINT_SURFACE_PROCESS_LABELS: Record<JointSpaceCharacteristics['process'], string> = {
-  Симметричный: 'симметрично',
-  Ассиметричный: 'ассиметрично'
+export type JointSurfaceOsteoporosisSide = 'Справа' | 'Двухсторонний' | 'Слева'
+export type JointSurfaceOsteoporosisPattern = 'Диффузный' | 'Пятнистый'
+
+/**
+ * A picked osteoporosis: the sentence names the joints and the pattern together, so one half alone says
+ * nothing and the window keeps it `null` until both are picked.
+ */
+export interface JointSurfaceOsteoporosis {
+  side: JointSurfaceOsteoporosisSide
+  pattern: JointSurfaceOsteoporosisPattern
 }
+
+/** Both joints read as one object: «… костей составляющих коленные суставы». */
+const JOINT_SURFACE_OSTEOPOROSIS_SIDES: Record<JointSurfaceOsteoporosisSide, string> = {
+  Справа: 'правый коленный сустав',
+  Слева: 'левый коленный сустав',
+  Двухсторонний: 'коленные суставы'
+}
+
+const JOINT_SURFACE_OSTEOPOROSIS_PATTERNS: Record<JointSurfaceOsteoporosisPattern, string> = {
+  Диффузный: 'диффузный',
+  Пятнистый: 'пятнистый'
+}
+
+/**
+ * The osteoporosis as the phrase writes it: «Определяется диффузный остеопороз костей составляющих
+ * правый коленный сустав.» — the bones come first, because the loss of density is theirs and not the
+ * surface's.
+ */
+const jointSurfaceOsteoporosisSentence = (osteoporosis: JointSurfaceOsteoporosis): string =>
+  `Определяется ${JOINT_SURFACE_OSTEOPOROSIS_PATTERNS[osteoporosis.pattern]} остеопороз костей ` +
+  `составляющих ${JOINT_SURFACE_OSTEOPOROSIS_SIDES[osteoporosis.side]}.`
 
 /**
  * Degree of sclerosis as the phrase says it: «Умеренный склероз» → «отмечается умеренный субхондральный
@@ -467,8 +495,8 @@ const jointSurfaceRangesSentence = (items: readonly string[]): string =>
  * joint space reads them: «… Отмечается умеренный субхондральный склероз замыкательных пластинок в
  * медиальных отделах. В латеральных отделах замыкательные пластинки не изменены.» A second degree
  * continues the same sentence through a comma («… в латеральных отделах, умеренный в медиальных
- * отделах»), because these sides speak about both joints at once. Marks that differ replace the symmetry
- * summary with one asymmetric sentence naming only the sclerosed sides, the knee after each of them:
+ * отделах»), because these sides speak about both joints at once. Marks that differ replace the summary
+ * sentence with one asymmetric sentence naming only the sclerosed sides, the knee after each of them:
  * «Отмечается асимметричный субхондральный склероз замыкательных пластинок (умеренный в медиальном
  * отделе справа, выраженный в латеральном отделе слева). В латеральном отделе справа и в медиальном
  * отделе слева замыкательные пластинки не изменены.»
@@ -483,17 +511,24 @@ const jointSurfaceRangesSentence = (items: readonly string[]): string =>
  * (2–4 мм).» The items are read in a fixed order — the joint, then the bone, then the condyle — so the
  * same picks always read the same way.
  *
+ * The picked osteoporosis opens the phrase, because it speaks about the bone and not about a surface:
+ * «Определяется диффузный остеопороз костей составляющих правый коленный сустав. Рентгенологические
+ * суставные поверхности склерозированы. Отмечается …»
+ *
  * A mark carries its whole wording («Умеренный склероз»), so the sentence takes the degree out of it
- * (JOINT_SURFACE_SCLEROSIS_DEGREES); an unmarked point is the norm and reads as «не изменены». No mark
- * at all gives an empty string — the window keeps its «Добавить» disabled then, and a range without a
- * mark has nothing to stand «на этом фоне» against either.
+ * (JOINT_SURFACE_SCLEROSIS_DEGREES); an unmarked point is the norm and reads as «не изменены». The
+ * window keeps its «Добавить» disabled until a mark or the osteoporosis is picked: a range alone has
+ * nothing to stand «на этом фоне» against. With no mark at all the surfaces go unmentioned — reading all
+ * four as «не изменены» would contradict a picked osteoporosis — and the phrase is that sentence alone.
  */
 export function jointSurfaceDescription(
   notes: readonly JointSpacePointNote[],
-  characteristics: Pick<JointSpaceCharacteristics, 'process'>,
+  osteoporosis: JointSurfaceOsteoporosis | null,
   ranges: readonly JointSurfaceRangeNote[] = []
 ): string {
-  if (notes.length === 0) return ''
+  if (notes.length === 0) {
+    return osteoporosis === null ? '' : jointSurfaceOsteoporosisSentence(osteoporosis)
+  }
 
   /** The sclerosis written on one point; `null` is an unmarked point, and therefore the norm. */
   const descriptionOf = (
@@ -520,13 +555,12 @@ export function jointSurfaceDescription(
     sharedSclerosedSides.set(description, [...(sharedSclerosedSides.get(description) ?? []), side])
   }
 
-  const sentences: string[] = []
+  // The osteoporosis comes first: it is said about the bone, while everything below is about surfaces.
+  const sentences: string[] =
+    osteoporosis === null ? [] : [jointSurfaceOsteoporosisSentence(osteoporosis)]
 
   if (sharedSides.length === JOINT_SPACE_SIDES.length) {
-    sentences.push(
-      'Рентгенологические суставные поверхности ' +
-        `${JOINT_SURFACE_PROCESS_LABELS[characteristics.process]} склерозированы.`
-    )
+    sentences.push('Рентгенологические суставные поверхности склерозированы.')
   }
 
   if (sharedSclerosedSides.size > 0) {
