@@ -50,7 +50,7 @@ const SURFACE_SCLEROSIS_DESCRIPTIONS = [
   'Незначительный склероз',
   'Умеренный склероз',
   'Выраженный склероз',
-  'Грубый склероз'
+  'Резко выраженный склероз'
 ] as const
 
 type SurfaceSclerosisDescription = (typeof SURFACE_SCLEROSIS_DESCRIPTIONS)[number]
