@@ -158,10 +158,13 @@ implementation that drifts from the contract does not compile. Channels are name
   (`xray:referred-by`), sorted with `localeCompare('ru')` — SQLite compares Cyrillic by bytes.
 - Clicking a row runs the description flow: area → projection → detail window. It is a scaffold —
   nothing is saved and the area names are still placeholders. For the knee joints the detail window
-  offers **«Суставная щель»**, **«Суставные поверхности»** and **«Остеофиты»**, which append a
-  generated phrase to the description (`jointSpaceDescription` / `jointSurfaceDescription` /
-  `osteophyteDescription`), and the description draft of a picked projection comes from
-  `studyDescriptionDraft` (`src/renderer/src/lib/xray.ts`). Each point of the surfaces also carries
+  offers **«Общее»**, **«Суставная щель»**, **«Суставные поверхности»** and **«Остеофиты»**, which
+  append a generated phrase to the description (`kneeGeneralDescription` / `jointSpaceDescription` /
+  `jointSurfaceDescription` / `osteophyteDescription`), and the description draft of a picked
+  projection comes from `studyDescriptionDraft` (`src/renderer/src/lib/xray.ts`). The general window
+  is three plain selects — «Костно-деструктивные изменения», «Конгруэнтность», «Эндопротез» — and its
+  phrase never comes out empty: the first two answers open on the norm and a prosthesis adds a
+  sentence only once a side is picked. Each point of the surfaces also carries
   two half-size range markers (1–10 mm): the picked ranges append one sentence about cystic foci
   under the sclerosis above them («На этом фоне в субхондральной зоне медиального мыщелка правой
   бедренной кости …»), the femur above the joint line and the tibia below it, and both condyles of

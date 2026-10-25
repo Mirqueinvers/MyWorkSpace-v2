@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { studyDescriptionDraft } from '../../../lib/xray'
+import PatientXrayKneeGeneralModal from './PatientXrayKneeGeneralModal'
 import PatientXrayKneeJointSpaceModal from './PatientXrayKneeJointSpaceModal'
 import PatientXrayKneeJointSurfacesModal from './PatientXrayKneeJointSurfacesModal'
 import PatientXrayKneeOsteophytesModal from './PatientXrayKneeOsteophytesModal'
@@ -58,17 +59,17 @@ const jointSpaceButtonClassName =
  * The window defines the shape of the next step the way the area modal itself once defined the
  * shape of the choice. Three quarters of the width hold the fields — a multi-line one that takes the
  * free height and a one-line one under it — and the fourth quarter is the place next to them: while
- * the knee joints are chosen it holds the «Суставная щель», «Суставные поверхности» and «Остеофиты»
- * buttons, which open the joint space, the surfaces and the osteophytes windows
- * (PatientXrayKneeJointSpaceModal / PatientXrayKneeJointSurfacesModal /
- * PatientXrayKneeOsteophytesModal) on top of this one — a window opened from here is stacked, not
- * substituted, so the choice and the typed description stay visible under it. Any other
- * area leaves the quarter empty, as it was. The multi-line field does not open blank: it carries the
- * choice of the previous step written out (studyDescriptionDraft in lib/xray.ts) — the drafts are
- * filled in area by area and so far only for the knee joints, so any other area leaves the field
- * empty. All three stacked windows append their own phrase to the same field (onAddText), therefore
- * the text lives in this window's state and not in the DOM. The one-line field under it has no draft
- * yet.
+ * the knee joints are chosen it holds the «Общее», «Суставная щель», «Суставные поверхности» and
+ * «Остеофиты» buttons, which open the general, the joint space, the surfaces and the osteophytes
+ * windows (PatientXrayKneeGeneralModal / PatientXrayKneeJointSpaceModal /
+ * PatientXrayKneeJointSurfacesModal / PatientXrayKneeOsteophytesModal) on top of this one — a window
+ * opened from here is stacked, not substituted, so the choice and the typed description stay visible
+ * under it. Any other area leaves the quarter empty, as it was. The multi-line field does not open
+ * blank: it carries the choice of the previous step written out (studyDescriptionDraft in
+ * lib/xray.ts) — the drafts are filled in area by area and so far only for the knee joints, so any
+ * other area leaves the field empty. All four stacked windows append their own phrase to the same
+ * field (onAddText), therefore the text lives in this window's state and not in the DOM. The
+ * one-line field under it has no draft yet.
  * Nothing is validated and nothing is saved.
  */
 export default function PatientXrayStudyDetailModal({
@@ -76,6 +77,8 @@ export default function PatientXrayStudyDetailModal({
   subOptionLabel,
   onClose
 }: PatientXrayStudyDetailModalProps): React.JSX.Element {
+  /** The general window is open over this one (the first button of the fourth quarter). */
+  const [generalOpen, setGeneralOpen] = useState(false)
   /** The joint space window is open over this one (the button of the fourth quarter). */
   const [jointSpaceOpen, setJointSpaceOpen] = useState(false)
   /** The articular surfaces window is open over this one (the second button of that quarter). */
@@ -88,13 +91,19 @@ export default function PatientXrayStudyDetailModal({
   // confirmation is spared by the patient form. The «✕» in the bar is the other way out.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape' && !jointSpaceOpen && !jointSurfacesOpen && !osteophytesOpen) {
+      if (
+        event.key === 'Escape' &&
+        !generalOpen &&
+        !jointSpaceOpen &&
+        !jointSurfacesOpen &&
+        !osteophytesOpen
+      ) {
         onClose()
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [jointSpaceOpen, jointSurfacesOpen, osteophytesOpen, onClose])
+  }, [generalOpen, jointSpaceOpen, jointSurfacesOpen, osteophytesOpen, onClose])
 
   // The phrase this step starts with: the area and the projection that were chosen in the previous
   // window. The field is controlled (value rather than defaultValue) because the joint space window
@@ -171,12 +180,19 @@ export default function PatientXrayStudyDetailModal({
             <input type="text" aria-label="Поле ввода" className={fieldClassName} />
           </div>
           {/* The fourth quarter is where whatever stands next to the fields will go. So far it holds
-              three things, and only for the knee joints: the buttons of their joint space, of their
-              articular surfaces and of their osteophytes. Any other area leaves the quarter empty, as
-              it was. */}
+              four things, and only for the knee joints: the buttons of the general description, of
+              their joint space, of their articular surfaces and of their osteophytes. Any other area
+              leaves the quarter empty, as it was. */}
           <div className="col-span-1 border-l border-neutral-100 p-4">
             {isKneeJointArea && (
               <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => setGeneralOpen(true)}
+                  className={jointSpaceButtonClassName}
+                >
+                  Общее
+                </button>
                 <button
                   type="button"
                   onClick={() => setJointSpaceOpen(true)}
@@ -203,6 +219,16 @@ export default function PatientXrayStudyDetailModal({
           </div>
         </div>
 
+        {/* The general window of the knee joints: the first of the quarter and the only one without
+            pictures, stacked the same way. It is a sibling here for the same reason as the other
+            three — closing the detail window takes it away with it. */}
+        {generalOpen && (
+          <PatientXrayKneeGeneralModal
+            onAddText={appendDescription}
+            onClose={() => setGeneralOpen(false)}
+          />
+        )}
+
         {/* The joint space window of the knee joints: it is stacked over this one instead of taking
             its place — the chosen area and the description typed above stay visible under it. Its
             own portal puts it outside this window's markup, and z-[60] (its overlay) over this z-50:
@@ -218,7 +244,7 @@ export default function PatientXrayStudyDetailModal({
         )}
 
         {/* The window of the articular surfaces: stacked the same way and for the same reason. Only
-            one of the three is open at a time — all are opened from the same quarter, and each of them
+            one of the four is open at a time — all are opened from the same quarter, and each of them
             covers it. */}
         {jointSurfacesOpen && (
           <PatientXrayKneeJointSurfacesModal

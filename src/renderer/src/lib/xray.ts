@@ -977,6 +977,62 @@ export function osteophyteTubercleDescription(notes: readonly OsteophyteTubercle
 }
 
 /**
+ * Choices of the general window of the knee joints (PatientXrayKneeGeneralModal): the bone
+ * destruction, the congruence of the articular surfaces and a prosthesis. The strings are
+ * user-facing, therefore Russian, and they are the options themselves — the phrase
+ * (kneeGeneralDescription) is built from them, so a renamed option is renamed once.
+ */
+export const KNEE_BONE_DESTRUCTION_OPTIONS = ['Не выявлены', 'Выявлены'] as const
+export const KNEE_CONGRUENCE_OPTIONS = ['Не нарушена', 'Вальгусная (Х)', 'Варусная (О)'] as const
+export const KNEE_ENDOPROSTHESIS_OPTIONS = ['Справа', 'Слева', 'С двух сторон'] as const
+
+export type KneeBoneDestruction = (typeof KNEE_BONE_DESTRUCTION_OPTIONS)[number]
+export type KneeCongruence = (typeof KNEE_CONGRUENCE_OPTIONS)[number]
+export type KneeEndoprosthesis = (typeof KNEE_ENDOPROSTHESIS_OPTIONS)[number]
+
+/**
+ * The answers of the general window. The first two have a default each — the norm the window opens
+ * on — while `null` means the prosthesis was not picked, and the phrase then says nothing about it.
+ */
+export interface KneeGeneralCharacteristics {
+  boneDestruction: KneeBoneDestruction
+  congruence: KneeCongruence
+  endoprosthesis: KneeEndoprosthesis | null
+}
+
+const KNEE_BONE_DESTRUCTION_SENTENCES: Record<KneeBoneDestruction, string> = {
+  'Не выявлены': 'Костно-деструктивных изменений не выявлено.',
+  Выявлены: 'Костно-деструктивные изменения выявлены.'
+}
+
+const KNEE_CONGRUENCE_SENTENCES: Record<KneeCongruence, string> = {
+  'Не нарушена': 'Конгруэнтность суставных поверхностей не нарушена.',
+  'Вальгусная (Х)': 'Конгруэнтность суставных поверхностей нарушена по вальгусному типу (Х).',
+  'Варусная (О)': 'Конгруэнтность суставных поверхностей нарушена по варусному типу (О).'
+}
+
+/**
+ * The phrase the general window adds to the study description: one sentence per answered question,
+ * the prosthesis last and only when a side was picked. Unlike the phrases of the other windows of
+ * the flow it never comes out empty — the first two answers open on their defaults — so the window
+ * has nothing to wait for. The sentences are joined by a space, as in jointSpaceDescription: the
+ * phrase is appended to the description as one line of its own.
+ */
+export function kneeGeneralDescription(characteristics: KneeGeneralCharacteristics): string {
+  const sentences = [
+    KNEE_BONE_DESTRUCTION_SENTENCES[characteristics.boneDestruction],
+    KNEE_CONGRUENCE_SENTENCES[characteristics.congruence]
+  ]
+
+  const { endoprosthesis } = characteristics
+  if (endoprosthesis !== null) {
+    sentences.push(`Эндопротез ${endoprosthesis.toLocaleLowerCase('ru')}.`)
+  }
+
+  return sentences.join(' ')
+}
+
+/**
  * Исследования одной даты — ветка дерева в списке: дата уходит в шапку ветки, строки — в её
  * содержимое.
  */
