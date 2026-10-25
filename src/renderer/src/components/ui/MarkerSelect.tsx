@@ -1,4 +1,14 @@
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
+
+/**
+ * Diameter of the marker — and therefore the closed size of the panel, because the panel starts as
+ * the marker's own circle. A physical centimetre rather than a share of the picture: that is how the
+ * eye compares the marker to what lies underneath, and it does not drift when the window is resized.
+ * `small` is for a secondary marker, which is half the size of the point it belongs to.
+ */
+const MARKER_SIZE = { default: '1cm', small: '0.5cm' } as const
+
+type MarkerSize = keyof typeof MARKER_SIZE
 
 const markerButtonClassName = (isPicked: boolean): string =>
   'h-full w-full rounded-full outline-none transition-colors duration-100 ' +
@@ -6,13 +16,6 @@ const markerButtonClassName = (isPicked: boolean): string =>
   (isPicked
     ? 'bg-sky-500/50 ring-1 ring-sky-600/50 hover:bg-sky-500/60'
     : 'bg-sky-400/30 hover:bg-sky-400/50')
-
-/**
- * Size of the marker — and therefore the closed size of the panel, because the panel starts as the
- * marker's own circle. A physical centimetre rather than a share of the picture: that is how the eye
- * compares the marker to what lies underneath, and it does not drift when the window is resized.
- */
-const MARKER_SIZE = '1cm'
 
 /**
  * Height of one option row — it is the row's `h-7` class: fixed instead of grown by its text, because
@@ -28,23 +31,27 @@ const panelHeight = (optionCount: number): string =>
   `calc(${optionCount} * ${OPTION_ROW_HEIGHT} + ${PANEL_CHROME})`
 
 /**
+ * Radius of the closed panel: half of the marker, i.e. exactly its circle, and deliberately not
+ * `rounded-full` — a huge radius is clamped to half of the shorter side for as long as it stays
+ * large, so the shape would keep an oval cap through the whole morph and snap to a rectangle in the
+ * last frames. A radius that is *equal* to the circle's own interpolates evenly with the growing box.
+ */
+const closedRadiusClassName = (size: MarkerSize): string =>
+  size === 'small' ? 'rounded-[0.25cm]' : 'rounded-[0.5cm]'
+
+/**
  * The panel is the marker: closed, it is a transparent circle of the marker's size lying exactly over
  * the button; open, it is the list. Nothing pops up next to the circle — the circle itself stretches
- * into the list, with the corner it is anchored by staying where the marker is. `transition-all`
+ * into the panel, with the corner it is anchored by staying where the marker is. `transition-all`
  * because the shape changes width, height, radius, background and shadow at once, and a transition
- * (unlike a keyframe on mount) plays on the way back as well: the list stays mounted and only changes
- * classes.
+ * (unlike a keyframe on mount) plays on the way back as well: the panel stays mounted and only
+ * changes classes.
  *
- * The closed radius is half a centimetre — exactly the marker's circle — and deliberately not
- * `rounded-full`: a huge radius is clamped to half of the shorter side for as long as it stays large,
- * so the shape would keep an oval cap through the whole morph and snap to a rectangle in the last
- * frames. A radius that is *equal* to the circle's own interpolates evenly with the growing box.
- *
- * `z-10` is what keeps the open list above the other markers of the same picture: the wrapper below is
- * deliberately not a stacking context (see its comment), so the list competes with those markers
+ * `z-10` is what keeps the open panel above the other markers of the same picture: the wrapper below
+ * is deliberately not a stacking context (see its comment), so the panel competes with those markers
  * directly and wins on z-index instead of on markup order.
  */
-const panelClassName = (open: boolean, align: 'start' | 'end'): string =>
+const panelClassName = (open: boolean, align: 'start' | 'end', size: MarkerSize): string =>
   'absolute top-0 z-10 overflow-hidden border py-1 ' +
   // Not `ease-out`: it front-loads the motion, and across ~170 px of growth the first frames would
   // jump 20–30 px at a time, which is exactly what reads as a stutter. This curve starts calmly and
@@ -54,7 +61,7 @@ const panelClassName = (open: boolean, align: 'start' | 'end'): string =>
   (align === 'start' ? 'left-0 ' : 'right-0 ') +
   (open
     ? 'w-52 rounded-md border-neutral-200 bg-white shadow-lg shadow-neutral-900/5'
-    : 'pointer-events-none rounded-[0.5cm] border-transparent bg-transparent shadow-none')
+    : `pointer-events-none ${closedRadiusClassName(size)} border-transparent bg-transparent shadow-none`)
 
 const optionRowClassName = (isSelected: boolean, open: boolean): string =>
   'flex h-7 w-full items-center justify-between gap-2 px-2.5 text-left text-xs outline-none ' +
@@ -67,6 +74,85 @@ const optionRowClassName = (isSelected: boolean, open: boolean): string =>
   (isSelected
     ? 'bg-sky-50 text-sky-900'
     : 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:bg-neutral-100')
+
+interface MarkerFrameProps {
+  /** Russian name of the place the marker sits on; see MarkerSelectProps.label. */
+  label: string
+  /**
+   * What is picked, appended to the name for screen readers — the value of a single marker, «3–7» of
+   * a range — or null while nothing is picked: the circle itself has no room for text.
+   */
+  pickedSummary: string | null
+  /** Whether anything is picked: the circle is filled then. */
+  isPicked: boolean
+  size: MarkerSize
+  /** Where the marker sits: the frame adds its own size and the translation centring it on the anchor. */
+  className: string
+  /** The panel that stretches out of the circle; it is told its id and whether it is open. */
+  children: (panel: { open: boolean; panelId: string }) => ReactNode
+}
+
+/**
+ * The marker itself: a translucent circle over a picture that unfolds a panel on hover. Both markers
+ * of this module — the single one and the range one — are built on this frame, so the morph, the
+ * hover handling and the keyboard behaviour are written once.
+ */
+function MarkerFrame({
+  label,
+  pickedSummary,
+  isPicked,
+  size,
+  className,
+  children
+}: MarkerFrameProps): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  /** id of the panel: written by useId, so several markers on one picture do not share it. */
+  const panelId = useId()
+
+  return (
+    <div
+      // The marker's box is also the panel's starting shape: the panel lies over it, so the pointer
+      // never has a gap to cross and the panel is a child, which keeps the hover alive on its cells.
+      // The box is pulled back by half of its own size, so its centre — not its corner — sits on the
+      // anchor point. Negative margins rather than `-translate-x-1/2 -translate-y-1/2`: a transform
+      // would turn this wrapper into a stacking context of its own, and then the panel (`z-10` inside)
+      // could not rise above the neighbouring markers of the same picture — the marker that comes
+      // later in the markup would paint over the open panel.
+      className={`absolute ${className}`}
+      style={{
+        width: MARKER_SIZE[size],
+        height: MARKER_SIZE[size],
+        marginLeft: `calc(${MARKER_SIZE[size]} * -0.5)`,
+        marginTop: `calc(${MARKER_SIZE[size]} * -0.5)`
+      }}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={(event) => {
+        // Tabbing between the options stays inside; only a focus that left the wrapper closes the panel.
+        const next = event.relatedTarget
+        if (!(next instanceof Node) || !event.currentTarget.contains(next)) setOpen(false)
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !open) return
+        event.stopPropagation()
+        setOpen(false)
+      }}
+    >
+      <button
+        type="button"
+        aria-label={pickedSummary === null ? label : `${label}: ${pickedSummary}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen(true)}
+        className={markerButtonClassName(isPicked)}
+      />
+
+      {children({ open, panelId })}
+    </div>
+  )
+}
 
 interface MarkerSelectProps<T extends string> {
   /**
@@ -129,103 +215,238 @@ export default function MarkerSelect<T extends string>({
   className = '',
   align = 'start'
 }: MarkerSelectProps<T>): React.JSX.Element {
-  const [open, setOpen] = useState(false)
-  /** id of the list: written by useId, so several markers on one picture do not share it. */
-  const listId = useId()
-
   return (
-    <div
-      // The marker's box is also the panel's starting shape: the panel lies over it, so the pointer
-      // never has a gap to cross and the panel is a child, which keeps the hover alive on the options.
-      // The box is pulled back by half of its own size, so its centre — not its corner — sits on the
-      // anchor point. Negative margins rather than `-translate-x-1/2 -translate-y-1/2`: a transform
-      // would turn this wrapper into a stacking context of its own, and then the list (`z-10` inside)
-      // could not rise above the neighbouring markers of the same picture — the marker that comes
-      // later in the markup would paint over the open list.
-      className={`absolute ${className}`}
-      style={{
-        width: MARKER_SIZE,
-        height: MARKER_SIZE,
-        marginLeft: `calc(${MARKER_SIZE} * -0.5)`,
-        marginTop: `calc(${MARKER_SIZE} * -0.5)`
-      }}
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-      onFocus={() => setOpen(true)}
-      onBlur={(event) => {
-        // Tabbing between the options stays inside; only a focus that left the wrapper closes the list.
-        const next = event.relatedTarget
-        if (!(next instanceof Node) || !event.currentTarget.contains(next)) setOpen(false)
-      }}
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape' || !open) return
-        event.stopPropagation()
-        setOpen(false)
-      }}
+    <MarkerFrame
+      label={label}
+      pickedSummary={value}
+      isPicked={value !== null}
+      size="default"
+      className={className}
     >
-      <button
-        type="button"
-        aria-label={value === null ? label : `${label}: ${value}`}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls={listId}
-        onClick={() => setOpen(true)}
-        className={markerButtonClassName(value !== null)}
-      />
-
       {/* The list is the marker grown: it starts as a transparent circle lying exactly over the
           button (same size, same corner) and stretches into the panel, so there is no gap for the
           pointer to cross and no separate popover to position. `overflow-hidden` is what makes the
           growing shape clip its own rows. */}
-      <div
-        id={listId}
-        role="listbox"
-        aria-label={label}
-        aria-hidden={!open}
-        inert={!open}
-        className={panelClassName(open, align)}
-        style={{
-          width: open ? undefined : MARKER_SIZE,
-          height: open ? panelHeight(options.length) : MARKER_SIZE
-        }}
-      >
-        {options.map((option) => {
-          const isSelected = option === value
-          return (
+      {({ open, panelId }) => (
+        <div
+          id={panelId}
+          role="listbox"
+          aria-label={label}
+          aria-hidden={!open}
+          inert={!open}
+          className={panelClassName(open, align, 'default')}
+          style={{
+            width: open ? undefined : MARKER_SIZE.default,
+            height: open ? panelHeight(options.length) : MARKER_SIZE.default
+          }}
+        >
+          {options.map((option) => {
+            const isSelected = option === value
+            return (
+              <button
+                key={option}
+                type="button"
+                role="option"
+                aria-selected={isSelected}
+                // A pick is a toggle: the option that is already picked clears the mark, so an
+                // accidental pick has a way back without reopening the window. The click does not
+                // close the list: the pointer is still over it, and closing would also take the focus
+                // away from the option that has just been chosen.
+                onClick={() => onChange(isSelected ? null : option)}
+                className={optionRowClassName(isSelected, open)}
+              >
+                <span className="min-w-0 truncate">{option}</span>
+                <span
+                  aria-hidden="true"
+                  className="flex h-3.5 w-3.5 shrink-0 items-center justify-center"
+                >
+                  {isSelected && (
+                    <svg viewBox="0 0 12 12" className="h-3 w-3 text-neutral-900">
+                      <path
+                        d="M2.5 6.5 5 9l4.5-6"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="1.4"
+                      />
+                    </svg>
+                  )}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </MarkerFrame>
+  )
+}
+
+/**
+ * One cell of the range grid — its own `h-7 w-7`: the panel's height and width are computed from it,
+ * so the two have to stay in step.
+ */
+const RANGE_CELL_SIZE = '1.75rem'
+
+/** The grid's `gap-1`. */
+const RANGE_GAP = '0.25rem'
+
+/** The open panel's `p-1.5`. */
+const RANGE_PADDING = '0.375rem'
+
+/** Two 1 px borders, as in PANEL_CHROME. */
+const RANGE_CHROME = '0.125rem'
+
+/** The grid's `grid-cols-5`: ten numbers become two rows, which keeps the panel short. */
+const RANGE_COLUMNS = 5
+
+const rangePanelWidth = `calc(${RANGE_COLUMNS} * ${RANGE_CELL_SIZE} + ${RANGE_COLUMNS - 1} * ${RANGE_GAP} + 2 * ${RANGE_PADDING} + ${RANGE_CHROME})`
+
+const rangePanelHeight = (optionCount: number): string => {
+  const rows = Math.ceil(optionCount / RANGE_COLUMNS)
+  return `calc(${rows} * ${RANGE_CELL_SIZE} + ${rows - 1} * ${RANGE_GAP} + 2 * ${RANGE_PADDING} + ${RANGE_CHROME})`
+}
+
+/**
+ * The range panel is the same circle stretching out, but into a grid instead of a column of rows: the
+ * closed shape is the small marker itself, the open one is wide enough for five cells (see
+ * rangePanelWidth), so `transition-all` has a length to interpolate at both ends.
+ */
+const rangePanelClassName = (open: boolean, align: 'start' | 'end'): string =>
+  'absolute top-0 z-10 grid grid-cols-5 gap-1 overflow-hidden border ' +
+  'transition-all duration-200 ease-[cubic-bezier(0.2,0,0.2,1)] motion-reduce:transition-none ' +
+  (align === 'start' ? 'left-0 ' : 'right-0 ') +
+  (open
+    ? 'rounded-md border-neutral-200 bg-white p-1.5 shadow-lg shadow-neutral-900/5'
+    : `pointer-events-none ${closedRadiusClassName('small')} border-transparent bg-transparent p-0 shadow-none`)
+
+/** What a cell shows: an end of the picked range, a number inside it, the half-pick, or nothing. */
+type RangeCellState = 'end' | 'inner' | 'anchor' | 'none'
+
+const rangeCellClassName = (state: RangeCellState, open: boolean): string =>
+  'flex h-7 w-7 items-center justify-center rounded text-xs ' +
+  'transition ' +
+  (open ? 'opacity-100 delay-100 duration-100 ' : 'opacity-0 duration-100 ') +
+  (state === 'end'
+    ? 'bg-sky-700 font-medium text-white'
+    : state === 'inner'
+      ? 'bg-sky-50 text-sky-900'
+      : state === 'anchor'
+        ? 'bg-sky-200 font-medium text-sky-900'
+        : 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:bg-neutral-100')
+
+interface MarkerRangeSelectProps<T extends string | number> {
+  /** Russian name of the place the marker sits on, as in MarkerSelectProps.label. */
+  label: string
+  /** Values to offer; the range reads them in this order, so `[3, 7]` is the span «3–7». */
+  options: readonly T[]
+  /**
+   * The picked range: its two ends in the order of `options`. Null while no range is picked — a
+   * half-picked range is never reported, because one number is not a range.
+   */
+  value: readonly [T, T] | null
+  /** Reports a finished range, or null as soon as its first end is picked again. */
+  onChange: (value: readonly [T, T] | null) => void
+  /** Where the marker sits; the frame brings its own size and centring (see MarkerSelectProps). */
+  className?: string
+  /** Which way the panel grows (see MarkerSelectProps.align). */
+  align?: 'start' | 'end'
+}
+
+/**
+ * The secondary marker: the same circle at half the size (see MARKER_SIZE), which unfolds a grid of
+ * values and takes two picks — the ends of a range, e.g. «3–7». It shares the frame with MarkerSelect,
+ * so hover, focus, Escape and the morph behave the same way.
+ *
+ * The first pick only anchors the range and is kept here, inside the marker: the caller owns a
+ * finished range and never a half one. A second click on the anchor takes the half-pick back, and a
+ * click after a finished range starts a new one from that number, so a mis-picked range is replaced
+ * rather than extended.
+ */
+export function MarkerRangeSelect<T extends string | number>({
+  label,
+  options,
+  value,
+  onChange,
+  className = '',
+  align = 'start'
+}: MarkerRangeSelectProps<T>): React.JSX.Element {
+  /** The first end of a range that is still being picked: not a value of the caller's yet. */
+  const [anchor, setAnchor] = useState<T | null>(null)
+
+  const isPicked = (option: T): boolean => {
+    if (value === null) return anchor === option
+    const index = options.indexOf(option)
+    return index >= options.indexOf(value[0]) && index <= options.indexOf(value[1])
+  }
+
+  const cellState = (option: T): RangeCellState => {
+    if (anchor === option) return 'anchor'
+    if (value === null) return 'none'
+    if (option === value[0] || option === value[1]) return 'end'
+    return isPicked(option) ? 'inner' : 'none'
+  }
+
+  const pick = (option: T): void => {
+    if (anchor === null) {
+      setAnchor(option)
+      // The range on screen is being replaced: until its second end is picked there is none.
+      if (value !== null) onChange(null)
+      return
+    }
+
+    if (anchor === option) {
+      setAnchor(null)
+      return
+    }
+
+    const range: readonly [T, T] =
+      options.indexOf(anchor) <= options.indexOf(option) ? [anchor, option] : [option, anchor]
+    onChange(range)
+    setAnchor(null)
+  }
+
+  const pickedSummary =
+    value !== null ? `${value[0]}–${value[1]}` : anchor !== null ? String(anchor) : null
+
+  return (
+    <MarkerFrame
+      label={label}
+      pickedSummary={pickedSummary}
+      isPicked={pickedSummary !== null}
+      size="small"
+      className={className}
+    >
+      {({ open, panelId }) => (
+        <div
+          id={panelId}
+          role="listbox"
+          aria-label={label}
+          aria-multiselectable="true"
+          aria-hidden={!open}
+          inert={!open}
+          className={rangePanelClassName(open, align)}
+          style={{
+            width: open ? rangePanelWidth : MARKER_SIZE.small,
+            height: open ? rangePanelHeight(options.length) : MARKER_SIZE.small
+          }}
+        >
+          {options.map((option) => (
             <button
               key={option}
               type="button"
               role="option"
-              aria-selected={isSelected}
-              // A pick is a toggle: the option that is already picked clears the mark, so an
-              // accidental pick has a way back without reopening the window. The click does not
-              // close the list: the pointer is still over it, and closing would also take the focus
-              // away from the option that has just been chosen.
-              onClick={() => onChange(isSelected ? null : option)}
-              className={optionRowClassName(isSelected, open)}
+              aria-selected={isPicked(option)}
+              // The panel stays open between the two clicks: the pointer is still over it, and
+              // closing would also take the focus away from the number that has just been chosen.
+              onClick={() => pick(option)}
+              className={rangeCellClassName(cellState(option), open)}
             >
-              <span className="min-w-0 truncate">{option}</span>
-              <span
-                aria-hidden="true"
-                className="flex h-3.5 w-3.5 shrink-0 items-center justify-center"
-              >
-                {isSelected && (
-                  <svg viewBox="0 0 12 12" className="h-3 w-3 text-neutral-900">
-                    <path
-                      d="M2.5 6.5 5 9l4.5-6"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="1.4"
-                    />
-                  </svg>
-                )}
-              </span>
+              {option}
             </button>
-          )
-        })}
-      </div>
-    </div>
+          ))}
+        </div>
+      )}
+    </MarkerFrame>
   )
 }

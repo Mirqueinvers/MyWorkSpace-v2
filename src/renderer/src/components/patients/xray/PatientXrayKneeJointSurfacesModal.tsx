@@ -5,7 +5,7 @@ import {
   type JointSpacePointNote,
   type JointSpacePointPlace
 } from '../../../lib/xray'
-import MarkerSelect from '../../ui/MarkerSelect'
+import MarkerSelect, { MarkerRangeSelect } from '../../ui/MarkerSelect'
 import kneeLeftImage from '../../../assets/knee/knee-left.jpg'
 import kneeRightImage from '../../../assets/knee/knee-right.jpg'
 
@@ -40,6 +40,15 @@ const lateralisationMarkClassName =
  * 0.8 cm — the same place the joint space window marks, so both windows point at the same line.
  */
 const jointSurfacePointTop = 'top-[calc(56%_-_0.8cm)]'
+
+/**
+ * The two range markers of a point are half its size, 5 mm off its edge: their centres sit half a
+ * marker + 5 mm + half a point away from the point's centre — 1.25 cm above and below it, folded into
+ * the anchor of the point itself (56 % − 0.8 cm). Spelled out because Tailwind has to see the class
+ * itself; `cm` keeps the distance physical, as the offset of the point is.
+ */
+const jointSurfaceRangeAboveTop = 'top-[calc(56%_-_2.05cm)]'
+const jointSurfaceRangeBelowTop = 'top-[calc(56%_+_0.45cm)]'
 
 /**
  * Degrees of sclerosis offered for one point of the surfaces. The strings are user-facing and
@@ -94,6 +103,33 @@ const JOINT_SURFACE_POINT_IDS: readonly JointSurfacePointId[] = [
   'leftLateral'
 ]
 
+/**
+ * Numbers the range markers offer. Two picks make a range — «3–7» — and the window only keeps the
+ * answer for now: nothing in the phrase reads the ranges yet.
+ */
+const RANGE_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const
+
+type RangeOption = (typeof RANGE_OPTIONS)[number]
+
+/** A picked range: its two ends, in the order of RANGE_OPTIONS. */
+type JointSurfaceRange = readonly [RangeOption, RangeOption] | null
+
+/** A range marker belongs to one side of the point it accompanies. */
+type JointSurfaceRangeSide = 'above' | 'below'
+
+type JointSurfaceRanges = Record<
+  JointSurfacePointId,
+  Record<JointSurfaceRangeSide, JointSurfaceRange>
+>
+
+/** Nothing picked: a fresh window starts with two empty ranges at every point. */
+const EMPTY_JOINT_SURFACE_RANGES: JointSurfaceRanges = {
+  leftLateral: { above: null, below: null },
+  leftMedial: { above: null, below: null },
+  rightMedial: { above: null, below: null },
+  rightLateral: { above: null, below: null }
+}
+
 const choiceButtonClassName = (isPicked: boolean): string =>
   'min-w-0 flex-1 cursor-pointer rounded-md border px-2 py-1 text-xs leading-none whitespace-nowrap ' +
   'transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 ' +
@@ -144,6 +180,73 @@ function ProcessChoice({
   )
 }
 
+interface JointSurfacePointMarkersProps {
+  /** Which of the four points these three markers describe. */
+  point: JointSurfacePointId
+  /** «Правая латеральная» — the name the three markers of one point share. */
+  caption: string
+  /** Column of the point on its half of the picture: `left-1/3` or `left-2/3`. */
+  horizontal: string
+  /** Which way the lists of this point grow, so none of them is clipped by the window. */
+  align: 'start' | 'end'
+  description: SurfaceSclerosisDescription | null
+  onDescriptionChange: (
+    point: JointSurfacePointId,
+    description: SurfaceSclerosisDescription | null
+  ) => void
+  ranges: Record<JointSurfaceRangeSide, JointSurfaceRange>
+  onRangeChange: (
+    point: JointSurfacePointId,
+    side: JointSurfaceRangeSide,
+    range: JointSurfaceRange
+  ) => void
+}
+
+/**
+ * One point of the surfaces together with its two range markers: the point itself at a centimetre, the
+ * ranges at half that, 5 mm off its edge, one above and one below. The ranges only collect an answer
+ * for now — the phrase does not read them yet.
+ */
+function JointSurfacePointMarkers({
+  point,
+  caption,
+  horizontal,
+  align,
+  description,
+  onDescriptionChange,
+  ranges,
+  onRangeChange
+}: JointSurfacePointMarkersProps): React.JSX.Element {
+  return (
+    <>
+      <MarkerRangeSelect
+        label={`${caption} точка суставной поверхности, диапазон сверху`}
+        options={RANGE_OPTIONS}
+        value={ranges.above}
+        onChange={(range) => onRangeChange(point, 'above', range)}
+        className={`${jointSurfaceRangeAboveTop} ${horizontal}`}
+        align={align}
+      />
+      <MarkerSelect
+        label={`${caption} точка суставной поверхности`}
+        options={SURFACE_SCLEROSIS_DESCRIPTIONS}
+        value={description}
+        onChange={(next) => onDescriptionChange(point, next)}
+        className={`${jointSurfacePointTop} ${horizontal}`}
+        align={align}
+      />
+      <MarkerRangeSelect
+        label={`${caption} точка суставной поверхности, диапазон снизу`}
+        options={RANGE_OPTIONS}
+        value={ranges.below}
+        onChange={(range) => onRangeChange(point, 'below', range)}
+        className={`${jointSurfaceRangeBelowTop} ${horizontal}`}
+        align={align}
+      />
+    </>
+  )
+}
+
 /**
  * Window of the articular surfaces of the knee joints: the second window opened from the fourth
  * quarter of the detail window (PatientXrayStudyDetailModal), next to «Суставная щель», and built the
@@ -151,7 +254,8 @@ function ProcessChoice({
  * the phrase it has built up through onAddText.
  *
  * The points mark the degree of sclerosis of a surface, so an unmarked point is a surface without
- * sclerosis: the phrase reads it as «не изменены».
+ * sclerosis: the phrase reads it as «не изменены». Each point also carries two half-size range markers
+ * (1–10), one above and one below it; they only collect an answer that no phrase reads yet.
  */
 export default function PatientXrayKneeJointSurfacesModal({
   onAddText,
@@ -168,6 +272,9 @@ export default function PatientXrayKneeJointSurfacesModal({
 
   const [surfaces, setSurfaces] = useState<JointSurfacePoints>(EMPTY_JOINT_SURFACE_POINTS)
 
+  // The ranges are collected, not described: no phrase reads them yet (see RANGE_OPTIONS).
+  const [ranges, setRanges] = useState<JointSurfaceRanges>(EMPTY_JOINT_SURFACE_RANGES)
+
   // Unlike the points, the symmetry always holds a value: the window asks for an answer already given.
   const [processCharacter, setProcessCharacter] =
     useState<ProcessCharacter>(DEFAULT_PROCESS_CHARACTER)
@@ -177,6 +284,14 @@ export default function PatientXrayKneeJointSurfacesModal({
     description: SurfaceSclerosisDescription | null
   ): void => {
     setSurfaces((current) => ({ ...current, [point]: description }))
+  }
+
+  const setPointRange = (
+    point: JointSurfacePointId,
+    side: JointSurfaceRangeSide,
+    range: JointSurfaceRange
+  ): void => {
+    setRanges((current) => ({ ...current, [point]: { ...current[point], [side]: range } }))
   }
 
   /** At least one point is described: only then is there anything to add to the field underneath. */
@@ -254,8 +369,9 @@ export default function PatientXrayKneeJointSurfacesModal({
             L
           </span>
 
-          {/* Each half carries the points of its joint at 1/3 and 2/3 of its width. Every list opens
-              inwards, because the window's overflow-hidden would clip one growing outwards. */}
+          {/* Each half carries the points of its joint at 1/3 and 2/3 of its width, and every point
+              brings its two range markers. Every list opens inwards, because the window's
+              overflow-hidden would clip one growing outwards. */}
           <div className="relative h-full w-1/2">
             <div
               role="img"
@@ -263,20 +379,25 @@ export default function PatientXrayKneeJointSurfacesModal({
               className="h-full bg-neutral-100 bg-cover bg-center bg-no-repeat"
               style={{ backgroundImage: `url(${kneeLeftImage})` }}
             />
-            <MarkerSelect
-              label="Правая латеральная точка суставной поверхности"
-              options={SURFACE_SCLEROSIS_DESCRIPTIONS}
-              value={surfaces.rightLateral}
-              onChange={(description) => setPointDescription('rightLateral', description)}
-              className={`${jointSurfacePointTop} left-1/3`}
+            <JointSurfacePointMarkers
+              point="rightLateral"
+              caption="Правая латеральная"
+              horizontal="left-1/3"
+              align="start"
+              description={surfaces.rightLateral}
+              onDescriptionChange={setPointDescription}
+              ranges={ranges.rightLateral}
+              onRangeChange={setPointRange}
             />
-            <MarkerSelect
-              label="Правая медиальная точка суставной поверхности"
-              options={SURFACE_SCLEROSIS_DESCRIPTIONS}
-              value={surfaces.rightMedial}
-              onChange={(description) => setPointDescription('rightMedial', description)}
-              className={`${jointSurfacePointTop} left-2/3`}
+            <JointSurfacePointMarkers
+              point="rightMedial"
+              caption="Правая медиальная"
+              horizontal="left-2/3"
               align="end"
+              description={surfaces.rightMedial}
+              onDescriptionChange={setPointDescription}
+              ranges={ranges.rightMedial}
+              onRangeChange={setPointRange}
             />
           </div>
           {/* The line marks the border between the joints: without it two pictures of the same tone
@@ -288,21 +409,25 @@ export default function PatientXrayKneeJointSurfacesModal({
               className="h-full border-l border-neutral-200 bg-neutral-100 bg-cover bg-center bg-no-repeat"
               style={{ backgroundImage: `url(${kneeRightImage})` }}
             />
-            <MarkerSelect
-              label="Левая медиальная точка суставной поверхности"
-              options={SURFACE_SCLEROSIS_DESCRIPTIONS}
-              value={surfaces.leftMedial}
-              onChange={(description) => setPointDescription('leftMedial', description)}
-              className={`${jointSurfacePointTop} left-1/3`}
+            <JointSurfacePointMarkers
+              point="leftMedial"
+              caption="Левая медиальная"
+              horizontal="left-1/3"
               align="end"
+              description={surfaces.leftMedial}
+              onDescriptionChange={setPointDescription}
+              ranges={ranges.leftMedial}
+              onRangeChange={setPointRange}
             />
-            <MarkerSelect
-              label="Левая латеральная точка суставной поверхности"
-              options={SURFACE_SCLEROSIS_DESCRIPTIONS}
-              value={surfaces.leftLateral}
-              onChange={(description) => setPointDescription('leftLateral', description)}
-              className={`${jointSurfacePointTop} left-2/3`}
+            <JointSurfacePointMarkers
+              point="leftLateral"
+              caption="Левая латеральная"
+              horizontal="left-2/3"
               align="end"
+              description={surfaces.leftLateral}
+              onDescriptionChange={setPointDescription}
+              ranges={ranges.leftLateral}
+              onRangeChange={setPointRange}
             />
           </div>
         </div>
