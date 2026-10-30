@@ -96,8 +96,12 @@ export default function KneeDescriptionPanel({
           Надколенник
         </button>
 
-        {/* The wrapper keeps the toggle and its unfolding row one item of the gap-2 column above,
-            so a folded row leaves no stray gap behind. */}
+        <DescriptionPhraseButton
+          caption="Параартикулярные ткани"
+          phrase={PARAARTICULAR_TISSUES_PHRASE}
+          onAddText={onAddText}
+        />
+
         <div className="flex flex-col">
           <button
             type="button"
@@ -107,8 +111,6 @@ export default function KneeDescriptionPanel({
           >
             Осгуда-Шляттера
           </button>
-          {/* `0fr` → `1fr` is what makes the row grow smoothly; the inner `overflow-hidden` clips the
-              buttons while the grid row is still shorter than they are. */}
           <div
             aria-hidden={!osgoodSchlatterOpen}
             inert={!osgoodSchlatterOpen}
@@ -133,11 +135,6 @@ export default function KneeDescriptionPanel({
           </div>
         </div>
 
-        <DescriptionPhraseButton
-          caption="Параартикулярные ткани"
-          phrase={PARAARTICULAR_TISSUES_PHRASE}
-          onAddText={onAddText}
-        />
         <NormalDescriptionButton onAddText={onAddText} onSetDiagnosis={onSetDiagnosis} />
       </div>
 
