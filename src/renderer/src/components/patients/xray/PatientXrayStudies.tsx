@@ -6,7 +6,7 @@ import {
   groupStudiesByDate,
   type XrayStudiesState,
   type XrayStudyGroup
-} from '../../../lib/xray'
+} from './xray'
 import PatientXrayStudyAreaModal from './PatientXrayStudyAreaModal'
 import PatientXrayStudyDetailModal from './PatientXrayStudyDetailModal'
 
@@ -248,7 +248,7 @@ function XrayStudyGroupRows({ group, onOpen }: XrayStudyGroupRowsProps): React.J
  * (0 — nothing has been imported yet).
  *
  * The state of the section comes ready-made: the section navigator loads it (useXrayStudies in
- * lib/xray.ts) — the study counter stands next to the «Рентген» tab, and the data is needed before
+ * xray.ts) — the study counter stands next to the «Рентген» tab, and the data is needed before
  * it is opened. What is left here is the display: the three states are drawn differently, while
  * «Повторить» and the silent refresh of the list after a study is added are lifted up as handlers
  * from the navigator.
@@ -256,7 +256,7 @@ function XrayStudyGroupRows({ group, onOpen }: XrayStudyGroupRowsProps): React.J
  * The list is a tree by date: every day is gathered into a branch with a date header
  * (XrayStudyGroupRows), a day with several studies and a day with one alike: the list then looks
  * uniform, and the row of a single study does not fall out of the tree. The branches are built by
- * groupStudiesByDate (lib/xray.ts), the row is drawn by XrayStudyRow; any row opens the study area
+ * groupStudiesByDate (xray.ts), the row is drawn by XrayStudyRow; any row opens the study area
  * window, while the branch header only collapses the branch.
  *
  * Both windows of the flow live here rather than in the rows: a row only reports that it was opened.

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { studyDescriptionDraft } from '../../../lib/xray'
+import { studyDescriptionDraft } from './xray'
 import { JOINT_DESCRIPTION_PANELS } from './jointDescriptionPanels'
 
 interface PatientXrayStudyDetailModalProps {
@@ -39,7 +39,7 @@ const closeButtonClassName =
  * their description windows, any other area leaves the quarter empty.
  *
  * The multi-line field does not open blank: it carries the choice of the previous step written out
- * (studyDescriptionDraft in lib/xray.ts) — the drafts are filled in area by area, so an area without
+ * (studyDescriptionDraft in xray.ts) — the drafts are filled in area by area, so an area without
  * one opens the field empty. The windows of the joint append their own phrase to that field
  * (onAddText), therefore the text lives in this window's state and not in the DOM. The one-line
  * field under it has no draft yet. Nothing is validated and nothing is saved.

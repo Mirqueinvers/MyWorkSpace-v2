@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { JOINT_SPACE_DESCRIPTIONS } from './description/jointSpace'
+import { OSTEOPHYTE_SIZES, type OsteophyteSize } from './description/osteophytes'
 import {
-  JOINT_SPACE_DESCRIPTIONS,
-  OSTEOPHYTE_SIZES,
   patellaJointSpaceDescription,
   patellaOsteophyteDescription,
-  type JointSpacePointPlace,
-  type OsteophyteSize,
   type PatellaJointSpaceNote,
   type PatellaOsteophyteNote,
   type PatellaOsteophytePointPlace
-} from '../../../../lib/xray-knee'
+} from './description/patella'
+import { type JointSpacePointPlace } from './description/common'
 import MarkerSelect from '../../../ui/MarkerSelect'
 import patellaImage from '../../../../assets/knee/patella.jpg'
 
@@ -74,7 +73,7 @@ const EMPTY_PATELLA_POINTS: PatellaOsteophytePoints = {
   leftLower: null
 }
 
-/** The state is keyed by the pole, the phrase is built from this place — lib/xray-knee.ts. */
+/** The state is keyed by the pole, the phrase is built from this place — description/patella.ts. */
 const PATELLA_POINT_PLACES: Record<PatellaOsteophytePointId, PatellaOsteophytePointPlace> = {
   rightUpper: { joint: 'right', pole: 'upper' },
   rightLower: { joint: 'right', pole: 'lower' },

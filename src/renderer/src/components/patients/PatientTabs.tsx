@@ -1,24 +1,13 @@
 import { useRef, useState } from 'react'
-import { useXrayStudies } from '../../lib/xray'
+import { useXrayStudies } from './xray/xray'
 import { useToast } from '../../lib/toast'
 import PatientXrayStudies from './xray/PatientXrayStudies'
 import PatientXrayStudyFormModal from './xray/PatientXrayStudyFormModal'
 import Toast from '../ui/Toast'
 
 /**
- * Разделы карты пациента — вкладки полосы-навигатора над контентным окном.
- *
- * Данные есть только у «Рентгена»: исследования пациента приходят из main (таблица
- * xray_studies) и рисуются PatientXrayStudies, а их число видно бейджем у самой вкладки.
- * Новое исследование заводится кнопкой в полосе над окном содержимого — там же, где стоит
- * бейдж: раздел показывает исследования, а действие, которое создаёт строку, живёт рядом
- * с навигатором, а не внутри таблицы (в таблице оно терялось бы между столбцами и уезжало
- * при прокрутке).
- *
- * Остальные разделы — каркас: место под снимки, осмотры и документы видно уже сейчас, а сами
- * окна не перекраиваются, когда появится хранение. Подсказка в панели говорит, что здесь
- * окажется, и кнопка нового исследования им не показывается: окно заводит рентген-строку,
- * а не документ того раздела.
+ * The sections of a patient card: the tabs of the strip above the content window. Only «Рентген» has
+ * data yet, and the action that creates a row lives next to the strip rather than inside the table.
  */
 const PATIENT_TABS = [
   { id: 'xray', label: 'Рентген' },
@@ -32,7 +21,7 @@ const PATIENT_TABS = [
 
 type PatientTabId = (typeof PATIENT_TABS)[number]['id']
 
-/** Разделы без данных: id → подсказка, что в них появится. */
+/** Sections without data: id → the hint of what will appear there. */
 type EmptyTabId = Exclude<PatientTabId, 'xray'>
 
 const EMPTY_TAB_HINTS: Record<EmptyTabId, string> = {
@@ -45,17 +34,11 @@ const EMPTY_TAB_HINTS: Record<EmptyTabId, string> = {
 }
 
 interface PatientTabsProps {
-  /** id пациента: раздел «Рентген» читает по нему исследования. */
+  /** Patient id: the «Рентген» section reads the studies by it. */
   patientId: number
 }
 
-/**
- * Вкладка навигатора — «таблетка»: активная выделена белым фоном с рамкой и тенью,
- * неактивная — серым текстом. Подчёркивания с отрицательным отступом (`-mb-px`) здесь нет
- * намеренно: полоса вкладок больше не лежит на верхнем краю окна, подмешиваться к его рамке
- * нечему, а разделение видно по отступу до окна. Рамка у активной вкладки — ring, а не
- * border, чтобы размер таблетки не менялся при переключении и подписи не смещались.
- */
+/** A strip tab: the active one is a white pill with a ring, so the pill keeps its size when switching. */
 const tabClassName = (isActive: boolean): string =>
   'inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm outline-none ' +
   'transition-colors duration-100 focus-visible:ring-2 focus-visible:ring-sky-300 ' +
@@ -63,57 +46,40 @@ const tabClassName = (isActive: boolean): string =>
     ? 'bg-white font-medium text-sky-800 shadow-sm ring-1 ring-neutral-200'
     : 'text-neutral-600 hover:bg-white hover:text-neutral-900')
 
-/**
- * Счётчик исследований у вкладки — бейдж, как у запланированных напоминаний в Reminders:
- * цифра видна сразу в полосе, а имя вкладки озвучивает её целиком (aria-label ниже).
- */
+/** The study counter of a tab: a badge, as the scheduled reminders have one. */
 const badgeClassName = (isActive: boolean): string =>
   'inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[0.65rem] ' +
   'leading-none font-semibold tabular-nums ' +
   (isActive ? 'bg-sky-700 text-white' : 'bg-neutral-200 text-neutral-600')
 
-/**
- * Кнопка «Новое исследование» — та же, что «Добавить пациента» в поиске: действие
- * равнозначное, и цвет у него тот же. Она стоит над окном раздела, а не внутри таблицы:
- * внутри она уезжала бы вместе со строками при прокрутке.
- */
+/** «Новое исследование»: the same button as «Добавить пациента», standing above the section window. */
 const addStudyButtonClassName =
   'rounded-md bg-sky-700 px-3 py-1.5 text-sm font-medium text-white outline-none transition-colors ' +
   'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300'
 
 /**
- * Разделы карты пациента: полоса-навигатор и окно содержимого — соседние блоки, а не одна
- * рамка. Поэтому заголовки («Рентген», «УЗИ», …) читаются как переключатель, а не сливаются
- * с тем, что показано внутри: у полосы свой фон и своя рамка, у окна — свои.
- *
- * Высоту делит окно: оно растягивается на остаток высоты карточки и прокручивается внутри
- * себя — шапка с ФИО и кнопками РМИС при этом остаётся на месте.
- *
- * Переключение сделано по правилам роли `tab`: фокус в списке один (roving tabindex),
- * стрелки и Home/End двигают выбор вместе с фокусом, а Tab уходит из полосы в панель.
+ * The sections of a patient card: the tab strip and the content window are neighbouring blocks, so the
+ * window takes the rest of the card height and scrolls inside itself — the header with the name stays put.
+ * Switching follows the `tab` role: one roving tabindex, arrows and Home/End move the choice with the focus.
  */
 export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.Element {
   const [activeId, setActiveId] = useState<PatientTabId>('xray')
-  /** Кнопки вкладок: стрелкам нужен доступ к соседям, чтобы перевести на них фокус. */
+  /** Tab buttons: the arrow keys need the neighbours to move the focus to. */
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   /**
-   * Исследования грузит навигатор, а не панель раздела: счётчик нужен у вкладки сразу,
-   * до открытия «Рентгена». Заодно список переживает переключение вкладок — панель получает
-   * уже загруженные данные и не запрашивает их заново (панель размонтируется при уходе).
-   *
-   * refresh — тихое обновление после добавления исследования: таблица и бейдж остаются на
-   * месте, меняется только их содержимое (см. useXrayStudies в lib/xray.ts).
+   * The studies are loaded here, not in the section panel: the tab needs its counter before the section
+   * opens, and the list survives a tab switch. `refresh` re-reads it quietly after a new study — see
+   * useXrayStudies in xray.ts.
    */
   const { state: xrayState, retry: retryXray, refresh: refreshXray } = useXrayStudies(patientId)
-  /** Открыта форма нового исследования — кнопка в полосе над окном раздела. */
+  /** The new-study form is open: the button in the strip above the section window. */
   const [isAddingStudy, setIsAddingStudy] = useState(false)
-  // Плашку подтверждения показывает сам раздел, в который ушла строка: карточка пациента
-  // о добавлении исследования не знает.
+  // The toast is shown by the section the row went to: the patient card knows nothing about the add.
   const { toast, showToast } = useToast()
-  /** Число исследований пациента для бейджа; пока данные не пришли — null (бейджа нет). */
+  /** The study count for the badge; null until the data arrives (no badge then). */
   const xrayCount = xrayState.status === 'loaded' ? xrayState.items.length : null
 
-  // Индексы вместо прямого поиска по id: стрелкам нужен номер вкладки, а не её ключ.
+  // Indices instead of a lookup by id: the arrow keys need a position in the strip, not a key.
   const activeIndex = Math.max(
     0,
     PATIENT_TABS.findIndex((tab) => tab.id === activeId)
@@ -135,25 +101,24 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
     else if (event.key === 'Home') nextIndex = 0
     else if (event.key === 'End') nextIndex = count - 1
     if (nextIndex === null) return
-    // Иначе браузер сам прокрутит окно стрелкой вместо переключения раздела.
+    // Otherwise the browser scrolls the window with the arrow instead of switching the section.
     event.preventDefault()
     selectTab(nextIndex)
   }
 
   return (
     <div className="mt-6 flex min-h-0 flex-1 flex-col">
-      {/* Полоса разделов: своя рамка и светлый фон. Окно содержимого идёт отдельной карточкой
-          ниже (см. tabpanel) — так заголовки не сливаются с тем, что в окне показано. */}
+      {/* The strip: its own border and light background, with the content window as a card of its own below. */}
       <div
         role="tablist"
         aria-label="Разделы карты пациента"
         onKeyDown={handleKeyDown}
-        // flex-wrap: узкое окно переносит вкладки во вторую строку, а не обрезает их.
+        // flex-wrap: a narrow window wraps the tabs into a second row instead of cutting them off.
         className="flex shrink-0 flex-wrap items-center gap-1 rounded-xl border border-neutral-200 bg-neutral-50 p-1"
       >
         {PATIENT_TABS.map((tab, index) => {
           const isActive = tab.id === activeId
-          // Счётчик есть только у «Рентгена»: остальные разделы данных пока не имеют.
+          // Only «Рентген» has a counter: the other sections have no data yet.
           const count = tab.id === 'xray' ? xrayCount : null
           return (
             <button
@@ -166,7 +131,7 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
               id={`patient-tab-${tab.id}`}
               aria-selected={isActive}
               aria-controls={`patient-tabpanel-${tab.id}`}
-              // Имя вкладки повторяет цифру бейджа словами: «Рентген, исследований: 3».
+              // The tab name repeats the badge digit in words: «Рентген, исследований: 3».
               aria-label={count === null ? undefined : `${tab.label}, исследований: ${count}`}
               tabIndex={isActive ? 0 : -1}
               onClick={() => selectTab(index)}
@@ -179,9 +144,8 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
         })}
       </div>
 
-      {/* Кнопка стоит между полосой разделов и окном содержимого — там, где видно и раздел,
-          и его данные. Показывается она только на «Рентгене»: окно заводит рентген-строку,
-          а в остальных разделах она предлагала бы действие, которого там нет. */}
+      {/* The button stands between the strip and the window, where both the section and its data show,
+          and only «Рентген» gets it: the other sections would offer an action they do not have. */}
       {activeTab.id === 'xray' && (
         <div className="mt-3 flex shrink-0 items-center justify-end">
           <button
@@ -194,21 +158,10 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
         </div>
       )}
 
-      {/* Прокрутка отдана содержимому внутри окна, а не самому окну. Тогда окно держит
-          вертикальный отступ (py-4), и верхняя граница прокрутки проходит ровно по строке
-          заголовков таблицы исследований: при прокрутке шапка не двигается, строки уходят
-          под неё. У самого прокручиваемого блока тот же отступ стал бы неподвижной полосой,
-          в которой виден хвост ушедшей строки, а верхняя граница прокрутки оказалась бы выше
-          шапки — и она «прижималась» бы к верхнему краю окна. Горизонтальный отступ (px-4)
-          взят содержимым: так поле не съедается полосой прокрутки, и колесо работает по всей
-          ширине окна.
-          tabIndex={0} — прокрутка нужна и без мыши, поэтому окно доступно с клавиатуры.
-          Кольцо фокуса видимое: outline-none без него оставляло панель в фокусе «невидимой».
-          no-scrollbar прячет полосу прокрутки: она шла бы поверх столбцов таблицы
-          исследований и читалась бы как ещё один столбец. Прокрутка при этом остаётся —
-          колесом, тачпадом и с клавиатуры; так же сделаны окно формы пациента
-          (PatientFormModal), окно нового исследования (PatientXrayStudyFormModal) и окно
-          области исследования (PatientXrayStudyAreaModal). */}
+      {/* Scrolling belongs to the content inside the window, which keeps its py-4: the scroll top then runs
+          along the table header, so the header stays put and the rows pass under it. The horizontal px-4 is
+          the content's, so the scrollbar does not eat into the field. tabIndex={0} plus a visible ring keep
+          the window keyboard-reachable, and no-scrollbar hides the bar that would read as a table column. */}
       <div
         role="tabpanel"
         id={`patient-tabpanel-${activeTab.id}`}
@@ -235,9 +188,8 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
         </div>
       </div>
 
-      {/* Форма нового исследования поверх карточки пациента. После сохранения раздел тихо
-          перечитывает список (refreshXray): новая строка появляется веткой своей даты, бейдж
-          у вкладки обновляется, окно закрывается — подтверждать в нём больше нечего. */}
+      {/* The new-study form over the patient card. After saving, the section re-reads the list quietly
+          (refreshXray): the row appears under its date, the badge updates, the window closes. */}
       {isAddingStudy && (
         <PatientXrayStudyFormModal
           patientId={patientId}
@@ -250,8 +202,7 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
         />
       )}
 
-      {/* Плашка рендерится порталом в body — здесь только точка её монтирования: добавление
-          подтверждается в том разделе, куда строка и ушла. */}
+      {/* The toast renders through a portal into body — here is only its mount point. */}
       <Toast toast={toast} />
     </div>
   )

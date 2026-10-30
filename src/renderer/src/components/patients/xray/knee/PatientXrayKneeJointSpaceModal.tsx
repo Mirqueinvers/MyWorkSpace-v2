@@ -1,11 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
-import {
-  JOINT_SPACE_DESCRIPTIONS,
-  jointSpaceDescription,
-  type JointSpacePointNote,
-  type JointSpacePointPlace
-} from '../../../../lib/xray-knee'
+import { JOINT_SPACE_DESCRIPTIONS, jointSpaceDescription } from './description/jointSpace'
+import { type JointSpacePointNote, type JointSpacePointPlace } from './description/common'
 import MarkerSelect from '../../../ui/MarkerSelect'
 import kneeLeftImage from '../../../../assets/knee/knee-left.jpg'
 import kneeRightImage from '../../../../assets/knee/knee-right.jpg'
@@ -56,7 +52,7 @@ const jointSpacePointTop = 'top-[calc(56%_-_0.8cm)]'
 /**
  * Descriptions offered for a point of the joint space: the gap is described by the degree of its
  * narrowing, and all four points of both knees share the vocabulary — the patella window offers the
- * same four, hence the list lives in lib/xray-knee.ts next to the phrases that read it.
+ * same four, hence the list lives in description/jointSpace.ts next to the phrases that read it.
  */
 type JointSpaceDescription = (typeof JOINT_SPACE_DESCRIPTIONS)[number]
 
@@ -100,7 +96,7 @@ const EMPTY_JOINT_SPACE_POINTS: JointSpacePoints = {
 
 /**
  * Where each point sits: the joint and the side of its gap. The state is keyed by the point, the phrase
- * («Сужение отмечается в медиальных отделах обоих суставов, …») is built from this pair — lib/xray-knee.ts,
+ * («Сужение отмечается в медиальных отделах обоих суставов, …») is built from this pair — description/jointSpace.ts,
  * jointSpaceDescription.
  */
 const JOINT_SPACE_POINT_PLACES: Record<JointSpacePointId, JointSpacePointPlace> = {

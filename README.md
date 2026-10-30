@@ -75,8 +75,7 @@ src/
     src/components/     layout/ (TitleBar, Navigator, ClockBlock), views/, patients/ (+ xray/,
                         xray/knee/), reminders/, ui/ (Toast, ConfirmDialog, DatePicker, Select,
                         MarkerSelect)
-    src/lib/            calendar.ts, toast.ts, xray.ts (pure helpers + useXrayStudies),
-                        xray-knee.ts (knee description phrases)
+    src/lib/            calendar.ts, toast.ts
     src/assets/         main.css, knee/ (joint space pictures)
 scripts/      import-v1-db.mjs, inspect-db.mjs, build-rmis-links.mjs, inspect-rmis-urls.mjs,
               drop-rmis-url.mjs, stop-app.ps1, lib/(app-paths.mjs, rmis-url.mjs)
@@ -154,7 +153,7 @@ implementation that drifts from the contract does not compile. Channels are name
   without foreign keys, so `ON DELETE CASCADE` cannot be relied on.
 - The list is a table — «Дата · Вид · Область · Кассета · Снимков · Доза · Направил · Диагноз» —
   newest first, grouped by date into collapsible branches. The data is loaded by `useXrayStudies`
-  (`src/renderer/src/lib/xray.ts`), which is why the number on the tab is ready before the tab is
+  (`components/patients/xray/xray.ts`), which is why the number on the tab is ready before the tab is
   opened. The study description is stored but not shown in a row: it does not fit.
 - The **«Направил»** field suggests the unique non-empty `referred_by` values of the whole table
   (`xray:referred-by`), sorted with `localeCompare('ru')` — SQLite compares Cyrillic by bytes.
@@ -167,8 +166,10 @@ implementation that drifts from the contract does not compile. Channels are name
   generated phrase to the description (`kneeGeneralDescription` / `jointSpaceDescription` /
   `jointSurfaceDescription` / `osteophyteDescription` / `patellaOsteophyteDescription` /
   `patellaJointSpaceDescription`), and the description draft of a picked projection comes from
-  `studyDescriptionDraft` (`src/renderer/src/lib/xray.ts`). The knee phrase builders live in
-  `src/renderer/src/lib/xray-knee.ts`. The patella window shows the axial radiograph on the right half
+  `studyDescriptionDraft` (`components/patients/xray/xray.ts`). The knee phrase builders live in
+  `components/patients/xray/knee/description/` (`jointSpace.ts`, `jointSurfaces.ts`, `osteophytes.ts`,
+  `patella.ts`, `general.ts`, sharing the vocabulary of `common.ts`). The patella window shows the axial
+  radiograph on the right half
   and its mirrored copy on the left one, with the joint space of each patella circled in the centre
   of its half (the four degrees of the knee joints window) and the upper and the lower pole of each
   patella marked by the osteophyte sizes. The general
@@ -206,7 +207,7 @@ implementation that drifts from the contract does not compile. Channels are name
   side («Бугорки межмыщелковых возвышений справа заострены, слева уплощены.»), and untouched markers read
   «Бугорки межмыщелковых возвышений не изменены.».
   Stacking order and what closes what are documented next to the components in
-  `components/patients/xray/knee/`.
+  `components/patients/xray/knee/`; the phrases themselves — in its `description/` folder.
 - An empty section tells two cases apart: an empty table (no transfer yet — a placeholder with the
   `npm run db:import` command) and "this patient has no studies", via `xray:count`.
 
