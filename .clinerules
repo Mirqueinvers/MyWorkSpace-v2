@@ -249,9 +249,9 @@ Main-process files import shared code with a relative path (`'../shared/ipc'`); 
 
 - **Component style**: `export default function Name(props): React.JSX.Element` (explicit return
   type — ESLint requires it), `interface *Props` declared next to the component, no `React.FC`.
-- **Component comments**: English only, and short (§8). Touching a component means translating the
-  Cyrillic comments it still carries in the same change; the Russian visible strings next to them
-  stay Russian (§0.4).
+- **Component comments**: English only, short, and only where genuinely needed (§8) — a component
+  with no comment is the normal case. Touching a component means translating the Cyrillic comments
+  it still carries in the same change; the Russian visible strings next to them stay Russian (§0.4).
 - **Layering**: `components/layout` (window shell), `components/views` (top-level sections wired in
   `App.tsx` through `VIEW_COMPONENTS` / `ViewId`), `components/<feature>` (feature UI),
   `components/ui` (reusable primitives), `lib/` (pure helpers + hooks, no JSX).
@@ -292,14 +292,17 @@ Main-process files import shared code with a relative path (`'../shared/ipc'`); 
 - Naming: component files PascalCase; hooks `useXxx`; main-process functions verb+noun
   (`searchPatients`, `addXrayStudy`); IPC channels kebab-case after a colon; DB columns snake_case;
   constants `SCREAMING_SNAKE_CASE`.
-- **Comments are the exception, not the norm.** Write one only when it explains a *why* the code
-  cannot show — a hidden invariant, a stored-format quirk, a workaround, a trap — and keep it to
-  **1–3 lines**. No narration of what the next line does, no essay-style JSDoc, no restating a type
-  in words, no history of the change, no duplication of `README.md`. If an explanation needs more,
-  split the code or write a short README note instead. New comments are English (section 0); inside
-  components they are English **only**, and the Cyrillic comments already there are translated when
-  the component is edited (§0.4). Existing long blocks are not rewritten as a side effect of
-  another task, but never add to them either.
+- **Comments: default is none.** Most code here is self-explaining — a function, constant, hook,
+  prop, IPC handler, Tailwind class list or `if` branch with a clear name gets **no comment at all**.
+  Write one only at a genuinely important node: a hidden invariant, a stored-format quirk, a
+  workaround/trap, cross-file coupling, a non-obvious algorithm — and keep it to **1–3 lines**.
+- ❌ Never add: a JSDoc block above every exported function/interface/hook, a per-constant or
+  per-prop comment, a narration of the next line (`// save the patient`), a section banner, a note
+  recording the change, or a copy of `README.md`. A diff that adds more comment lines than logic
+  lines is a red flag — cut the comments before finishing.
+- New comments are English (section 0); inside components they are English **only**, and the
+  Cyrillic comments already there are translated when the component is edited (§0.4). Existing long
+  blocks are not rewritten as a side effect of another task, but never add to them either.
 - Keep files focused: one feature per module; pure logic in `src/shared` or `src/*/lib`, not inside
   components.
 
@@ -331,20 +334,30 @@ Main-process files import shared code with a relative path (`'../shared/ipc'`); 
 4. For UI changes: `npm run dev` and exercise the flow. If you cannot run the desktop app, say so
    explicitly and describe what the user should see.
 5. Never claim a command passed without running it — report the exact command and its result.
+6. `README.md` is **not** part of this checklist: leave it alone unless the change qualifies as
+   significant under §11.
 
 ## 11. Documentation
 
 - `README.md` is written in English and is the project's main document (stack, scripts, layout,
-  process contract, DB notes, packaging, smoke tests). It keeps the Russian UI literals as quoted
-  strings only. Keep it English, short and accurate: **any behaviour change (new script, new table,
-  changed UI flow, changed default) must be reflected there**.
+  process contract, DB notes, packaging, smoke tests). Its prose is English, Russian appears only
+  as quoted UI literals. Keep it short and accurate.
+- **Update it only for significant changes** — a new/changed npm script or command, a new
+  table/column/migration, a new or renamed IPC channel, a new top-level feature or a changed UI
+  flow, a changed default or stored format, a packaging/build change. Those are the cases where a
+  stale README would actually mislead.
+- **Do not touch `README.md` for minor work** — bug fixes, refactors, styling/Tailwind tweaks,
+  rewording of Russian UI strings, new internal components/helpers, new code comments, test or
+  lint fixes. There is no "keep the README in sync after every edit" duty; an untouched README in
+  such a diff is the expected result.
 - It is a map, not a changelog: short bullets under `##` sections, a table of contents, no
   duplicated explanations, no micro-details (`px`, timings, `z-index`, animation curves, the exact
   wording of generated phrases — those belong next to the code), no section that grows past ~15
   lines without a subheading. When in doubt, cut.
-- In-code documentation follows §8: a short comment where it is genuinely needed, not a narrative
-  above every symbol. Existing Russian comments are not mass-translated — components are the
-  exception: their comments are translated whenever the component is edited (§0.4).
+- In-code documentation follows §8: a comment only at a genuinely important node, never a narrative
+  above every small function or constant. Existing Russian comments are not mass-translated —
+  components are the exception: their comments are translated whenever the component is edited
+  (§0.4).
 - Commit messages and PR descriptions: English.
 
 ## 12. Working agreements for the AI assistant
@@ -357,8 +370,12 @@ Main-process files import shared code with a relative path (`'../shared/ipc'`); 
   dependency bumps, no translation of existing text — except the comments of a component the task
   already touches, which are translated to English (§0.4). Change what the task needs and nothing
   else.
-- **Comment sparingly**: a new comment must be necessary and short (§8). Do not grow the long
-  comment blocks you meet, and do not turn a fix into a documentation pass.
+- **Comment sparingly**: default to **no comment** — write one only at a genuinely important node or
+  invariant (§8). A function, constant, prop, handler or branch whose name already says what it does
+  stays undocumented; do not explain every small helper. Do not grow the long comment blocks you
+  meet, and do not turn a fix into a documentation pass.
+- **README only for significant changes**: do not open `README.md` after a small fix or refactor — it
+  is updated only for the cases listed in §11. Leaving it untouched is normal and expected.
 - **Ask instead of guessing** when a requirement is ambiguous or when the change would mean a new
   dependency, a schema change, or a change to an existing user-visible Russian string.
 - **Never silently change** a stored data format, an IPC channel name, the `appId`, or the
