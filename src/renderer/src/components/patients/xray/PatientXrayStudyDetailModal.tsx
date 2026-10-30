@@ -14,7 +14,12 @@ const fieldClassName =
   'outline-none transition-colors duration-100 placeholder:text-neutral-400 focus:border-neutral-500'
 
 // Twice the height of a single-line field (2.125rem); the description flexes down by the same amount.
-const diagnosisFieldClassName = `${fieldClassName} h-[4.25rem] shrink-0 resize-none`
+const diagnosisRowClassName = 'flex h-[4.25rem] shrink-0 items-stretch gap-3'
+
+const conclusionButtonClassName =
+  'shrink-0 rounded-md bg-emerald-700 px-4 text-sm font-medium text-white outline-none ' +
+  'transition-colors duration-100 hover:bg-emerald-800 focus-visible:ring-2 ' +
+  'focus-visible:ring-emerald-300'
 
 const closeButtonClassName =
   'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-sm leading-none ' +
@@ -80,12 +85,18 @@ export default function PatientXrayStudyDetailModal({
               onChange={(event) => setDescription(event.target.value)}
               className={`${fieldClassName} min-h-0 flex-1 resize-none`}
             />
-            <textarea
-              aria-label="Поле ввода"
-              value={diagnosis}
-              onChange={(event) => setDiagnosis(event.target.value)}
-              className={diagnosisFieldClassName}
-            />
+            <div className={diagnosisRowClassName}>
+              <textarea
+                aria-label="Поле ввода"
+                value={diagnosis}
+                onChange={(event) => setDiagnosis(event.target.value)}
+                className={`${fieldClassName} min-h-0 min-w-0 flex-1 resize-none`}
+              />
+              {/* Placeholder: the conclusion flow is not wired up yet. */}
+              <button type="button" className={conclusionButtonClassName}>
+                Заключение
+              </button>
+            </div>
           </div>
 
           <div className="col-span-1 border-l border-neutral-100 p-4">
