@@ -13,6 +13,9 @@ const fieldClassName =
   'w-full rounded-md border border-neutral-300 bg-white px-2.5 py-1.5 text-sm text-neutral-900 ' +
   'outline-none transition-colors duration-100 placeholder:text-neutral-400 focus:border-neutral-500'
 
+// Twice the height of a single-line field (2.125rem); the description flexes down by the same amount.
+const diagnosisFieldClassName = `${fieldClassName} h-[4.25rem] shrink-0 resize-none`
+
 const closeButtonClassName =
   'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-sm leading-none ' +
   'text-neutral-500 transition-colors duration-100 hover:bg-neutral-200 hover:text-neutral-900 ' +
@@ -77,12 +80,11 @@ export default function PatientXrayStudyDetailModal({
               onChange={(event) => setDescription(event.target.value)}
               className={`${fieldClassName} min-h-0 flex-1 resize-none`}
             />
-            <input
-              type="text"
+            <textarea
               aria-label="Поле ввода"
               value={diagnosis}
               onChange={(event) => setDiagnosis(event.target.value)}
-              className={fieldClassName}
+              className={diagnosisFieldClassName}
             />
           </div>
 
