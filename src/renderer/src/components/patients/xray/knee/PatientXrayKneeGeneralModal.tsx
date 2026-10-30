@@ -12,7 +12,7 @@ import {
   type KneeEndoprosthesis,
   type KneeSide,
   type KneeSubluxation
-} from '../../../lib/xray'
+} from '../../../../lib/xray-knee'
 
 interface PatientXrayKneeGeneralModalProps {
   /**

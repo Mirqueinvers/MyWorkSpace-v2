@@ -6,10 +6,10 @@ import {
   type JointSpacePointPlace,
   type JointSurfaceRangeNote,
   type JointSurfaceRangeSide
-} from '../../../lib/xray'
-import MarkerSelect, { MarkerRangeSelect } from '../../ui/MarkerSelect'
-import kneeLeftImage from '../../../assets/knee/knee-left.jpg'
-import kneeRightImage from '../../../assets/knee/knee-right.jpg'
+} from '../../../../lib/xray-knee'
+import MarkerSelect, { MarkerRangeSelect } from '../../../ui/MarkerSelect'
+import kneeLeftImage from '../../../../assets/knee/knee-left.jpg'
+import kneeRightImage from '../../../../assets/knee/knee-right.jpg'
 
 interface PatientXrayKneeJointSurfacesModalProps {
   /**
@@ -55,7 +55,7 @@ const jointSurfaceRangeBelowTop = 'top-[calc(56%_+_0.45cm)]'
 /**
  * Degrees of sclerosis offered for one point of the surfaces. The strings are user-facing and
  * therefore Russian; the flow hands a pick over as text, so the phrase builder (jointSurfaceDescription
- * in lib/xray.ts) works from these very strings.
+ * in lib/xray-knee.ts) works from these very strings.
  */
 const SURFACE_SCLEROSIS_DESCRIPTIONS = [
   'Незначительный склероз',
@@ -69,7 +69,7 @@ type SurfaceSclerosisDescription = (typeof SURFACE_SCLEROSIS_DESCRIPTIONS)[numbe
 /**
  * The two groups of the card over the pictures: which joints the osteoporosis covers and how it looks.
  * The strings are user-facing, therefore Russian, and the phrase builder (jointSurfaceDescription in
- * lib/xray.ts) works from these very strings.
+ * lib/xray-knee.ts) works from these very strings.
  */
 const OSTEOPOROSIS_SIDES = ['Справа', 'Двухсторонний', 'Слева'] as const
 const OSTEOPOROSIS_PATTERNS = ['Диффузный', 'Пятнистый'] as const
@@ -107,7 +107,7 @@ const JOINT_SURFACE_POINT_IDS: readonly JointSurfacePointId[] = [
 
 /**
  * Numbers the range markers offer. Two picks make a range — «3–7» — which the phrase reads in three
- * groups: 1–3 mm are small foci, 4–6 medium, 7–10 large (jointSurfaceFocusSize in lib/xray.ts), so the
+ * groups: 1–3 mm are small foci, 4–6 medium, 7–10 large (jointSurfaceFocusSize in lib/xray-knee.ts), so the
  * two lists have to change together.
  */
 const RANGE_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const
@@ -210,7 +210,7 @@ interface JointSurfacePointMarkersProps {
 /**
  * One point of the surfaces together with its two range markers: the point itself at a centimetre, the
  * ranges at half that, 5 mm off its edge, one above and one below. The picked ranges close the phrase
- * with one sentence about cystic changes (jointSurfaceDescription in lib/xray.ts).
+ * with one sentence about cystic changes (jointSurfaceDescription in lib/xray-knee.ts).
  */
 function JointSurfacePointMarkers({
   point,
@@ -279,7 +279,7 @@ export default function PatientXrayKneeJointSurfacesModal({
 
   const [surfaces, setSurfaces] = useState<JointSurfacePoints>(EMPTY_JOINT_SURFACE_POINTS)
 
-  // Not marks of their own: every picked range closes the phrase with a sentence (lib/xray.ts).
+  // Not marks of their own: every picked range closes the phrase with a sentence (lib/xray-knee.ts).
   const [ranges, setRanges] = useState<JointSurfaceRanges>(EMPTY_JOINT_SURFACE_RANGES)
 
   // Both halves of the osteoporosis start unpicked: the sentence names the joints and the pattern

@@ -10,10 +10,10 @@ import {
   type OsteophyteSize,
   type OsteophyteTubercleNote,
   type OsteophyteTubercleState
-} from '../../../lib/xray'
-import MarkerSelect from '../../ui/MarkerSelect'
-import kneeLeftImage from '../../../assets/knee/knee-left.jpg'
-import kneeRightImage from '../../../assets/knee/knee-right.jpg'
+} from '../../../../lib/xray-knee'
+import MarkerSelect from '../../../ui/MarkerSelect'
+import kneeLeftImage from '../../../../assets/knee/knee-left.jpg'
+import kneeRightImage from '../../../../assets/knee/knee-right.jpg'
 
 interface PatientXrayKneeOsteophytesModalProps {
   /**
@@ -71,7 +71,7 @@ const EMPTY_OSTEOPHYTE_POINTS: OsteophytePoints = {
   leftLateralTibia: null
 }
 
-/** The state is keyed by the margin, the phrase is built from this place — lib/xray.ts. */
+/** The state is keyed by the margin, the phrase is built from this place — lib/xray-knee.ts. */
 const OSTEOPHYTE_POINT_PLACES: Record<OsteophytePointId, OsteophytePointPlace> = {
   rightLateralFemur: { joint: 'right', side: 'lateral', level: 'above' },
   rightMedialFemur: { joint: 'right', side: 'medial', level: 'above' },

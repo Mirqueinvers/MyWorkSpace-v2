@@ -10,9 +10,9 @@ import {
   type PatellaJointSpaceNote,
   type PatellaOsteophyteNote,
   type PatellaOsteophytePointPlace
-} from '../../../lib/xray'
-import MarkerSelect from '../../ui/MarkerSelect'
-import patellaImage from '../../../assets/knee/patella.jpg'
+} from '../../../../lib/xray-knee'
+import MarkerSelect from '../../../ui/MarkerSelect'
+import patellaImage from '../../../../assets/knee/patella.jpg'
 
 interface PatientXrayKneePatellaModalProps {
   /**
@@ -74,7 +74,7 @@ const EMPTY_PATELLA_POINTS: PatellaOsteophytePoints = {
   leftLower: null
 }
 
-/** The state is keyed by the pole, the phrase is built from this place — lib/xray.ts. */
+/** The state is keyed by the pole, the phrase is built from this place — lib/xray-knee.ts. */
 const PATELLA_POINT_PLACES: Record<PatellaOsteophytePointId, PatellaOsteophytePointPlace> = {
   rightUpper: { joint: 'right', pole: 'upper' },
   rightLower: { joint: 'right', pole: 'lower' },

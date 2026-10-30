@@ -72,9 +72,11 @@ src/
   preload/    contextBridge bridge, typed against `Api` from @shared/ipc
   renderer/   React renderer
     src/App.tsx         window shell: titlebar + navigator + active view + right panel
-    src/components/     layout/ (TitleBar, Navigator, ClockBlock), views/, patients/ (+ xray/),
-                        reminders/, ui/ (Toast, ConfirmDialog, DatePicker, Select, MarkerSelect)
-    src/lib/            calendar.ts, toast.ts, xray.ts (pure helpers + useXrayStudies)
+    src/components/     layout/ (TitleBar, Navigator, ClockBlock), views/, patients/ (+ xray/,
+                        xray/knee/), reminders/, ui/ (Toast, ConfirmDialog, DatePicker, Select,
+                        MarkerSelect)
+    src/lib/            calendar.ts, toast.ts, xray.ts (pure helpers + useXrayStudies),
+                        xray-knee.ts (knee description phrases)
     src/assets/         main.css, knee/ (joint space pictures)
 scripts/      import-v1-db.mjs, inspect-db.mjs, build-rmis-links.mjs, inspect-rmis-urls.mjs,
               drop-rmis-url.mjs, stop-app.ps1, lib/(app-paths.mjs, rmis-url.mjs)
@@ -157,13 +159,16 @@ implementation that drifts from the contract does not compile. Channels are name
 - The **«Направил»** field suggests the unique non-empty `referred_by` values of the whole table
   (`xray:referred-by`), sorted with `localeCompare('ru')` — SQLite compares Cyrillic by bytes.
 - Clicking a row runs the description flow: area → projection → detail window. It is a scaffold —
-  nothing is saved and the area names are still placeholders. For the knee joints the detail window
-  offers **«Общее»**, **«Суставная щель»**, **«Суставные поверхности»**, **«Остеофиты»** and
-  **«Надколенник»**; each of them appends a generated phrase to the description
-  (`kneeGeneralDescription` / `jointSpaceDescription` / `jointSurfaceDescription` /
-  `osteophyteDescription` / `patellaOsteophyteDescription` / `patellaJointSpaceDescription`), and the
-  description draft of a picked projection comes from `studyDescriptionDraft`
-  (`src/renderer/src/lib/xray.ts`). The patella window shows the axial radiograph on the right half
+  nothing is saved and the area names are still placeholders. What stands beside the description
+  comes from the joint the study is of: `JOINT_DESCRIPTION_PANELS`
+  (`src/renderer/src/components/patients/xray/jointDescriptionPanels.ts`) maps an area caption to its
+  panel, and so far only the knee joints have one. That panel offers **«Общее»**, **«Суставная
+  щель»**, **«Суставные поверхности»**, **«Остеофиты»** and **«Надколенник»**; each of them appends a
+  generated phrase to the description (`kneeGeneralDescription` / `jointSpaceDescription` /
+  `jointSurfaceDescription` / `osteophyteDescription` / `patellaOsteophyteDescription` /
+  `patellaJointSpaceDescription`), and the description draft of a picked projection comes from
+  `studyDescriptionDraft` (`src/renderer/src/lib/xray.ts`). The knee phrase builders live in
+  `src/renderer/src/lib/xray-knee.ts`. The patella window shows the axial radiograph on the right half
   and its mirrored copy on the left one, with the joint space of each patella circled in the centre
   of its half (the four degrees of the knee joints window) and the upper and the lower pole of each
   patella marked by the osteophyte sizes. The general
@@ -201,7 +206,7 @@ implementation that drifts from the contract does not compile. Channels are name
   side («Бугорки межмыщелковых возвышений справа заострены, слева уплощены.»), and untouched markers read
   «Бугорки межмыщелковых возвышений не изменены.».
   Stacking order and what closes what are documented next to the components in
-  `components/patients/xray/`.
+  `components/patients/xray/knee/`.
 - An empty section tells two cases apart: an empty table (no transfer yet — a placeholder with the
   `npm run db:import` command) and "this patient has no studies", via `xray:count`.
 

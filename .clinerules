@@ -139,12 +139,14 @@ src/
       layout/        TitleBar, Navigator, ClockBlock (clock, calendar, reminders)
       views/         HomeView, JournalsView (top-level sections)
       patients/      PatientsView, PatientCard, PatientTabs, PatientFormModal,
-        xray/          PatientXrayStudies, PatientXrayStudyAreaModal,
+        xray/          PatientXrayStudies, PatientXrayStudyAreaModal, PatientXrayStudyDetailModal,
                        PatientXrayStudyFormModal, PatientXrayReferredByPicker,
-                       PatientXrayKneeJointSpaceModal
+                       jointDescriptionPanels.ts (area caption → the joint's panel)
+          knee/        PatientXrayKneeDescriptionPanel + the five knee modals
       reminders/     Reminders + date/time/repeat pickers + textarea
       ui/            Toast, ConfirmDialog
-    src/lib/         calendar.ts, toast.ts, xray.ts (pure helpers + hooks)
+    src/lib/         calendar.ts, toast.ts, xray.ts (pure helpers + hooks), xray-knee.ts (knee
+                     description phrases)
 scripts/
   import-v1-db.mjs, inspect-db.mjs, build-rmis-links.mjs, inspect-rmis-urls.mjs,
   drop-rmis-url.mjs, stop-app.ps1, lib/app-paths.mjs, lib/rmis-url.mjs
