@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { JOINT_SPACE_DESCRIPTIONS } from './description/jointSpace'
 import { OSTEOPHYTE_SIZES, type OsteophyteSize } from './description/osteophytes'
 import {
+  PATELLA_NORMAL_DESCRIPTION,
   patellaJointSpaceDescription,
   patellaJointSurfaceDescription,
   patellaOsteophyteDescription,
@@ -31,8 +32,7 @@ const closeButtonClassName =
 
 const addButtonClassName =
   'rounded-md bg-sky-700 px-3 py-1 text-sm font-medium text-white outline-none transition-colors ' +
-  'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300 ' +
-  'disabled:cursor-default disabled:bg-neutral-300'
+  'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300'
 
 const lateralisationMarkClassName =
   'pointer-events-none absolute top-3 z-10 flex h-12 w-12 items-center justify-center text-2xl ' +
@@ -160,11 +160,6 @@ export default function KneePatellaModal({
     setJointSurfaces((current) => ({ ...current, [joint]: description }))
   }
 
-  const hasDescribedPoints =
-    PATELLA_JOINTS.some((joint) => jointSpace[joint] !== null) ||
-    PATELLA_JOINTS.some((joint) => jointSurfaces[joint] !== null) ||
-    PATELLA_POINT_IDS.some((point) => osteophytes[point] !== null)
-
   const addDescription = (): void => {
     const jointSpaceNotes = PATELLA_JOINTS.flatMap((joint): PatellaJointSpaceNote[] => {
       const description = jointSpace[joint]
@@ -187,9 +182,7 @@ export default function KneePatellaModal({
       .filter((sentence) => sentence !== '')
       .join(' ')
 
-    if (phrase === '') return
-
-    onAddText(phrase)
+    onAddText(phrase === '' ? PATELLA_NORMAL_DESCRIPTION : phrase)
     onClose()
   }
 
@@ -205,7 +198,6 @@ export default function KneePatellaModal({
           <button
             type="button"
             aria-label="Добавить описание надколенника в текстовое поле"
-            disabled={!hasDescribedPoints}
             onClick={addDescription}
             className={`mr-auto ${addButtonClassName}`}
           >

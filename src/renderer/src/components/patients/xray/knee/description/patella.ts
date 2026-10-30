@@ -37,6 +37,9 @@ const PATELLA_JOINT_GENITIVES: Record<JointSpacePointPlace['joint'], string> = {
   right: 'правого'
 }
 
+export const PATELLA_NORMAL_DESCRIPTION =
+  'Контуры надколенников четкие, ровные. Признаков пателлофеморального артроза нет.'
+
 export function patellaOsteophyteDescription(notes: readonly PatellaOsteophyteNote[]): string {
   if (notes.length === 0) return ''
 
