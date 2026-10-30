@@ -162,8 +162,9 @@ implementation that drifts from the contract does not compile. Channels are name
   **«Надколенник»**; the first four append a generated phrase to the description
   (`kneeGeneralDescription` / `jointSpaceDescription` / `jointSurfaceDescription` /
   `osteophyteDescription`), and the description draft of a picked projection comes from
-  `studyDescriptionDraft` (`src/renderer/src/lib/xray.ts`). The patella window is pictures only so
-  far — the axial radiograph on the right half and its mirrored copy on the left one. The general
+  `studyDescriptionDraft` (`src/renderer/src/lib/xray.ts`). The patella window is pictures and
+  markers so far: the axial radiograph on the right half, its mirrored copy on the left one, and the
+  upper and the lower pole of each patella marked by the osteophyte sizes. The general
   window is a card of five button groups — «Костно-деструктивные изменения», «Конгруэнтность»,
   «Подвывих», «Сторона», «Эндопротез» — and its phrase never comes out empty: the first two
   answers open on the norm; the subluxation, its side and the prosthesis add their clauses only

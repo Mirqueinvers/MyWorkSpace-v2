@@ -1,5 +1,7 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { OSTEOPHYTE_SIZES, type OsteophyteSize } from '../../../lib/xray'
+import MarkerSelect from '../../ui/MarkerSelect'
 import patellaImage from '../../../assets/knee/patella.jpg'
 
 interface PatientXrayKneePatellaModalProps {
@@ -18,16 +20,75 @@ const lateralisationMarkClassName =
   'leading-none font-semibold text-white'
 
 /**
+ * Anchors of the markers on the axial radiograph, in `cm` so the distance stays physical: the upper
+ * pole 3 cm above the middle of the picture, the lower one 5 cm below it and 2 cm off the middle,
+ * mirrored across the centre of a half because the two halves are one picture mirrored.
+ */
+const upperPolePosition = 'top-[calc(50%_-_3cm)] left-1/2'
+const lowerPolePositionLeftHalf = 'top-[calc(50%_+_5cm)] left-[calc(50%_-_2cm)]'
+const lowerPolePositionRightHalf = 'top-[calc(50%_+_5cm)] left-[calc(50%_+_2cm)]'
+
+/**
+ * The four points of the window: the upper and the lower pole of each patella. A point is named by the
+ * joint it belongs to — the patient's side — and not by the half it is drawn on: the right patella
+ * occupies the left half of the picture (front view), so its points come first.
+ */
+type PatellaOsteophytePointId = 'rightUpper' | 'rightLower' | 'leftUpper' | 'leftLower'
+
+type PatellaOsteophytePoints = Record<PatellaOsteophytePointId, OsteophyteSize | null>
+
+/** Nothing described yet: a fresh window starts with four unmarked poles. */
+const EMPTY_PATELLA_POINTS: PatellaOsteophytePoints = {
+  rightUpper: null,
+  rightLower: null,
+  leftUpper: null,
+  leftLower: null
+}
+
+interface PatellaOsteophyteMarkerProps {
+  /** Which of the four poles the marker describes. */
+  point: PatellaOsteophytePointId
+  /** Russian name of the pole for assistive tech: «верхнего полюса правого надколенника». */
+  caption: string
+  /** Where the marker sits on its half (see the position constants above). */
+  position: string
+  /** Which way the list grows, so none of them is clipped by the window. */
+  align: 'start' | 'end'
+  value: OsteophyteSize | null
+  onChange: (point: PatellaOsteophytePointId, size: OsteophyteSize | null) => void
+}
+
+/** One pole of a patella: a marker the size of a joint space point, listing the osteophyte sizes. */
+function PatellaOsteophyteMarker({
+  point,
+  caption,
+  position,
+  align,
+  value,
+  onChange
+}: PatellaOsteophyteMarkerProps): React.JSX.Element {
+  return (
+    <MarkerSelect
+      label={`Краевой остеофит ${caption}`}
+      options={OSTEOPHYTE_SIZES}
+      value={value}
+      onChange={(size) => onChange(point, size)}
+      className={position}
+      align={align}
+    />
+  )
+}
+
+/**
  * Window of the patella: opened by the «Надколенник» button in the fourth quarter of the detail window
  * (PatientXrayStudyDetailModal) and stacked over it like the joint space, surfaces and osteophytes
  * windows. It repeats their size and their bar, because a step of the same flow must not read as a
  * hint.
  *
- * So far the body is pictures only: the right patella fills the left half of the window and the left
- * one the right half, as in the neighbouring windows (a front view puts the patient's right side on
- * the viewer's left). Both halves show the same axial radiograph, the left one mirrored — one picture
- * stands for both sides. The markers over them are still to come, so the window has no «Добавить» in
- * its bar and never writes into the description of the detail window.
+ * The body is the two pictures with four markers over them: the upper and the lower pole of each
+ * patella, described with the osteophyte sizes of the neighbouring «Остеофиты» window. The window has
+ * no «Добавить» in its bar yet and never writes into the description of the detail window, so a pick
+ * stays in its own state.
  */
 export default function PatientXrayKneePatellaModal({
   onClose
@@ -41,6 +102,14 @@ export default function PatientXrayKneePatellaModal({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
+
+  // The sizes belong to the window, as in the osteophytes window: the study stores none of them, so a
+  // reopened window starts empty.
+  const [osteophytes, setOsteophytes] = useState<PatellaOsteophytePoints>(EMPTY_PATELLA_POINTS)
+
+  const setPoleSize = (point: PatellaOsteophytePointId, size: OsteophyteSize | null): void => {
+    setOsteophytes((current) => ({ ...current, [point]: size }))
+  }
 
   return createPortal(
     <div
@@ -79,12 +148,32 @@ export default function PatientXrayKneePatellaModal({
             L
           </span>
 
+          {/* Each half carries the two poles of its patella: the upper one in the middle of the
+              picture, the lower one below and aside, mirrored across the centre of the half like the
+              pictures themselves. Every list opens inwards, because the window's overflow-hidden
+              would clip one growing outwards. */}
           <div className="relative h-full w-1/2">
             <div
               role="img"
               aria-label="Рентгенограмма правого надколенника"
               className="h-full -scale-x-100 bg-neutral-100 bg-cover bg-center bg-no-repeat"
               style={{ backgroundImage: `url(${patellaImage})` }}
+            />
+            <PatellaOsteophyteMarker
+              point="rightUpper"
+              caption="верхнего полюса правого надколенника"
+              position={upperPolePosition}
+              align="start"
+              value={osteophytes.rightUpper}
+              onChange={setPoleSize}
+            />
+            <PatellaOsteophyteMarker
+              point="rightLower"
+              caption="нижнего полюса правого надколенника"
+              position={lowerPolePositionLeftHalf}
+              align="start"
+              value={osteophytes.rightLower}
+              onChange={setPoleSize}
             />
           </div>
           {/* The line marks the border between the halves: two pictures of the same tone would
@@ -95,6 +184,22 @@ export default function PatientXrayKneePatellaModal({
               aria-label="Рентгенограмма левого надколенника"
               className="h-full border-l border-neutral-200 bg-neutral-100 bg-cover bg-center bg-no-repeat"
               style={{ backgroundImage: `url(${patellaImage})` }}
+            />
+            <PatellaOsteophyteMarker
+              point="leftUpper"
+              caption="верхнего полюса левого надколенника"
+              position={upperPolePosition}
+              align="end"
+              value={osteophytes.leftUpper}
+              onChange={setPoleSize}
+            />
+            <PatellaOsteophyteMarker
+              point="leftLower"
+              caption="нижнего полюса левого надколенника"
+              position={lowerPolePositionRightHalf}
+              align="end"
+              value={osteophytes.leftLower}
+              onChange={setPoleSize}
             />
           </div>
         </div>
