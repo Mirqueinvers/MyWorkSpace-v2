@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  JOINT_SPACE_DESCRIPTIONS,
   OSTEOPHYTE_SIZES,
+  patellaJointSpaceDescription,
   patellaOsteophyteDescription,
+  type JointSpacePointPlace,
   type OsteophyteSize,
+  type PatellaJointSpaceNote,
   type PatellaOsteophyteNote,
   type PatellaOsteophytePointPlace
 } from '../../../lib/xray'
@@ -12,8 +16,8 @@ import patellaImage from '../../../assets/knee/patella.jpg'
 
 interface PatientXrayKneePatellaModalProps {
   /**
-   * Phrase of the described poles: the window reports the text and nothing else — the field it lands in
-   * belongs to the detail window (PatientXrayStudyDetailModal), which appends it to its own state.
+   * Phrase of the marks: the window reports the text and nothing else — the field it lands in belongs
+   * to the detail window (PatientXrayStudyDetailModal), which appends it to its own state.
    */
   onAddText: (text: string) => void
   /** Close the window: Escape and its own «✕». The backdrop is dimming only. */
@@ -47,6 +51,13 @@ const lowerPolePositionLeftHalf = 'top-[calc(50%_+_5.8cm)] left-[calc(50%_-_2.5c
 const lowerPolePositionRightHalf = 'top-[calc(50%_+_5.8cm)] left-[calc(50%_+_2.5cm)]'
 
 /**
+ * Anchor of the joint space circle: the centre of the half, because the patellofemoral gap lies between
+ * the poles, and the marker frame pulls the circle back by half of its own size, so the pair of classes
+ * puts its centre — not its corner — on that point.
+ */
+const jointSpacePosition = 'top-1/2 left-1/2'
+
+/**
  * The four points of the window: the upper and the lower pole of each patella. A point is named by the
  * joint it belongs to — the patient's side — and not by the half it is drawn on: the right patella
  * occupies the left half of the picture (front view), so its points come first.
@@ -78,6 +89,25 @@ const PATELLA_POINT_IDS: readonly PatellaOsteophytePointId[] = [
   'leftUpper',
   'leftLower'
 ]
+
+/** The narrowing written on a joint space circle: the four degrees of the knee joints window. */
+type PatellaJointSpaceDescription = (typeof JOINT_SPACE_DESCRIPTIONS)[number]
+
+/**
+ * The two joint space circles of the window, keyed by the patella they belong to — the patient's side,
+ * as everything else here. One circle per patella: the patellofemoral gap is a single gap, unlike the
+ * medial and lateral points of the knee joints.
+ */
+type PatellaJointSpacePoints = Record<
+  JointSpacePointPlace['joint'],
+  PatellaJointSpaceDescription | null
+>
+
+/** Nothing described yet: a fresh window starts with both gaps unmarked. */
+const EMPTY_PATELLA_JOINT_SPACE: PatellaJointSpacePoints = { left: null, right: null }
+
+/** The two gaps in the order the phrase writes them: the left patella first, as in the other windows. */
+const PATELLA_JOINT_SPACE_JOINTS: readonly JointSpacePointPlace['joint'][] = ['left', 'right']
 
 interface PatellaOsteophyteMarkerProps {
   /** Which of the four poles the marker describes. */
@@ -119,10 +149,12 @@ function PatellaOsteophyteMarker({
  * windows. It repeats their size and their bar, because a step of the same flow must not read as a
  * hint.
  *
- * The body is the two pictures with four markers over them: the upper and the lower pole of each
- * patella, described with the osteophyte sizes of the neighbouring «Остеофиты» window. «Добавить»
- * turns the marked poles into the phrase of the description (patellaOsteophyteDescription) and hands
- * it to the detail window, which appends it to its field — the field is the only place the text lives.
+ * The body is the two pictures with six markers over them: the joint space of each patella in the
+ * middle of its half — described with the four degrees of the knee joints window — and the upper and
+ * the lower pole of each patella, described with the osteophyte sizes of the neighbouring «Остеофиты»
+ * window. «Добавить» turns the marks into the phrase of the description (patellaJointSpaceDescription,
+ * patellaOsteophyteDescription) and hands it to the detail window, which appends it to its field — the
+ * field is the only place the text lives.
  */
 export default function PatientXrayKneePatellaModal({
   onAddText,
@@ -142,28 +174,52 @@ export default function PatientXrayKneePatellaModal({
   // reopened window starts empty.
   const [osteophytes, setOsteophytes] = useState<PatellaOsteophytePoints>(EMPTY_PATELLA_POINTS)
 
+  // The two gaps belong to the window as well: the study stores neither, and only the phrase built from
+  // them travels up, once, through onAddText.
+  const [jointSpace, setJointSpace] = useState<PatellaJointSpacePoints>(EMPTY_PATELLA_JOINT_SPACE)
+
   const setPoleSize = (point: PatellaOsteophytePointId, size: OsteophyteSize | null): void => {
     setOsteophytes((current) => ({ ...current, [point]: size }))
   }
 
-  /** At least one pole is described: only then is there anything to add to the field underneath. */
-  const hasDescribedPoles = PATELLA_POINT_IDS.some((point) => osteophytes[point] !== null)
+  const setJointSpaceValue = (
+    joint: JointSpacePointPlace['joint'],
+    description: PatellaJointSpaceDescription | null
+  ): void => {
+    setJointSpace((current) => ({ ...current, [joint]: description }))
+  }
+
+  /** At least one circle or pole is marked: only then is there anything to add to the field underneath. */
+  const hasDescribedPoints =
+    PATELLA_JOINT_SPACE_JOINTS.some((joint) => jointSpace[joint] !== null) ||
+    PATELLA_POINT_IDS.some((point) => osteophytes[point] !== null)
 
   /**
-   * «Добавить»: the described poles become the phrase of the description (patellaOsteophyteDescription)
-   * and go to the detail window, after which this window closes — the text it has just produced is in
-   * the field underneath. The phrase never comes out empty: the button is disabled while no pole is
-   * described (see addButtonClassName).
+   * «Добавить»: the marked circles and poles become the phrase of the description and go to the detail
+   * window, after which this window closes — the text it has just produced is in the field underneath.
+   * The gaps are written before the contour, as a report reads: the joint space first, the osteophytes
+   * after it. The phrase never comes out empty: the button is disabled while nothing is marked.
    */
   const addDescription = (): void => {
-    const notes = PATELLA_POINT_IDS.flatMap((point): PatellaOsteophyteNote[] => {
+    const jointSpaceNotes = PATELLA_JOINT_SPACE_JOINTS.flatMap((joint): PatellaJointSpaceNote[] => {
+      const description = jointSpace[joint]
+      return description === null ? [] : [{ joint, description }]
+    })
+    const osteophyteNotes = PATELLA_POINT_IDS.flatMap((point): PatellaOsteophyteNote[] => {
       const description = osteophytes[point]
       return description === null ? [] : [{ ...PATELLA_POINT_PLACES[point], description }]
     })
 
-    if (notes.length === 0) return
+    const phrase = [
+      patellaJointSpaceDescription(jointSpaceNotes),
+      patellaOsteophyteDescription(osteophyteNotes)
+    ]
+      .filter((sentence) => sentence !== '')
+      .join(' ')
 
-    onAddText(patellaOsteophyteDescription(notes))
+    if (phrase === '') return
+
+    onAddText(phrase)
     onClose()
   }
 
@@ -186,7 +242,7 @@ export default function PatientXrayKneePatellaModal({
           <button
             type="button"
             aria-label="Добавить описание надколенника в текстовое поле"
-            disabled={!hasDescribedPoles}
+            disabled={!hasDescribedPoints}
             onClick={addDescription}
             className={`mr-auto ${addButtonClassName}`}
           >
@@ -215,16 +271,23 @@ export default function PatientXrayKneePatellaModal({
             L
           </span>
 
-          {/* Each half carries the two poles of its patella: the upper one in the middle of the
-              picture, the lower one below and aside, mirrored across the centre of the half like the
-              pictures themselves. Every list opens inwards, because the window's overflow-hidden
-              would clip one growing outwards. */}
+          {/* Each half carries the middle circle of its patella and its two poles: the joint space sits in
+              the centre of the area, the upper pole in the middle of the picture and the lower one below
+              and aside, mirrored across the centre of the half like the pictures themselves. Every list
+              opens inwards, because the window's overflow-hidden would clip one growing outwards. */}
           <div className="relative h-full w-1/2">
             <div
               role="img"
               aria-label="Рентгенограмма правого надколенника"
               className="h-full -scale-x-100 bg-neutral-100 bg-cover bg-center bg-no-repeat"
               style={{ backgroundImage: `url(${patellaImage})` }}
+            />
+            <MarkerSelect
+              label="Суставная щель правого надколенника"
+              options={JOINT_SPACE_DESCRIPTIONS}
+              value={jointSpace.right}
+              onChange={(description) => setJointSpaceValue('right', description)}
+              className={jointSpacePosition}
             />
             <PatellaOsteophyteMarker
               point="rightUpper"
@@ -251,6 +314,14 @@ export default function PatientXrayKneePatellaModal({
               aria-label="Рентгенограмма левого надколенника"
               className="h-full border-l border-neutral-200 bg-neutral-100 bg-cover bg-center bg-no-repeat"
               style={{ backgroundImage: `url(${patellaImage})` }}
+            />
+            <MarkerSelect
+              label="Суставная щель левого надколенника"
+              options={JOINT_SPACE_DESCRIPTIONS}
+              value={jointSpace.left}
+              onChange={(description) => setJointSpaceValue('left', description)}
+              className={jointSpacePosition}
+              align="end"
             />
             <PatellaOsteophyteMarker
               point="leftUpper"

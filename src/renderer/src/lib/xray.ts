@@ -140,11 +140,23 @@ const JOINT_SPACE_NARROWING_LABELS: Record<JointSpaceCharacteristics['narrowing'
 }
 
 /**
+ * The degrees of narrowing a joint space circle offers: the knee joints window and the patella window
+ * draw the same four, and the phrases below read the very strings of the buttons — a renamed option is
+ * renamed here once.
+ */
+export const JOINT_SPACE_DESCRIPTIONS = [
+  'Незначительно сужена',
+  'Умеренно сужена',
+  'Выраженно сужена',
+  'Резко сужена'
+] as const
+
+/**
  * The degree of the narrowing as the phrase says it about the height of the gap: a mark reads
  * «Умеренно сужена», while the sentence about both joints reads «…, где высота снижена умеренно».
- * The keys are the descriptions the window offers (JOINT_SPACE_DESCRIPTIONS in
- * PatientXrayKneeJointSpaceModal): the flow hands every pick over as text, so a renamed option has to
- * be renamed here as well — a description the table does not know falls back to its own wording.
+ * The keys are the descriptions the windows offer (JOINT_SPACE_DESCRIPTIONS above): the flow hands
+ * every pick over as text, so a renamed option has to be renamed here as well — a description the
+ * table does not know falls back to its own wording.
  */
 const JOINT_SPACE_NARROWING_DEGREES: Record<string, string> = {
   'Незначительно сужена': 'незначительно',
@@ -1056,6 +1068,59 @@ export function patellaOsteophyteDescription(notes: readonly PatellaOsteophyteNo
   }
 
   return sentences.join(' ')
+}
+
+/**
+ * A described joint space of one patella: the patella, named by the patient's side, and the narrowing
+ * written on its circle, e.g. «Умеренно сужена». The patellofemoral gap is one gap per patella, so the
+ * place needs no side of its own, unlike the joint space of the knee joints.
+ */
+export interface PatellaJointSpaceNote {
+  joint: JointSpacePointPlace['joint']
+  description: string
+}
+
+/**
+ * The phrase the two joint space circles of the patella window add to the study description
+ * (PatientXrayKneePatellaModal → PatientXrayStudyDetailModal). Both patellae described the same way
+ * speak as one: «Суставные щели обоих надколенников сужены умеренно.» Otherwise every patella gets a
+ * sentence of its own — the described ones first, the left before the right, because what is found
+ * comes first — and an unmarked circle reads as the norm:
+ * «Суставная щель правого надколенника умеренно сужена. Суставная щель левого надколенника не сужена.»
+ *
+ * The verb stays inside the description («Умеренно сужена»), so only the shared sentence takes the
+ * adverb from the table and a description the table does not know switches the phrase to the
+ * per-patella sentences, keeping its own wording. A window without a mark gives an empty string, so the
+ * empty phrase never reaches the field.
+ */
+export function patellaJointSpaceDescription(notes: readonly PatellaJointSpaceNote[]): string {
+  if (notes.length === 0) return ''
+
+  const descriptionOf = (joint: JointSpacePointPlace['joint']): string | null =>
+    notes.find((note) => note.joint === joint)?.description ?? null
+
+  const left = descriptionOf('left')
+  const sharedDegree =
+    left !== null && left === descriptionOf('right')
+      ? JOINT_SPACE_NARROWING_DEGREES[left]
+      : undefined
+
+  if (sharedDegree !== undefined) {
+    return `Суставные щели обоих надколенников ${sharedDegree} сужены.`
+  }
+
+  const described = JOINT_SPACE_JOINTS.filter((joint) => descriptionOf(joint) !== null)
+  const untouched = JOINT_SPACE_JOINTS.filter((joint) => descriptionOf(joint) === null)
+
+  return [...described, ...untouched]
+    .map((joint) => {
+      const subject = `Суставная щель ${PATELLA_JOINT_GENITIVES[joint]} надколенника`
+      const description = descriptionOf(joint)
+      return description === null
+        ? `${subject} не сужена.`
+        : `${subject} ${lowerFirstLetter(description)}.`
+    })
+    .join(' ')
 }
 
 /**

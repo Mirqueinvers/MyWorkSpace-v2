@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  JOINT_SPACE_DESCRIPTIONS,
   jointSpaceDescription,
   type JointSpacePointNote,
   type JointSpacePointPlace
@@ -54,17 +55,9 @@ const jointSpacePointTop = 'top-[calc(56%_-_0.8cm)]'
 
 /**
  * Descriptions offered for a point of the joint space: the gap is described by the degree of its
- * narrowing, and all four points of both knees share the vocabulary. The strings are user-facing and
- * therefore Russian; they live in this window and not in the marker, because the marker
- * (`components/ui/MarkerSelect.tsx`) knows nothing about joints and is meant for any picture.
+ * narrowing, and all four points of both knees share the vocabulary — the patella window offers the
+ * same four, hence the list lives in lib/xray.ts next to the phrases that read it.
  */
-const JOINT_SPACE_DESCRIPTIONS = [
-  'Незначительно сужена',
-  'Умеренно сужена',
-  'Выраженно сужена',
-  'Резко сужена'
-] as const
-
 type JointSpaceDescription = (typeof JOINT_SPACE_DESCRIPTIONS)[number]
 
 /**
