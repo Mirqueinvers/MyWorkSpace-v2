@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import DescriptionPhraseButton from '../common/DescriptionPhraseButton'
+import NormalDescriptionButton from '../common/NormalDescriptionButton'
 import KneeGeneralModal from './KneeGeneralModal'
 import KneeJointSpaceModal from './KneeJointSpaceModal'
 import KneeJointSurfacesModal from './KneeJointSurfacesModal'
@@ -39,6 +40,7 @@ export default function KneeDescriptionPanel({
   return (
     <>
       <div className="flex flex-col gap-2">
+        <NormalDescriptionButton onAddText={onAddText} />
         <button
           type="button"
           onClick={() => setGeneralOpen(true)}
