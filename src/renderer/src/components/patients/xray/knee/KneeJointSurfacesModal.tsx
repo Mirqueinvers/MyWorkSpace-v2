@@ -27,8 +27,7 @@ const closeButtonClassName =
 
 const addButtonClassName =
   'rounded-md bg-sky-700 px-3 py-1 text-sm font-medium text-white outline-none transition-colors ' +
-  'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300 ' +
-  'disabled:cursor-default disabled:bg-neutral-300'
+  'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300'
 
 const lateralisationMarkClassName =
   'pointer-events-none absolute top-3 z-10 flex h-12 w-12 items-center justify-center text-2xl ' +
@@ -232,16 +231,11 @@ export default function KneeJointSurfacesModal({
     setRanges((current) => ({ ...current, [point]: { ...current[point], [side]: range } }))
   }
 
-  const canAddDescription =
-    osteoporosis !== null || JOINT_SURFACE_POINT_IDS.some((point) => surfaces[point] !== null)
-
   const addDescription = (): void => {
     const notes = JOINT_SURFACE_POINT_IDS.flatMap((point): JointSpacePointNote[] => {
       const description = surfaces[point]
       return description === null ? [] : [{ ...JOINT_SURFACE_POINT_PLACES[point], description }]
     })
-
-    if (notes.length === 0 && osteoporosis === null) return
 
     const rangeNotes = JOINT_SURFACE_POINT_IDS.flatMap((point): JointSurfaceRangeNote[] =>
       JOINT_SURFACE_RANGE_SIDES.flatMap((level) => {
@@ -266,7 +260,6 @@ export default function KneeJointSurfacesModal({
           <button
             type="button"
             aria-label="Добавить описание суставных поверхностей в текстовое поле"
-            disabled={!canAddDescription}
             onClick={addDescription}
             className={`mr-auto ${addButtonClassName}`}
           >

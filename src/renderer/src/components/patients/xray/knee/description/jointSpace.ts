@@ -17,6 +17,9 @@ export const JOINT_SPACE_DESCRIPTIONS = [
   'Резко сужена'
 ] as const
 
+export const JOINT_SPACE_NORMAL_DESCRIPTION =
+  'Рентгенологические суставные щели симметричны, равномерной высоты, не сужены.'
+
 export const JOINT_SPACE_NARROWING_DEGREES: Record<string, string> = {
   'Незначительно сужена': 'незначительно',
   'Умеренно сужена': 'умеренно',
@@ -56,7 +59,7 @@ export function jointSpaceDescription(
   notes: readonly JointSpacePointNote[],
   characteristics: JointSpaceCharacteristics
 ): string {
-  if (notes.length === 0) return ''
+  if (notes.length === 0) return JOINT_SPACE_NORMAL_DESCRIPTION
 
   const sentences: string[] = [
     'Рентгенологические суставные щели ' +

@@ -48,6 +48,9 @@ export const SURFACE_SCLEROSIS_DESCRIPTIONS = [
 
 export type SurfaceSclerosisDescription = (typeof SURFACE_SCLEROSIS_DESCRIPTIONS)[number]
 
+export const JOINT_SURFACE_NORMAL_DESCRIPTION =
+  'Суставные поверхности ровные, чёткие, без признаков деформации.'
+
 export const JOINT_SURFACE_SCLEROSIS_DEGREES: Record<string, string> = {
   'Незначительный склероз': 'незначительный',
   'Умеренный склероз': 'умеренный',
@@ -103,7 +106,9 @@ export function jointSurfaceDescription(
   ranges: readonly JointSurfaceRangeNote[] = []
 ): string {
   if (notes.length === 0) {
-    return osteoporosis === null ? '' : jointSurfaceOsteoporosisSentence(osteoporosis)
+    return osteoporosis === null
+      ? JOINT_SURFACE_NORMAL_DESCRIPTION
+      : jointSurfaceOsteoporosisSentence(osteoporosis)
   }
 
   const descriptionOf = (
