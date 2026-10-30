@@ -1,15 +1,12 @@
 import {
   JOINT_SPACE_JOINTS,
+  JOINT_SURFACE_JOINT_ADVERBS,
   JOINT_SURFACE_JOINTS,
   lowerFirstLetter,
   type JointSpacePointPlace
 } from './common'
 import { JOINT_SPACE_NARROWING_DEGREES } from './jointSpace'
-import {
-  JOINT_SURFACE_SCLEROSIS_DEGREES,
-  SURFACE_SCLEROSIS_DESCRIPTIONS,
-  type SurfaceSclerosisDescription
-} from './jointSurfaces'
+import { JOINT_SURFACE_SCLEROSIS_DEGREES, type SurfaceSclerosisDescription } from './jointSurfaces'
 import { OSTEOPHYTE_SIZE_EXTENTS, OSTEOPHYTE_SIZES, type OsteophyteSize } from './osteophytes'
 
 export type PatellaPole = 'upper' | 'lower'
@@ -116,35 +113,40 @@ const PATELLA_SURFACE_SCOPES: Record<JointSpacePointPlace['joint'], string> = {
   right: 'суставной поверхности правого надколенника'
 }
 
-const PATELLA_SURFACES_SCOPE = 'суставных поверхностей обоих надколенников'
-
-const patellaSurfaceScope = (joints: readonly JointSpacePointPlace['joint'][]): string =>
-  joints.length > 1 ? PATELLA_SURFACES_SCOPE : PATELLA_SURFACE_SCOPES[joints[0]]
-
 export function patellaJointSurfaceDescription(notes: readonly PatellaJointSurfaceNote[]): string {
   if (notes.length === 0) return ''
 
-  const sentences: string[] = []
-
-  for (const description of SURFACE_SCLEROSIS_DESCRIPTIONS) {
-    const joints = JOINT_SURFACE_JOINTS.filter((joint) =>
-      notes.some((note) => note.joint === joint && note.description === description)
-    )
-    if (joints.length === 0) continue
-
-    const degree = JOINT_SURFACE_SCLEROSIS_DEGREES[description] ?? lowerFirstLetter(description)
-    sentences.push(
-      `Отмечается ${degree} субхондральный склероз замыкательных пластинок ` +
-        `${patellaSurfaceScope(joints)}.`
-    )
+  const degreeOf = (joint: JointSpacePointPlace['joint']): string | null => {
+    const description = notes.find((note) => note.joint === joint)?.description
+    return description === undefined
+      ? null
+      : (JOINT_SURFACE_SCLEROSIS_DEGREES[description] ?? lowerFirstLetter(description))
   }
 
-  const untouched = JOINT_SURFACE_JOINTS.filter(
-    (joint) => !notes.some((note) => note.joint === joint)
-  )
-  if (untouched.length > 0) {
-    sentences.push(`Замыкательные пластинки ${patellaSurfaceScope(untouched)} не изменены.`)
+  const right = degreeOf('right')
+  const left = degreeOf('left')
+
+  if (right !== null && left !== null) {
+    return right === left
+      ? `Отмечается ${right} субхондральный склероз замыкательных пластинок ` +
+          'суставных поверхностей обоих надколенников.'
+      : 'Отмечается субхондральный склероз замыкательных пластинок суставных поверхностей ' +
+          `надколенников (${right} ${JOINT_SURFACE_JOINT_ADVERBS.right}, ` +
+          `${left} ${JOINT_SURFACE_JOINT_ADVERBS.left}).`
   }
+
+  const sentences = JOINT_SURFACE_JOINTS.flatMap((joint): string[] => {
+    const degree = degreeOf(joint)
+    return degree === null
+      ? []
+      : [
+          `Отмечается ${degree} субхондральный склероз замыкательных пластинок ` +
+            `${PATELLA_SURFACE_SCOPES[joint]}.`
+        ]
+  })
+
+  const untouched = JOINT_SURFACE_JOINTS.filter((joint) => degreeOf(joint) === null)
+  sentences.push(`Замыкательные пластинки ${PATELLA_SURFACE_SCOPES[untouched[0]]} не изменены.`)
 
   return sentences.join(' ')
 }
