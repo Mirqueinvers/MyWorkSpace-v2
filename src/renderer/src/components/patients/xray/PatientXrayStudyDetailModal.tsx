@@ -37,6 +37,8 @@ export default function PatientXrayStudyDetailModal({
     studyDescriptionDraft(areaLabel, subOptionLabel)
   )
 
+  const [diagnosis, setDiagnosis] = useState('')
+
   const appendDescription = (text: string): void => {
     setDescription((current) => {
       const typed = current.trimEnd()
@@ -53,7 +55,6 @@ export default function PatientXrayStudyDetailModal({
       aria-label={`Исследование: ${areaLabel} — ${subOptionLabel}`}
       className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4"
     >
-
       <div className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
         <header className="flex shrink-0 items-center border-b border-neutral-100 px-4 py-2.5">
           <button
@@ -76,13 +77,20 @@ export default function PatientXrayStudyDetailModal({
               onChange={(event) => setDescription(event.target.value)}
               className={`${fieldClassName} min-h-0 flex-1 resize-none`}
             />
-            <input type="text" aria-label="Поле ввода" className={fieldClassName} />
+            <input
+              type="text"
+              aria-label="Поле ввода"
+              value={diagnosis}
+              onChange={(event) => setDiagnosis(event.target.value)}
+              className={fieldClassName}
+            />
           </div>
 
           <div className="col-span-1 border-l border-neutral-100 p-4">
             {JointDescriptionPanel !== undefined && (
               <JointDescriptionPanel
                 onAddText={appendDescription}
+                onSetDiagnosis={setDiagnosis}
                 onStackedOpenChange={setStackedOpen}
               />
             )}

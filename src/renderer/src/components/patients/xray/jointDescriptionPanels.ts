@@ -3,6 +3,7 @@ import KneeDescriptionPanel from './knee/KneeDescriptionPanel'
 
 export interface JointDescriptionPanelProps {
   onAddText: (text: string) => void
+  onSetDiagnosis: (text: string) => void
   onStackedOpenChange: (open: boolean) => void
 }
 

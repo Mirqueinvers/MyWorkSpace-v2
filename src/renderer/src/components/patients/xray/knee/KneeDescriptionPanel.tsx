@@ -9,6 +9,7 @@ import KneePatellaModal from './KneePatellaModal'
 
 export interface KneeDescriptionPanelProps {
   onAddText: (text: string) => void
+  onSetDiagnosis: (text: string) => void
   onStackedOpenChange: (open: boolean) => void
 }
 
@@ -22,6 +23,7 @@ const PARAARTICULAR_TISSUES_PHRASE =
 
 export default function KneeDescriptionPanel({
   onAddText,
+  onSetDiagnosis,
   onStackedOpenChange
 }: KneeDescriptionPanelProps): React.JSX.Element {
   const [generalOpen, setGeneralOpen] = useState(false)
@@ -40,7 +42,6 @@ export default function KneeDescriptionPanel({
   return (
     <>
       <div className="flex flex-col gap-2">
-        <NormalDescriptionButton onAddText={onAddText} />
         <button
           type="button"
           onClick={() => setGeneralOpen(true)}
@@ -81,6 +82,7 @@ export default function KneeDescriptionPanel({
           phrase={PARAARTICULAR_TISSUES_PHRASE}
           onAddText={onAddText}
         />
+        <NormalDescriptionButton onAddText={onAddText} onSetDiagnosis={onSetDiagnosis} />
       </div>
 
       {generalOpen && (

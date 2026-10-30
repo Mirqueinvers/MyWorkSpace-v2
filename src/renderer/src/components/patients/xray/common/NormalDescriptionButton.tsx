@@ -2,6 +2,7 @@ import DescriptionPhraseButton from './DescriptionPhraseButton'
 
 interface NormalDescriptionButtonProps {
   onAddText: (text: string) => void
+  onSetDiagnosis: (text: string) => void
 }
 
 // The phrase names both knee joints, so another joint needs its own normal button.
@@ -14,8 +15,17 @@ const NORMAL_PHRASE = [
   'Параартикулярные ткани не имеют рентгено-позитивных признаков изменений.'
 ].join('\n')
 
+const NORMAL_DIAGNOSIS =
+  'Рентген-признаков патологических изменений коленных суставов не обнаружено.'
+
 export default function NormalDescriptionButton({
-  onAddText
+  onAddText,
+  onSetDiagnosis
 }: NormalDescriptionButtonProps): React.JSX.Element {
-  return <DescriptionPhraseButton caption="Норма" phrase={NORMAL_PHRASE} onAddText={onAddText} />
+  const addNormal = (text: string): void => {
+    onAddText(text)
+    onSetDiagnosis(NORMAL_DIAGNOSIS)
+  }
+
+  return <DescriptionPhraseButton caption="Норма" phrase={NORMAL_PHRASE} onAddText={addNormal} />
 }

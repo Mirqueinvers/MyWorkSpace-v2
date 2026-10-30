@@ -163,8 +163,8 @@ implementation that drifts from the contract does not compile. Channels are name
   (`src/renderer/src/components/patients/xray/jointDescriptionPanels.ts`) maps an area caption to its
   panel, and so far only the knee joints have one. That panel offers **«Общее»**, **«Суставная
   щель»**, **«Суставные поверхности»**, **«Остеофиты»**, **«Надколенник»**,
-  **«Параартикулярные ткани»** and **«Норма»** (a ready-made normal description); the first five
-  open a window and append a generated phrase to the description
+  **«Параартикулярные ткани»** and **«Норма»** (a ready-made normal description that also fills the
+  diagnosis line); the first five open a window and append a generated phrase to the description
   (`kneeGeneralDescription` / `jointSpaceDescription` / `jointSurfaceDescription` /
   `osteophyteDescription` / `patellaOsteophyteDescription` / `patellaJointSpaceDescription`), the
   last two append fixed text without a window (`common/DescriptionPhraseButton.tsx`), and the
