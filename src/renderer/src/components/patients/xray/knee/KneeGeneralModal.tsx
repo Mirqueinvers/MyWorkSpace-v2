@@ -102,9 +102,15 @@ export default function KneeGeneralModal({
   }, [onClose])
 
   const addDescription = (): void => {
-    onAddText(
-      kneeGeneralDescription({ boneDestruction, congruence, subluxation, side, endoprosthesis })
-    )
+    const phrase = kneeGeneralDescription({
+      boneDestruction,
+      congruence,
+      subluxation,
+      side,
+      endoprosthesis
+    })
+    // A whole conclusion block starts one blank line below the text above it.
+    onAddText(`\n${phrase}`)
     onClose()
   }
 
