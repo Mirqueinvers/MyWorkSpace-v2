@@ -162,11 +162,13 @@ implementation that drifts from the contract does not compile. Channels are name
   comes from the joint the study is of: `JOINT_DESCRIPTION_PANELS`
   (`src/renderer/src/components/patients/xray/jointDescriptionPanels.ts`) maps an area caption to its
   panel, and so far only the knee joints have one. That panel offers **«Общее»**, **«Суставная
-  щель»**, **«Суставные поверхности»**, **«Остеофиты»** and **«Надколенник»**; each of them appends a
-  generated phrase to the description (`kneeGeneralDescription` / `jointSpaceDescription` /
-  `jointSurfaceDescription` / `osteophyteDescription` / `patellaOsteophyteDescription` /
-  `patellaJointSpaceDescription`), and the description draft of a picked projection comes from
-  `studyDescriptionDraft` (`components/patients/xray/xray.ts`). The knee phrase builders live in
+  щель»**, **«Суставные поверхности»**, **«Остеофиты»**, **«Надколенник»** and **«Параартикулярные
+  ткани»**; the first five open a window and append a generated phrase to the description
+  (`kneeGeneralDescription` / `jointSpaceDescription` / `jointSurfaceDescription` /
+  `osteophyteDescription` / `patellaOsteophyteDescription` / `patellaJointSpaceDescription`), the
+  sixth appends a fixed sentence without a window (`common/DescriptionPhraseButton.tsx`), and the
+  description draft of a picked projection comes from `studyDescriptionDraft`
+  (`components/patients/xray/xray.ts`). The knee phrase builders live in
   `components/patients/xray/knee/description/` (`jointSpace.ts`, `jointSurfaces.ts`, `osteophytes.ts`,
   `patella.ts`, `general.ts`, sharing the vocabulary of `common.ts`). The patella window shows the axial
   radiograph on the right half
