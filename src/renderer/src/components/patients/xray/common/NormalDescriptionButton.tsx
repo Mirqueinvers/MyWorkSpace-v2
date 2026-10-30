@@ -15,6 +15,9 @@ const NORMAL_PHRASE = [
   'Параартикулярные ткани не имеют рентгено-позитивных признаков изменений.'
 ].join('\n')
 
+// The norm is a whole conclusion, so the block starts one blank line below the text above it.
+const NORMAL_BLOCK = `\n${NORMAL_PHRASE}`
+
 const NORMAL_DIAGNOSIS =
   'Рентген-признаков патологических изменений коленных суставов не обнаружено.'
 
@@ -27,5 +30,5 @@ export default function NormalDescriptionButton({
     onSetDiagnosis(NORMAL_DIAGNOSIS)
   }
 
-  return <DescriptionPhraseButton caption="Норма" phrase={NORMAL_PHRASE} onAddText={addNormal} />
+  return <DescriptionPhraseButton caption="Норма" phrase={NORMAL_BLOCK} onAddText={addNormal} />
 }

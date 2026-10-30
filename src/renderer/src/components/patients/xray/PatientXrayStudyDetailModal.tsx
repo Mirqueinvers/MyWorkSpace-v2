@@ -42,7 +42,7 @@ export default function PatientXrayStudyDetailModal({
   const appendDescription = (text: string): void => {
     setDescription((current) => {
       const typed = current.trimEnd()
-      return typed.length === 0 ? text : `${typed}\n${text}`
+      return typed.length === 0 ? text.trimStart() : `${typed}\n${text}`
     })
   }
 
