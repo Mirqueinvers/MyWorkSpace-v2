@@ -4,11 +4,17 @@ import { JOINT_SPACE_DESCRIPTIONS } from './description/jointSpace'
 import { OSTEOPHYTE_SIZES, type OsteophyteSize } from './description/osteophytes'
 import {
   patellaJointSpaceDescription,
+  patellaJointSurfaceDescription,
   patellaOsteophyteDescription,
   type PatellaJointSpaceNote,
+  type PatellaJointSurfaceNote,
   type PatellaOsteophyteNote,
   type PatellaOsteophytePointPlace
 } from './description/patella'
+import {
+  SURFACE_SCLEROSIS_DESCRIPTIONS,
+  type SurfaceSclerosisDescription
+} from './description/jointSurfaces'
 import { type JointSpacePointPlace } from './description/common'
 import MarkerSelect from '../../../ui/MarkerSelect'
 import patellaImage from '../../../../assets/knee/patella.jpg'
@@ -39,6 +45,10 @@ const lowerPolePositionRightHalf = 'top-[calc(50%_+_5.8cm)] left-[calc(50%_+_2.5
 
 const jointSpacePositionLeftHalf = 'top-1/2 left-[calc(50%_+_0.6cm)]'
 const jointSpacePositionRightHalf = 'top-1/2 left-[calc(50%_-_0.6cm)]'
+
+// Half a centimetre further out than the joint-space marker: 0.6 cm + 0.5 cm from the centre.
+const jointSurfacePositionLeftHalf = 'top-1/2 left-[calc(50%_-_0.7cm)]'
+const jointSurfacePositionRightHalf = 'top-1/2 left-[calc(50%_+_0.7cm)]'
 
 type PatellaOsteophytePointId = 'rightUpper' | 'rightLower' | 'leftUpper' | 'leftLower'
 
@@ -74,7 +84,14 @@ type PatellaJointSpacePoints = Record<
 
 const EMPTY_PATELLA_JOINT_SPACE: PatellaJointSpacePoints = { left: null, right: null }
 
-const PATELLA_JOINT_SPACE_JOINTS: readonly JointSpacePointPlace['joint'][] = ['left', 'right']
+type PatellaJointSurfacePoints = Record<
+  JointSpacePointPlace['joint'],
+  SurfaceSclerosisDescription | null
+>
+
+const EMPTY_PATELLA_JOINT_SURFACES: PatellaJointSurfacePoints = { left: null, right: null }
+
+const PATELLA_JOINTS: readonly JointSpacePointPlace['joint'][] = ['left', 'right']
 
 interface PatellaOsteophyteMarkerProps {
   point: PatellaOsteophytePointId
@@ -121,6 +138,10 @@ export default function KneePatellaModal({
 
   const [jointSpace, setJointSpace] = useState<PatellaJointSpacePoints>(EMPTY_PATELLA_JOINT_SPACE)
 
+  const [jointSurfaces, setJointSurfaces] = useState<PatellaJointSurfacePoints>(
+    EMPTY_PATELLA_JOINT_SURFACES
+  )
+
   const setPoleSize = (point: PatellaOsteophytePointId, size: OsteophyteSize | null): void => {
     setOsteophytes((current) => ({ ...current, [point]: size }))
   }
@@ -132,13 +153,25 @@ export default function KneePatellaModal({
     setJointSpace((current) => ({ ...current, [joint]: description }))
   }
 
+  const setJointSurfaceValue = (
+    joint: JointSpacePointPlace['joint'],
+    description: SurfaceSclerosisDescription | null
+  ): void => {
+    setJointSurfaces((current) => ({ ...current, [joint]: description }))
+  }
+
   const hasDescribedPoints =
-    PATELLA_JOINT_SPACE_JOINTS.some((joint) => jointSpace[joint] !== null) ||
+    PATELLA_JOINTS.some((joint) => jointSpace[joint] !== null) ||
+    PATELLA_JOINTS.some((joint) => jointSurfaces[joint] !== null) ||
     PATELLA_POINT_IDS.some((point) => osteophytes[point] !== null)
 
   const addDescription = (): void => {
-    const jointSpaceNotes = PATELLA_JOINT_SPACE_JOINTS.flatMap((joint): PatellaJointSpaceNote[] => {
+    const jointSpaceNotes = PATELLA_JOINTS.flatMap((joint): PatellaJointSpaceNote[] => {
       const description = jointSpace[joint]
+      return description === null ? [] : [{ joint, description }]
+    })
+    const jointSurfaceNotes = PATELLA_JOINTS.flatMap((joint): PatellaJointSurfaceNote[] => {
+      const description = jointSurfaces[joint]
       return description === null ? [] : [{ joint, description }]
     })
     const osteophyteNotes = PATELLA_POINT_IDS.flatMap((point): PatellaOsteophyteNote[] => {
@@ -148,6 +181,7 @@ export default function KneePatellaModal({
 
     const phrase = [
       patellaJointSpaceDescription(jointSpaceNotes),
+      patellaJointSurfaceDescription(jointSurfaceNotes),
       patellaOsteophyteDescription(osteophyteNotes)
     ]
       .filter((sentence) => sentence !== '')
@@ -210,6 +244,13 @@ export default function KneePatellaModal({
               onChange={(description) => setJointSpaceValue('right', description)}
               className={jointSpacePositionLeftHalf}
             />
+            <MarkerSelect
+              label="Суставная поверхность правого надколенника"
+              options={SURFACE_SCLEROSIS_DESCRIPTIONS}
+              value={jointSurfaces.right}
+              onChange={(description) => setJointSurfaceValue('right', description)}
+              className={jointSurfacePositionLeftHalf}
+            />
             <PatellaOsteophyteMarker
               point="rightUpper"
               caption="верхнего полюса правого надколенника"
@@ -240,6 +281,14 @@ export default function KneePatellaModal({
               value={jointSpace.left}
               onChange={(description) => setJointSpaceValue('left', description)}
               className={jointSpacePositionRightHalf}
+              align="end"
+            />
+            <MarkerSelect
+              label="Суставная поверхность левого надколенника"
+              options={SURFACE_SCLEROSIS_DESCRIPTIONS}
+              value={jointSurfaces.left}
+              onChange={(description) => setJointSurfaceValue('left', description)}
+              className={jointSurfacePositionRightHalf}
               align="end"
             />
             <PatellaOsteophyteMarker

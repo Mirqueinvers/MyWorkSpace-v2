@@ -39,7 +39,16 @@ const jointSurfaceOsteoporosisSentence = (osteoporosis: JointSurfaceOsteoporosis
   `Определяется ${JOINT_SURFACE_OSTEOPOROSIS_PATTERNS[osteoporosis.pattern]} снижение плотности ` +
   `костной ткани костей составляющих ${JOINT_SURFACE_OSTEOPOROSIS_SIDES[osteoporosis.side]}.`
 
-const JOINT_SURFACE_SCLEROSIS_DEGREES: Record<string, string> = {
+export const SURFACE_SCLEROSIS_DESCRIPTIONS = [
+  'Незначительный склероз',
+  'Умеренный склероз',
+  'Выраженный склероз',
+  'Резко выраженный склероз'
+] as const
+
+export type SurfaceSclerosisDescription = (typeof SURFACE_SCLEROSIS_DESCRIPTIONS)[number]
+
+export const JOINT_SURFACE_SCLEROSIS_DEGREES: Record<string, string> = {
   'Незначительный склероз': 'незначительный',
   'Умеренный склероз': 'умеренный',
   'Выраженный склероз': 'выраженный',

@@ -1,6 +1,11 @@
 import { useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { jointSurfaceDescription, type JointSurfaceRangeNote } from './description/jointSurfaces'
+import {
+  jointSurfaceDescription,
+  SURFACE_SCLEROSIS_DESCRIPTIONS,
+  type JointSurfaceRangeNote,
+  type SurfaceSclerosisDescription
+} from './description/jointSurfaces'
 import {
   type JointSpacePointNote,
   type JointSpacePointPlace,
@@ -33,15 +38,6 @@ const jointSurfacePointTop = 'top-[calc(56%_-_0.8cm)]'
 
 const jointSurfaceRangeAboveTop = 'top-[calc(56%_-_2.05cm)]'
 const jointSurfaceRangeBelowTop = 'top-[calc(56%_+_0.45cm)]'
-
-const SURFACE_SCLEROSIS_DESCRIPTIONS = [
-  'Незначительный склероз',
-  'Умеренный склероз',
-  'Выраженный склероз',
-  'Резко выраженный склероз'
-] as const
-
-type SurfaceSclerosisDescription = (typeof SURFACE_SCLEROSIS_DESCRIPTIONS)[number]
 
 const OSTEOPOROSIS_SIDES = ['Справа', 'Двухсторонний', 'Слева'] as const
 const OSTEOPOROSIS_PATTERNS = ['Диффузный', 'Пятнистый'] as const
