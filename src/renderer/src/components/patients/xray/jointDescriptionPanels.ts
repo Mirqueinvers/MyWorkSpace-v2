@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import PatientXrayKneeDescriptionPanel from './knee/PatientXrayKneeDescriptionPanel'
+import KneeDescriptionPanel from './knee/KneeDescriptionPanel'
 
 export interface JointDescriptionPanelProps {
   onAddText: (text: string) => void
@@ -9,5 +9,5 @@ export interface JointDescriptionPanelProps {
 export const JOINT_DESCRIPTION_PANELS: Readonly<
   Partial<Record<string, ComponentType<JointDescriptionPanelProps>>>
 > = {
-  'Коленных суставов': PatientXrayKneeDescriptionPanel
+  'Коленных суставов': KneeDescriptionPanel
 }

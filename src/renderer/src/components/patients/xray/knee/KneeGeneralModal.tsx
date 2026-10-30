@@ -14,7 +14,7 @@ import {
   type KneeSubluxation
 } from './description/general'
 
-interface PatientXrayKneeGeneralModalProps {
+interface KneeGeneralModalProps {
   onAddText: (text: string) => void
   onClose: () => void
 }
@@ -82,10 +82,10 @@ function ChoiceGroup<T extends string>({
   )
 }
 
-export default function PatientXrayKneeGeneralModal({
+export default function KneeGeneralModal({
   onAddText,
   onClose
-}: PatientXrayKneeGeneralModalProps): React.JSX.Element {
+}: KneeGeneralModalProps): React.JSX.Element {
   const [boneDestruction, setBoneDestruction] =
     useState<KneeBoneDestruction>(DEFAULT_BONE_DESTRUCTION)
   const [congruence, setCongruence] = useState<KneeCongruence>(DEFAULT_CONGRUENCE)

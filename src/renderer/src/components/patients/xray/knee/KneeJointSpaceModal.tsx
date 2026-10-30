@@ -6,7 +6,7 @@ import MarkerSelect from '../../../ui/MarkerSelect'
 import kneeLeftImage from '../../../../assets/knee/knee-left.jpg'
 import kneeRightImage from '../../../../assets/knee/knee-right.jpg'
 
-interface PatientXrayKneeJointSpaceModalProps {
+interface KneeJointSpaceModalProps {
   onAddText: (text: string) => void
   onClose: () => void
 }
@@ -108,10 +108,10 @@ function CharacterChoice<T extends string>({
   )
 }
 
-export default function PatientXrayKneeJointSpaceModal({
+export default function KneeJointSpaceModal({
   onAddText,
   onClose
-}: PatientXrayKneeJointSpaceModalProps): React.JSX.Element {
+}: KneeJointSpaceModalProps): React.JSX.Element {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') onClose()

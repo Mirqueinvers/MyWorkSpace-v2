@@ -13,7 +13,7 @@ import { type JointSpacePointPlace } from './description/common'
 import MarkerSelect from '../../../ui/MarkerSelect'
 import patellaImage from '../../../../assets/knee/patella.jpg'
 
-interface PatientXrayKneePatellaModalProps {
+interface KneePatellaModalProps {
   onAddText: (text: string) => void
   onClose: () => void
 }
@@ -104,10 +104,10 @@ function PatellaOsteophyteMarker({
   )
 }
 
-export default function PatientXrayKneePatellaModal({
+export default function KneePatellaModal({
   onAddText,
   onClose
-}: PatientXrayKneePatellaModalProps): React.JSX.Element {
+}: KneePatellaModalProps): React.JSX.Element {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') onClose()
@@ -165,7 +165,6 @@ export default function PatientXrayKneePatellaModal({
       aria-label="Надколенник"
       className="fixed inset-0 z-[60] flex items-center justify-center bg-neutral-900/40 p-4"
     >
-
       <div className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
         <header className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
           <button

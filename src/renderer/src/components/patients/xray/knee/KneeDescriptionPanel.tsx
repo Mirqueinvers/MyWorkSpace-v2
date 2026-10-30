@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import PatientXrayKneeGeneralModal from './PatientXrayKneeGeneralModal'
-import PatientXrayKneeJointSpaceModal from './PatientXrayKneeJointSpaceModal'
-import PatientXrayKneeJointSurfacesModal from './PatientXrayKneeJointSurfacesModal'
-import PatientXrayKneeOsteophytesModal from './PatientXrayKneeOsteophytesModal'
-import PatientXrayKneePatellaModal from './PatientXrayKneePatellaModal'
+import KneeGeneralModal from './KneeGeneralModal'
+import KneeJointSpaceModal from './KneeJointSpaceModal'
+import KneeJointSurfacesModal from './KneeJointSurfacesModal'
+import KneeOsteophytesModal from './KneeOsteophytesModal'
+import KneePatellaModal from './KneePatellaModal'
 
-export interface PatientXrayKneeDescriptionPanelProps {
+export interface KneeDescriptionPanelProps {
   onAddText: (text: string) => void
   onStackedOpenChange: (open: boolean) => void
 }
@@ -15,10 +15,10 @@ const sectionButtonClassName =
   'text-sm font-medium text-neutral-700 outline-none transition-colors duration-100 ' +
   'hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-sky-300'
 
-export default function PatientXrayKneeDescriptionPanel({
+export default function KneeDescriptionPanel({
   onAddText,
   onStackedOpenChange
-}: PatientXrayKneeDescriptionPanelProps): React.JSX.Element {
+}: KneeDescriptionPanelProps): React.JSX.Element {
   const [generalOpen, setGeneralOpen] = useState(false)
   const [jointSpaceOpen, setJointSpaceOpen] = useState(false)
   const [jointSurfacesOpen, setJointSurfacesOpen] = useState(false)
@@ -73,32 +73,23 @@ export default function PatientXrayKneeDescriptionPanel({
       </div>
 
       {generalOpen && (
-        <PatientXrayKneeGeneralModal onAddText={onAddText} onClose={() => setGeneralOpen(false)} />
+        <KneeGeneralModal onAddText={onAddText} onClose={() => setGeneralOpen(false)} />
       )}
 
       {jointSpaceOpen && (
-        <PatientXrayKneeJointSpaceModal
-          onAddText={onAddText}
-          onClose={() => setJointSpaceOpen(false)}
-        />
+        <KneeJointSpaceModal onAddText={onAddText} onClose={() => setJointSpaceOpen(false)} />
       )}
 
       {jointSurfacesOpen && (
-        <PatientXrayKneeJointSurfacesModal
-          onAddText={onAddText}
-          onClose={() => setJointSurfacesOpen(false)}
-        />
+        <KneeJointSurfacesModal onAddText={onAddText} onClose={() => setJointSurfacesOpen(false)} />
       )}
 
       {osteophytesOpen && (
-        <PatientXrayKneeOsteophytesModal
-          onAddText={onAddText}
-          onClose={() => setOsteophytesOpen(false)}
-        />
+        <KneeOsteophytesModal onAddText={onAddText} onClose={() => setOsteophytesOpen(false)} />
       )}
 
       {patellaOpen && (
-        <PatientXrayKneePatellaModal onAddText={onAddText} onClose={() => setPatellaOpen(false)} />
+        <KneePatellaModal onAddText={onAddText} onClose={() => setPatellaOpen(false)} />
       )}
     </>
   )

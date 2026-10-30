@@ -10,7 +10,7 @@ import MarkerSelect, { MarkerRangeSelect } from '../../../ui/MarkerSelect'
 import kneeLeftImage from '../../../../assets/knee/knee-left.jpg'
 import kneeRightImage from '../../../../assets/knee/knee-right.jpg'
 
-interface PatientXrayKneeJointSurfacesModalProps {
+interface KneeJointSurfacesModalProps {
   onAddText: (text: string) => void
   onClose: () => void
 }
@@ -197,10 +197,10 @@ function JointSurfacePointMarkers({
   )
 }
 
-export default function PatientXrayKneeJointSurfacesModal({
+export default function KneeJointSurfacesModal({
   onAddText,
   onClose
-}: PatientXrayKneeJointSurfacesModalProps): React.JSX.Element {
+}: KneeJointSurfacesModalProps): React.JSX.Element {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') onClose()

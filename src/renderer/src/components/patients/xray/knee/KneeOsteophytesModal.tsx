@@ -15,7 +15,7 @@ import MarkerSelect from '../../../ui/MarkerSelect'
 import kneeLeftImage from '../../../../assets/knee/knee-left.jpg'
 import kneeRightImage from '../../../../assets/knee/knee-right.jpg'
 
-interface PatientXrayKneeOsteophytesModalProps {
+interface KneeOsteophytesModalProps {
   onAddText: (text: string) => void
   onClose: () => void
 }
@@ -160,10 +160,10 @@ function OsteophyteTubercleMarker({
   )
 }
 
-export default function PatientXrayKneeOsteophytesModal({
+export default function KneeOsteophytesModal({
   onAddText,
   onClose
-}: PatientXrayKneeOsteophytesModalProps): React.JSX.Element {
+}: KneeOsteophytesModalProps): React.JSX.Element {
   // Escape closes the window; the detail window under it steps aside while this one is open.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
