@@ -24,9 +24,10 @@ const lateralisationMarkClassName =
  * pole 3 cm above the middle of the picture, the lower one 5 cm below it and 2 cm off the middle,
  * mirrored across the centre of a half because the two halves are one picture mirrored.
  */
-const upperPolePosition = 'top-[calc(50%_-_3cm)] left-1/2'
-const lowerPolePositionLeftHalf = 'top-[calc(50%_+_5cm)] left-[calc(50%_-_2cm)]'
-const lowerPolePositionRightHalf = 'top-[calc(50%_+_5cm)] left-[calc(50%_+_2cm)]'
+const upperPolePositionLeftHalf = 'top-[calc(50%_-_4cm)] left-[calc(50%_-_1cm)]'
+const upperPolePositionRightHalf = 'top-[calc(50%_-_4cm)] left-[calc(50%_+_1cm)]'
+const lowerPolePositionLeftHalf = 'top-[calc(50%_+_5.8cm)] left-[calc(50%_-_2.5cm)]'
+const lowerPolePositionRightHalf = 'top-[calc(50%_+_5.8cm)] left-[calc(50%_+_2.5cm)]'
 
 /**
  * The four points of the window: the upper and the lower pole of each patella. A point is named by the
@@ -162,7 +163,7 @@ export default function PatientXrayKneePatellaModal({
             <PatellaOsteophyteMarker
               point="rightUpper"
               caption="верхнего полюса правого надколенника"
-              position={upperPolePosition}
+              position={upperPolePositionRightHalf}
               align="start"
               value={osteophytes.rightUpper}
               onChange={setPoleSize}
@@ -188,7 +189,7 @@ export default function PatientXrayKneePatellaModal({
             <PatellaOsteophyteMarker
               point="leftUpper"
               caption="верхнего полюса левого надколенника"
-              position={upperPolePosition}
+              position={upperPolePositionLeftHalf}
               align="end"
               value={osteophytes.leftUpper}
               onChange={setPoleSize}
