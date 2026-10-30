@@ -37,7 +37,8 @@ const upperPolePositionRightHalf = 'top-[calc(50%_-_4cm)] left-[calc(50%_+_1cm)]
 const lowerPolePositionLeftHalf = 'top-[calc(50%_+_5.8cm)] left-[calc(50%_-_2.5cm)]'
 const lowerPolePositionRightHalf = 'top-[calc(50%_+_5.8cm)] left-[calc(50%_+_2.5cm)]'
 
-const jointSpacePosition = 'top-1/2 left-1/2'
+const jointSpacePositionLeftHalf = 'top-1/2 left-[calc(50%_+_0.6cm)]'
+const jointSpacePositionRightHalf = 'top-1/2 left-[calc(50%_-_0.6cm)]'
 
 type PatellaOsteophytePointId = 'rightUpper' | 'rightLower' | 'leftUpper' | 'leftLower'
 
@@ -207,7 +208,7 @@ export default function KneePatellaModal({
               options={JOINT_SPACE_DESCRIPTIONS}
               value={jointSpace.right}
               onChange={(description) => setJointSpaceValue('right', description)}
-              className={jointSpacePosition}
+              className={jointSpacePositionLeftHalf}
             />
             <PatellaOsteophyteMarker
               point="rightUpper"
@@ -238,7 +239,7 @@ export default function KneePatellaModal({
               options={JOINT_SPACE_DESCRIPTIONS}
               value={jointSpace.left}
               onChange={(description) => setJointSpaceValue('left', description)}
-              className={jointSpacePosition}
+              className={jointSpacePositionRightHalf}
               align="end"
             />
             <PatellaOsteophyteMarker

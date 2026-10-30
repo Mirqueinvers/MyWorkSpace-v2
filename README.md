@@ -170,8 +170,9 @@ implementation that drifts from the contract does not compile. Channels are name
   `components/patients/xray/knee/description/` (`jointSpace.ts`, `jointSurfaces.ts`, `osteophytes.ts`,
   `patella.ts`, `general.ts`, sharing the vocabulary of `common.ts`). The patella window shows the axial
   radiograph on the right half
-  and its mirrored copy on the left one, with the joint space of each patella circled in the centre
-  of its half (the four degrees of the knee joints window) and the upper and the lower pole of each
+  and its mirrored copy on the left one, with the joint space of each patella circled just inside the
+  centre of its half, towards the seam between the two pictures (the four degrees of the knee joints
+  window) and the upper and the lower pole of each
   patella marked by the osteophyte sizes. The general
   window is a card of five button groups — «Костно-деструктивные изменения», «Конгруэнтность»,
   «Подвывих», «Сторона», «Эндопротез» — and its phrase never comes out empty: the first two
