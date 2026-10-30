@@ -5,18 +5,6 @@ import { parseRmisPatientId } from '@shared/rmis'
 import { maskDisplayDate, toDisplayDateInput, validateDisplayDate } from '../../lib/calendar'
 import ConfirmDialog from '../ui/ConfirmDialog'
 
-/**
- * Дата рождения вводится и показывается в формате ДД.ММ.ГГГГ — тем же набором помощников,
- * что и дата исследования в форме нового снимка (maskDisplayDate / toDisplayDateInput /
- * validateDisplayDate в lib/calendar.ts): формат у полей один, и проверка у него общая.
- * Хранится дата рождения при этом иначе — восемью цифрами ДДММГГГГ (main/patients.ts).
- */
-
-/**
- * Текст ошибки для поля «id пациента в РМИС» или null, если значение корректно либо
- * не заполнено. Принимаем и голый id, и ссылку из браузера: id из неё достаёт
- * parseRmisPatientId — ту же проверку повторяет main перед записью в базу.
- */
 function validateRmisPatientId(value: string): string | null {
   if (value.trim().length === 0) return null
   return parseRmisPatientId(value) === null
@@ -24,13 +12,6 @@ function validateRmisPatientId(value: string): string | null {
     : null
 }
 
-/**
- * Приводит содержимое поля к одному id: ссылку из РМИС вставляют целиком, а в поле
- * должен остаться только id — иначе в нём висела бы ссылка на ~1.8 КБ.
- *
- * Если id в строке не распознан, значение не трогаем: иначе нельзя было бы набрать
- * цифры по одной или исправить опечатку. Такое значение подсветит валидация.
- */
 function toRmisPatientIdField(raw: string): string {
   const patientId = parseRmisPatientId(raw)
   return patientId === null ? raw : String(patientId)
@@ -38,26 +19,14 @@ function toRmisPatientIdField(raw: string): string {
 
 interface PatientFormCommonProps {
   onClose: () => void
-  /** Сохранение прошло: карточка показывает данные, а выдача поиска — новую строку. */
   onSaved: (patient: PatientDto) => void
 }
 
-/**
- * Модальное окно открывается в двух случаях: правка карточки пациента
- * (иконка карандаша) и создание нового (кнопка «Добавить пациента» в пустой выдаче
- * поиска). Поля, маски и проверки у них общие, различаются заголовок, признак
- * «можно сохранять» и вызываемый метод.
- *
- * Удаление есть только у правки: карточку открывают, чтобы посмотреть и поправить
- * данные, а убрать пациента можно оттуда же. У ветки создания обратного действия нет —
- * удалять в ней нечего, поэтому onDeleted обязателен именно у правки.
- */
 type PatientFormModalProps =
   | (PatientFormCommonProps & { mode: 'create' })
   | (PatientFormCommonProps & {
       mode: 'edit'
       patient: PatientDto
-      /** Пациент удалён: карточка закрывается, выдача поиска убирает строку. */
       onDeleted: () => void
     })
 
@@ -72,13 +41,11 @@ const submitButtonClassName =
   'rounded-md bg-sky-700 px-3 py-1.5 text-sm font-medium text-white outline-none transition-colors ' +
   'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300 ' +
   'disabled:cursor-default disabled:bg-neutral-300'
-/** Удаление необратимо, поэтому кнопка красная — как «✕» у напоминаний. */
 const deleteButtonClassName =
   'rounded-md px-3 py-1.5 text-sm font-medium text-red-600 outline-none transition-colors ' +
   'duration-100 hover:bg-red-50 hover:text-red-700 focus-visible:ring-2 focus-visible:ring-red-300 ' +
   'disabled:cursor-default disabled:opacity-40'
 
-/** Модальное окно формы пациента: ФИО, дата рождения, адрес и id пациента в РМИС. */
 export default function PatientFormModal(props: PatientFormModalProps): React.JSX.Element {
   const { onClose, onSaved } = props
   const patient = props.mode === 'edit' ? props.patient : null
@@ -90,28 +57,18 @@ export default function PatientFormModal(props: PatientFormModalProps): React.JS
   const [patronymic, setPatronymic] = useState(patient?.patronymic ?? '')
   const [birthDate, setBirthDate] = useState(() => toDisplayDateInput(patient?.birthDate ?? ''))
   const [address, setAddress] = useState(patient?.address ?? '')
-  // Поле показывает id числом и само «съедает» вставленную ссылку (см.
-  // toRmisPatientIdField): в v1 в этой колонке лежала ссылка целиком.
   const [rmisPatientId, setRmisPatientId] = useState(
     patient !== null && patient.rmisPatientId !== null ? String(patient.rmisPatientId) : ''
   )
-  /** Показываем ошибку даты только после того, как поле покинули или пытались сохранить. */
   const [birthDateTouched, setBirthDateTouched] = useState(false)
-  /** То же для поля РМИС: подсвечиваем его после ухода из поля или попытки сохранить. */
   const [rmisPatientIdTouched, setRmisPatientIdTouched] = useState(false)
   const [saving, setSaving] = useState(false)
-  /** Идёт удаление: окно и кнопки ждут ответа main. */
   const [deleting, setDeleting] = useState(false)
-  /** Открыто подтверждение удаления (см. components/ui/ConfirmDialog.tsx). */
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  /** Пока идёт запрос, окно не закрывают и форму не отправляют. */
   const busy = saving || deleting
 
-  // Escape закрывает окно, как и в списке запланированных напоминаний. Открытое
-  // подтверждение удаления перехватывает Escape само — иначе один Esc закрыл бы и его,
-  // и форму под ним.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape' && !busy && !confirmingDelete) onClose()
@@ -129,9 +86,6 @@ export default function PatientFormModal(props: PatientFormModalProps): React.JS
     rmisPatientId: rmisPatientId.trim()
   }
 
-  // При правке пустое сохранение бессмысленно: кнопка оживает только после реальной
-  // правки. При создании — после заполнения обязательных полей (ФИО и дата рождения),
-  // адрес и id РМИС необязательны.
   const isDirty =
     patient !== null &&
     (input.lastName !== patient.lastName ||
@@ -152,11 +106,6 @@ export default function PatientFormModal(props: PatientFormModalProps): React.JS
   const showRmisPatientIdError = rmisPatientIdTouched && rmisPatientIdError !== null
   const canSubmit = !busy && (isEditing ? isDirty : requiredFieldsFilled)
 
-  /**
-   * Удаляет пациента и закрывает окно: карточку снимает onDeleted, а плашку «Пациент
-   * удалён» показывает экран поиска — карточки к тому моменту уже нет на экране.
-   * Подтверждение обязательно: строка из базы исчезает безвозвратно.
-   */
   const handleDelete = async (): Promise<void> => {
     if (deleting || patient === null || onDeleted === null) return
 
@@ -168,8 +117,6 @@ export default function PatientFormModal(props: PatientFormModalProps): React.JS
     } catch (cause) {
       console.error('[patients] не удалось удалить пациента:', cause)
       setError('Не удалось удалить пациента. Попробуйте ещё раз.')
-      // Окно подтверждения закрываем: его вопрос уже неактуален, а текст ошибки
-      // виден в самой форме — поверх неё диалог только мешал бы.
       setConfirmingDelete(false)
     } finally {
       setDeleting(false)
@@ -180,7 +127,6 @@ export default function PatientFormModal(props: PatientFormModalProps): React.JS
     event.preventDefault()
     if (!canSubmit) return
 
-    // Дату и id проверяем повторно: пользователь мог отправить форму, не покидая поле.
     if (birthDateError !== null || rmisPatientIdError !== null) {
       if (birthDateError !== null) setBirthDateTouched(true)
       if (rmisPatientIdError !== null) setRmisPatientIdTouched(true)
@@ -190,7 +136,6 @@ export default function PatientFormModal(props: PatientFormModalProps): React.JS
     setSaving(true)
     setError(null)
     try {
-      // Пациент создаётся или сохраняется в собственной таблице v2 (main/patients.ts).
       const saved =
         patient === null
           ? await window.api.patients.add(input)
@@ -211,7 +156,6 @@ export default function PatientFormModal(props: PatientFormModalProps): React.JS
     }
   }
 
-  /** ФИО для вопроса подтверждения: спрашиваем про сохранённую строку — удаляется она. */
   const patientName =
     patient === null
       ? ''
@@ -338,8 +282,6 @@ export default function PatientFormModal(props: PatientFormModalProps): React.JS
                   (isEditing ? 'justify-between' : 'justify-end')
                 }
               >
-                {/* Удаление — слева, отдельно от «Отмена»/«Сохранить»: его не нажать
-                по ошибке, когда целился в сохранение. */}
                 {isEditing && (
                   <button
                     type="button"
@@ -370,9 +312,6 @@ export default function PatientFormModal(props: PatientFormModalProps): React.JS
         document.body
       )}
 
-      {/* Подтверждение удаления — отдельным окном, а не внутри разметки формы: порталы
-          React пробрасывают события по дереву компонентов, поэтому клик по диалогу
-          доходил бы до оверлея формы и закрывал её. */}
       {confirmingDelete && (
         <ConfirmDialog
           title="Удалить пациента?"

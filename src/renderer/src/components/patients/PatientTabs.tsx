@@ -101,24 +101,20 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
     else if (event.key === 'Home') nextIndex = 0
     else if (event.key === 'End') nextIndex = count - 1
     if (nextIndex === null) return
-    // Otherwise the browser scrolls the window with the arrow instead of switching the section.
     event.preventDefault()
     selectTab(nextIndex)
   }
 
   return (
     <div className="mt-6 flex min-h-0 flex-1 flex-col">
-      {/* The strip: its own border and light background, with the content window as a card of its own below. */}
       <div
         role="tablist"
         aria-label="Разделы карты пациента"
         onKeyDown={handleKeyDown}
-        // flex-wrap: a narrow window wraps the tabs into a second row instead of cutting them off.
         className="flex shrink-0 flex-wrap items-center gap-1 rounded-xl border border-neutral-200 bg-neutral-50 p-1"
       >
         {PATIENT_TABS.map((tab, index) => {
           const isActive = tab.id === activeId
-          // Only «Рентген» has a counter: the other sections have no data yet.
           const count = tab.id === 'xray' ? xrayCount : null
           return (
             <button
@@ -131,7 +127,6 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
               id={`patient-tab-${tab.id}`}
               aria-selected={isActive}
               aria-controls={`patient-tabpanel-${tab.id}`}
-              // The tab name repeats the badge digit in words: «Рентген, исследований: 3».
               aria-label={count === null ? undefined : `${tab.label}, исследований: ${count}`}
               tabIndex={isActive ? 0 : -1}
               onClick={() => selectTab(index)}
@@ -144,8 +139,6 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
         })}
       </div>
 
-      {/* The button stands between the strip and the window, where both the section and its data show,
-          and only «Рентген» gets it: the other sections would offer an action they do not have. */}
       {activeTab.id === 'xray' && (
         <div className="mt-3 flex shrink-0 items-center justify-end">
           <button
@@ -158,10 +151,6 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
         </div>
       )}
 
-      {/* Scrolling belongs to the content inside the window, which keeps its py-4: the scroll top then runs
-          along the table header, so the header stays put and the rows pass under it. The horizontal px-4 is
-          the content's, so the scrollbar does not eat into the field. tabIndex={0} plus a visible ring keep
-          the window keyboard-reachable, and no-scrollbar hides the bar that would read as a table column. */}
       <div
         role="tabpanel"
         id={`patient-tabpanel-${activeTab.id}`}
@@ -188,8 +177,6 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
         </div>
       </div>
 
-      {/* The new-study form over the patient card. After saving, the section re-reads the list quietly
-          (refreshXray): the row appears under its date, the badge updates, the window closes. */}
       {isAddingStudy && (
         <PatientXrayStudyFormModal
           patientId={patientId}
@@ -202,7 +189,6 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
         />
       )}
 
-      {/* The toast renders through a portal into body — here is only its mount point. */}
       <Toast toast={toast} />
     </div>
   )

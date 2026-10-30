@@ -9,7 +9,6 @@ function fullName(patient: PatientDto): string {
   return [patient.lastName, patient.firstName, patient.patronymic].filter(Boolean).join(' ')
 }
 
-/** Кнопка добавления пациента: та же, что «Сохранить» в форме, — действия равнозначные. */
 const addButtonClassName =
   'rounded-md bg-sky-700 px-3 py-1.5 text-sm font-medium text-white outline-none transition-colors ' +
   'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300'
@@ -38,18 +37,10 @@ export default function PatientsView(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null)
   const [selectedPatient, setSelectedPatient] = useState<PatientDto | null>(null)
   const [patientCount, setPatientCount] = useState<number | null>(null)
-  /** Открыта форма нового пациента (кнопка «Добавить пациента»). */
   const [isAdding, setIsAdding] = useState(false)
-  /** Номер последнего запущенного поиска: ответы могут прийти не в том порядке. */
   const requestIdRef = useRef(0)
-  /**
-   * Плашка «Пациент удалён». Живёт здесь, а не в карточке: удаление закрывает карточку,
-   * и её собственный Toast исчез бы с экрана раньше, чем пользователь его увидел.
-   */
   const { toast, showToast } = useToast()
 
-  // Пустая база (данные из v1 ещё не перенесены) — предупреждаем сразу,
-  // не дожидаясь пустой выдачи поиска, которая выглядит как «ничего не найдено».
   useEffect(() => {
     let cancelled = false
 
@@ -77,7 +68,6 @@ export default function PatientsView(): React.JSX.Element {
       return
     }
 
-    // Два быстрых запроса подряд: применяем ответ только последнего из них.
     const requestId = (requestIdRef.current += 1)
     setIsSearching(true)
     setError(null)
@@ -100,8 +90,6 @@ export default function PatientsView(): React.JSX.Element {
     void runSearch()
   }
 
-  // Правки карточки применяем и к открытой карте, и к выдаче поиска: вернувшись
-  // «назад», пользователь видит обновлённую строку без повторного запроса.
   const handlePatientUpdated = useCallback((updated: PatientDto): void => {
     setSelectedPatient(updated)
     setResult((current) =>
@@ -114,8 +102,6 @@ export default function PatientsView(): React.JSX.Element {
     )
   }, [])
 
-  // Добавленного пациента показываем в выдаче и сразу открываем его карточку: вернувшись
-  // «назад», пользователь видит новую строку и предложение добавить её не появляется снова.
   const handlePatientAdded = useCallback((created: PatientDto): void => {
     setIsAdding(false)
     setResult((current) =>
@@ -123,13 +109,10 @@ export default function PatientsView(): React.JSX.Element {
         ? { total: 1, items: [created] }
         : { total: current.total + 1, items: [created, ...current.items] }
     )
-    // Раньше база была пуста — после первого пациента баннер про импорт из v1 не нужен.
     setPatientCount((current) => (current === null ? null : current + 1))
     setSelectedPatient(created)
   }, [])
 
-  // Пациента удалили: убираем его строку из выдачи, возвращаемся к поиску и показываем
-  // плашку. Счётчик уменьшаем — по нему решается, показывать ли баннер о пустой базе.
   const handlePatientDeleted = useCallback(
     (id: number): void => {
       setResult((current) =>
@@ -153,8 +136,6 @@ export default function PatientsView(): React.JSX.Element {
   if (error !== null) {
     results = <p className="text-sm text-red-600">{error}</p>
   } else if (result !== null && result.total === 0) {
-    // Пациента нет в базе — скорее всего он ещё не заведён, и добавить его можно прямо
-    // отсюда, не уходя из поиска.
     results = (
       <div className="flex flex-col items-start gap-3">
         <p className="text-sm text-neutral-500">Ничего не найдено.</p>
@@ -215,7 +196,6 @@ export default function PatientsView(): React.JSX.Element {
   }
 
   return (
-    // Поиск закреплён сверху (отступ ~3 см), прокручивается только выдача под ним.
     <div className="flex h-full w-full max-w-2xl flex-col pt-28">
       <div className="shrink-0">
         <form role="search" onSubmit={handleSubmit}>
@@ -259,7 +239,6 @@ export default function PatientsView(): React.JSX.Element {
             База пациентов пуста: данные из v1 ещё не перенесены. Импорт выполняется командой{' '}
             <span className="font-mono">npm run db:import</span>.
           </p>
-          {/* Пока база пуста, пациента можно завести и не дожидаясь переноса из v1. */}
           <button type="button" onClick={() => setIsAdding(true)} className={addButtonClassName}>
             Добавить пациента
           </button>
@@ -268,7 +247,6 @@ export default function PatientsView(): React.JSX.Element {
 
       {hasSearched && <div className="mt-5 flex min-h-0 flex-1 flex-col">{results}</div>}
 
-      {/* Форма нового пациента — то же окно, что правит карточку, только в режиме создания. */}
       {isAdding && (
         <PatientFormModal
           mode="create"
@@ -277,8 +255,6 @@ export default function PatientsView(): React.JSX.Element {
         />
       )}
 
-      {/* Плашка рендерится порталом в body — здесь только точка её монтирования: удаление
-          возвращает на этот экран, поэтому плашка «Пациент удалён» живёт здесь. */}
       <Toast toast={toast} />
     </div>
   )

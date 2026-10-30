@@ -1,19 +1,9 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 
-/**
- * Сколько подсказок показываем разом. Список — это врачи, которые уже направляли
- * исследования (в v1 их было 13), и задача подсказки — подставить знакомое значение,
- * а не показать справочник: лишние строки только отодвигают нужную.
- */
 const MAX_SUGGESTIONS = 5
 
 const YO = /ё/g
 
-/**
- * Приведение к виду, по которому сравниваем подсказки: регистр и «ё»/«е» мешать не должны
- * (врач может набрать «Фл дообследование» вместо «ФЛ»). Правило то же, что у поиска
- * пациентов в src/main/patients.ts, — сравниваем по нему, не показывая нормализованное.
- */
 function normalize(value: string): string {
   return value.toLocaleLowerCase('ru').replace(YO, 'е')
 }
@@ -24,28 +14,11 @@ const inputClassName =
   'disabled:cursor-default disabled:bg-neutral-100'
 
 interface PatientXrayReferredByPickerProps {
-  /** Что в поле: значение можно набрать руками, подсказка лишь подставляет его целиком. */
   value: string
   onChange: (value: string) => void
-  /** Идёт сохранение: поле ждёт ответа main. */
   disabled?: boolean
 }
 
-/**
- * Поле «Направил» с подсказками: кто уже направлял исследования раньше, — уникальные
- * значения referred_by из базы (см. listReferredBy в src/main/xray.ts).
- *
- * Список не «запоминается» отдельно: каждое заведённое исследование приносит в подсказки
- * своё значение, поэтому новое имя врача появится здесь со следующего открытия формы.
- * Отсюда же берутся врачи из v1 — «Хирург», «Терапевт», «ФЛ дообследование» и остальные.
- *
- * Подсказки — удобство, а не обязательное условие: если список не загрузился, поле работает
- * обычным текстовым вводом, и подставлять ничего не мешает.
- *
- * Разметка — по правилам роли combobox: поле объявляет список через aria-controls и
- * подсказывает активный пункт через aria-activedescendant, а сам список остаётся listbox'ом
- * без фокуса (фокус всё время в поле — так подсказку выбирают и мышью, и стрелками).
- */
 export default function PatientXrayReferredByPicker({
   value,
   onChange,
@@ -53,9 +26,7 @@ export default function PatientXrayReferredByPicker({
 }: PatientXrayReferredByPickerProps): React.JSX.Element {
   const [options, setOptions] = useState<string[]>([])
   const [open, setOpen] = useState(false)
-  /** Номер подсвеченной подсказки; -1 — ничего не выбрано, значение набирают руками. */
   const [activeIndex, setActiveIndex] = useState(-1)
-  /** id списка подсказок: их пишет useId, чтобы у двух форм на экране id не совпали. */
   const listId = useId()
 
   useEffect(() => {
@@ -81,7 +52,6 @@ export default function PatientXrayReferredByPicker({
       options
         .filter((option) => {
           const candidate = normalize(option)
-          // Точное совпадение не подсказываем: подставлять в поле то, что в нём уже стоит, незачем.
           return candidate !== query && (query.length === 0 || candidate.includes(query))
         })
         .slice(0, MAX_SUGGESTIONS),
@@ -100,7 +70,6 @@ export default function PatientXrayReferredByPicker({
   }
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
-    // Стрелки двигают подсказку по кругу: список короткий, и «за краем» искать нечего.
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       if (suggestions.length === 0) return
       event.preventDefault()
@@ -116,17 +85,13 @@ export default function PatientXrayReferredByPicker({
 
     if (event.key === 'Enter') {
       const option = activeIndex >= 0 ? suggestions[activeIndex] : undefined
-      // Подсказка не выбрана — Enter отправляет форму, как обычно.
       if (option === undefined) return
-      // Иначе Enter подставил бы врача и заодно сохранил исследование.
       event.preventDefault()
       select(option)
       return
     }
 
     if (event.key === 'Escape' && isOpen) {
-      // Открытые подсказки съедают Escape: он закрывает их, а не форму. Дальше событие не
-      // идёт — окно слушает Escape на window и без этого закрылось бы вместе с подсказками.
       event.stopPropagation()
       close()
     }
@@ -141,7 +106,6 @@ export default function PatientXrayReferredByPicker({
         aria-controls={isOpen ? listId : undefined}
         aria-autocomplete="list"
         aria-activedescendant={isOpen && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
-        // Браузерное автозаполнение перебивало бы подсказки прошлыми значениями формы.
         autoComplete="off"
         spellCheck={false}
         value={value}
@@ -163,12 +127,8 @@ export default function PatientXrayReferredByPicker({
           id={listId}
           role="listbox"
           aria-label="Кто уже направлял исследования"
-          // Клик по подсказке не должен уводить фокус из поля: иначе подсказки закрылись бы
-          // по onBlur раньше, чем придёт клик.
           onMouseDown={(event) => event.preventDefault()}
           className={
-            // Поле стоит в нижнем ряду формы, поэтому список раскрывается вверх: вниз его
-            // подрезал бы нижний край окна.
             'absolute bottom-full z-10 mb-1 w-full overflow-hidden rounded-md border ' +
             'border-neutral-200 bg-white py-1 shadow-lg shadow-neutral-900/5'
           }

@@ -9,13 +9,10 @@ import Toast from '../ui/Toast'
 interface PatientCardProps {
   patient: PatientDto
   onBack: () => void
-  /** Правки сохранены: карточка и выдача поиска обновляются на месте. */
   onUpdated: (patient: PatientDto) => void
-  /** Пациент удалён: карточка закрывается, поиск убирает строку и показывает плашку. */
   onDeleted: (id: number) => void
 }
 
-/** Дата рождения из main приходит в формате ДД.ММ.ГГГГ (см. formatBirthDate в main/patients.ts). */
 const BIRTH_DATE = /^(\d{2})\.(\d{2})\.(\d{4})$/
 
 function BackIcon(): React.JSX.Element {
@@ -54,13 +51,6 @@ function EditIcon(): React.JSX.Element {
   )
 }
 
-/**
- * Кнопки РМИС и подписи к ним — в порядке показа в карточке.
- *
- * «Услуга» открывает создание услуги из общего реестра, «Карта пациента» — дерево
- * случаев пациента, «БЦА» — создание услуги внутри карты пациента. Адреса собираются
- * из id пациента (src/shared/rmis.ts): в базе лежит только id, шаблоны ссылок — код.
- */
 const RMIS_BUTTONS: ReadonlyArray<readonly [RmisLinkKind, string]> = [
   ['service', 'Услуга'],
   ['card', 'Карта пациента'],
@@ -69,11 +59,6 @@ const RMIS_BUTTONS: ReadonlyArray<readonly [RmisLinkKind, string]> = [
 
 const RMIS_DISABLED_TITLE = 'ID пациента в РМИС не заполнен — добавьте его в правке карточки'
 
-/**
- * Открывает ссылку РМИС в системном браузере: клик перехватывает setWindowOpenHandler
- * в main (shell.openExternal). Если id не заполнен, кнопки серые и не кликаются —
- * состояние видно сразу.
- */
 function RmisButtons({ patientId }: { patientId: number | null }): React.JSX.Element {
   const links = patientId === null ? null : buildRmisLinks(patientId)
   const baseClassName =
@@ -116,7 +101,6 @@ function RmisButtons({ patientId }: { patientId: number | null }): React.JSX.Ele
   )
 }
 
-/** Полных лет на сегодня; null — если формат даты незнакомый. */
 function getAge(birthDate: string, today: Date = new Date()): number | null {
   const match = BIRTH_DATE.exec(birthDate)
   if (match === null) return null
@@ -126,7 +110,6 @@ function getAge(birthDate: string, today: Date = new Date()): number | null {
   const year = Number(match[3])
 
   let age = today.getFullYear() - year
-  // День рождения в этом году ещё не наступил — год не засчитываем.
   const monthDiff = today.getMonth() + 1 - month
   if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < day)) age -= 1
 
@@ -140,7 +123,6 @@ export default function PatientCard({
   onDeleted
 }: PatientCardProps): React.JSX.Element {
   const [isEditing, setIsEditing] = useState(false)
-  // Плашка подтверждения копирования: текст показываем и гасим её через useToast.
   const { toast, showToast } = useToast()
 
   const name = [patient.lastName, patient.firstName, patient.patronymic].filter(Boolean).join(' ')
@@ -148,8 +130,6 @@ export default function PatientCard({
   const birthDateLabel =
     age === null ? patient.birthDate || '—' : `${patient.birthDate} (${age} лет)`
 
-  // Ключ для копирования: инициалы в нижнем регистре + дата рождения без точек
-  // (Кузнецов Дмитрий Юрьевич 12.10.1990 → кдю12101990).
   const copyKey =
     [patient.lastName, patient.firstName, patient.patronymic]
       .filter(Boolean)
@@ -157,8 +137,6 @@ export default function PatientCard({
       .join('') + patient.birthDate.replace(/\D/g, '')
 
   const handleCopy = (): void => {
-    // Плашка появляется только по факту успеха: буфер обмена может быть недоступен,
-    // и тогда пользователь получает не «копирование», а честное сообщение об ошибке.
     navigator.clipboard.writeText(copyKey).then(
       () => showToast({ tone: 'success', text: 'Ключ скопирован' }),
       (cause) => {
@@ -169,9 +147,6 @@ export default function PatientCard({
   }
 
   return (
-    // Карта открывается вместо поиска и занимает всю ширину рабочей области,
-    // поднимаясь выше его — без рамки, чтобы читалась как страница, а не как блок.
-    // Текст отступает от края: pt-10 сверху, px-20 по бокам, pb-6 снизу — под окном разделов.
     <div className="flex h-full w-full flex-col px-20 pt-10 pb-6">
       <div className="flex shrink-0 items-center gap-3">
         <button
@@ -188,8 +163,6 @@ export default function PatientCard({
         </button>
       </div>
 
-      {/* Шапка карточки не прокручивается: высоту делят она и окно разделов ниже,
-          которое растягивается на остаток (PatientTabs). */}
       <section className="mt-3 shrink-0">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h2
@@ -207,7 +180,6 @@ export default function PatientCard({
             >
               {birthDateLabel}
             </span>
-            {/* Правка данных пациента открывается модальным окном поверх карточки. */}
             <button
               type="button"
               aria-label="Редактировать данные пациента"
@@ -229,9 +201,6 @@ export default function PatientCard({
         <RmisButtons patientId={patient.rmisPatientId} />
       </section>
 
-      {/* Окно разделов пациента: вкладки по верхнему краю переключают содержимое
-          внутри окна, высота ограничена остатком карточки. «Рентген» читает
-          исследования пациента по его id (PatientXrayStudies). */}
       <PatientTabs patientId={patient.id} />
 
       {isEditing && (
@@ -243,14 +212,10 @@ export default function PatientCard({
             onUpdated(updated)
             setIsEditing(false)
           }}
-          // Пациента удалили: карточку снимает экран поиска (onDeleted), он же показывает
-          // плашку — самой карточки к этому моменту на экране уже нет.
           onDeleted={() => onDeleted(patient.id)}
         />
       )}
 
-      {/* Плашка рендерится порталом в body — здесь только точка её монтирования:
-          уход с карточки снимает и плашку, и её таймер. */}
       <Toast toast={toast} />
     </div>
   )

@@ -1,8 +1,3 @@
-/**
- * Choices of the general window: the bone destruction, the congruence of the articular surfaces, a tibial
- * subluxation and its side, and a prosthesis. The strings are the buttons' own, so a renamed option is
- * renamed here once.
- */
 export const KNEE_BONE_DESTRUCTION_OPTIONS = ['Не выявлены', 'Выявлены'] as const
 export const KNEE_CONGRUENCE_OPTIONS = ['Не нарушена', 'Вальгусная (Х)', 'Варусная (О)'] as const
 export const KNEE_SUBLUXATION_OPTIONS = ['Медиальный', 'Латеральный'] as const
@@ -15,10 +10,6 @@ export type KneeSubluxation = (typeof KNEE_SUBLUXATION_OPTIONS)[number]
 export type KneeSide = (typeof KNEE_SIDE_OPTIONS)[number]
 export type KneeEndoprosthesis = (typeof KNEE_ENDOPROSTHESIS_OPTIONS)[number]
 
-/**
- * The answers of the general window: the first two open on the norm, while `null` means nothing was
- * picked — the phrase then says nothing about the subluxation, its side or the prosthesis.
- */
 export interface KneeGeneralCharacteristics {
   boneDestruction: KneeBoneDestruction
   congruence: KneeCongruence
@@ -27,7 +18,6 @@ export interface KneeGeneralCharacteristics {
   endoprosthesis: KneeEndoprosthesis | null
 }
 
-/** Every phrase of the window opens with this, whichever answer the bone destruction got. */
 const KNEE_GENERAL_PREAMBLE = 'На представленных рентгенограммах обоих коленных суставов'
 
 const KNEE_BONE_DESTRUCTION_CLAUSES: Record<KneeBoneDestruction, string> = {
@@ -37,26 +27,22 @@ const KNEE_BONE_DESTRUCTION_CLAUSES: Record<KneeBoneDestruction, string> = {
 
 const KNEE_CONGRUENCE_SENTENCE = 'Конгруэнтность суставных поверхностей не нарушена.'
 
-/** The deformity as the dative after «по … типу»; `null` — the surfaces meet as they should. */
 const KNEE_DEFORMITY_TYPES: Record<KneeCongruence, string | null> = {
   'Не нарушена': null,
   'Вальгусная (Х)': 'вальгусному',
   'Варусная (О)': 'варусному'
 }
 
-/** The side of the subluxation as the genitive after «признаки … подвывиха». */
 const KNEE_SUBLUXATION_ADJECTIVES: Record<KneeSubluxation, string> = {
   Медиальный: 'медиального',
   Латеральный: 'латерального'
 }
 
-/** The side as the adverb closing the sentence about the joint («… костей справа.»). */
 const KNEE_SIDE_ADVERBS: Record<KneeSide, string> = {
   Справа: 'справа',
   Слева: 'слева'
 }
 
-/** A prosthesis gets a sentence of its own instead of a label: the joint in the genitive after «эндопротез». */
 const KNEE_ENDOPROSTHESIS_JOINTS: Record<KneeEndoprosthesis, string> = {
   Справа: 'правого коленного сустава',
   Слева: 'левого коленного сустава',
@@ -66,20 +52,12 @@ const KNEE_ENDOPROSTHESIS_JOINTS: Record<KneeEndoprosthesis, string> = {
 const KNEE_ENDOPROSTHESIS_FINDINGS =
   'признаков миграции или нарушения целостности металлоконструкции не выявлено.'
 
-/**
- * The line a prosthesis ends the phrase with: it names the knee still left to describe, so the per-knee
- * phrases of the other windows are appended under it.
- */
 const KNEE_ENDOPROSTHESIS_HEADINGS: Record<KneeEndoprosthesis, string> = {
   Справа: 'Левый коленный сустав:',
   Слева: 'Правый коленный сустав:',
   'С двух сторон': 'Правый коленный сустав:'
 }
 
-/**
- * The sentence about the joint as a whole: the deformity and the subluxation share it and the picked side
- * closes it. With neither the congruence answer is repeated as the norm.
- */
 function kneeJointSentence(
   deformityType: string | null,
   subluxationAdjective: string | null,
@@ -105,11 +83,6 @@ function kneeJointSentence(
   return KNEE_CONGRUENCE_SENTENCE
 }
 
-/**
- * The phrase of the general window: the preamble with the bone destruction, the joint itself and a picked
- * prosthesis last, followed by the line that opens the other knee. It never comes out empty, because the
- * first two answers open on their defaults.
- */
 export function kneeGeneralDescription(characteristics: KneeGeneralCharacteristics): string {
   const { boneDestruction, congruence, subluxation, side, endoprosthesis } = characteristics
 
