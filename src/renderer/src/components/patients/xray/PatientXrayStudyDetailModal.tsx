@@ -273,9 +273,13 @@ export default function PatientXrayStudyDetailModal({
           />
         )}
 
-        {/* The window of the patella: the last of the quarter, stacked the same way. It has nothing to
-            commit yet, so it takes no onAddText and leaves the field above untouched. */}
-        {patellaOpen && <PatientXrayKneePatellaModal onClose={() => setPatellaOpen(false)} />}
+        {/* The window of the patella: the last of the quarter, stacked the same way. */}
+        {patellaOpen && (
+          <PatientXrayKneePatellaModal
+            onAddText={appendDescription}
+            onClose={() => setPatellaOpen(false)}
+          />
+        )}
       </div>
     </div>,
     document.body

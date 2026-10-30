@@ -976,6 +976,88 @@ export function osteophyteTubercleDescription(notes: readonly OsteophyteTubercle
   )
 }
 
+/** The two poles of a patella a window can mark: the ends of its contour the osteophytes settle on. */
+export type PatellaPole = 'upper' | 'lower'
+
+/** Where a marked pole sits: the joint (the patient's side) and the pole of that patella. */
+export interface PatellaOsteophytePointPlace {
+  joint: JointSpacePointPlace['joint']
+  pole: PatellaPole
+}
+
+/**
+ * A described pole of a patella: its place and the size written on it, e.g. «Крупные (3-5 мм)». The
+ * sizes are the buttons' own strings (OSTEOPHYTE_SIZES), as in the osteophytes window.
+ */
+export interface PatellaOsteophyteNote extends PatellaOsteophytePointPlace {
+  description: OsteophyteSize
+}
+
+/** The poles in the order the picture is read: the upper one before the lower one. */
+const PATELLA_POLES: readonly PatellaPole[] = ['upper', 'lower']
+
+/** «в области верхнего полюса» / «в области верхнего и нижнего полюсов». */
+const PATELLA_POLE_GENITIVES: Record<PatellaPole, string> = {
+  upper: 'верхнего',
+  lower: 'нижнего'
+}
+
+const PATELLA_POLE_PLURAL_GENITIVES: Record<PatellaPole, string> = {
+  upper: 'верхних',
+  lower: 'нижних'
+}
+
+/** The patella as the subject opens the sentence: «Контур правого надколенника». */
+const PATELLA_JOINT_GENITIVES: Record<JointSpacePointPlace['joint'], string> = {
+  left: 'левого',
+  right: 'правого'
+}
+
+/**
+ * The phrase the patella window adds to the study description (PatientXrayKneePatellaModal →
+ * PatientXrayStudyDetailModal): one sentence per size, the smallest first —
+ * «Контур правого надколенника в области верхнего полюса деформирован краевыми остеофитами размерами
+ * 3–5 мм.»
+ *
+ * The poles are merged by the size written on them, as the margins are in osteophyteDescription: a pole
+ * marked on both patellae is named once, in the plural — «Контуры обоих надколенников в области верхних
+ * полюсов деформированы краевыми остеофитами размерами 1–2 мм.» Two poles of one patella keep its
+ * outline in the singular, only the pole noun goes plural. A window without a mark gives an empty string,
+ * so the empty phrase never reaches the field.
+ */
+export function patellaOsteophyteDescription(notes: readonly PatellaOsteophyteNote[]): string {
+  if (notes.length === 0) return ''
+
+  const sentences: string[] = []
+  const sizes = OSTEOPHYTE_SIZES.filter((size) => notes.some((note) => note.description === size))
+
+  for (const size of sizes) {
+    const described = notes.filter((note) => note.description === size)
+    const joints = JOINT_SURFACE_JOINTS.filter((joint) =>
+      described.some((note) => note.joint === joint)
+    )
+    const poles = PATELLA_POLES.filter((pole) => described.some((note) => note.pole === pole))
+
+    // The picture holds two poles when either patella shows both of them or both patellae show one, and
+    // only the outline of a single patella stays in the singular.
+    const mirrored = joints.length > 1
+    const twoPoles = mirrored || poles.length > 1
+    const forms = mirrored ? PATELLA_POLE_PLURAL_GENITIVES : PATELLA_POLE_GENITIVES
+    const polesLabel = poles.map((pole) => forms[pole]).join(' и ')
+    const subject = mirrored
+      ? 'Контуры обоих надколенников'
+      : `Контур ${PATELLA_JOINT_GENITIVES[joints[0]]} надколенника`
+
+    sentences.push(
+      `${subject} в области ${polesLabel} ${twoPoles ? 'полюсов' : 'полюса'} ` +
+        `${mirrored ? 'деформированы' : 'деформирован'} краевыми остеофитами ` +
+        `размерами ${OSTEOPHYTE_SIZE_EXTENTS[size]}.`
+    )
+  }
+
+  return sentences.join(' ')
+}
+
 /**
  * Choices of the general window of the knee joints (PatientXrayKneeGeneralModal): the bone
  * destruction, the congruence of the articular surfaces, a tibial subluxation and its side, and a

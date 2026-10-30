@@ -1,10 +1,21 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { OSTEOPHYTE_SIZES, type OsteophyteSize } from '../../../lib/xray'
+import {
+  OSTEOPHYTE_SIZES,
+  patellaOsteophyteDescription,
+  type OsteophyteSize,
+  type PatellaOsteophyteNote,
+  type PatellaOsteophytePointPlace
+} from '../../../lib/xray'
 import MarkerSelect from '../../ui/MarkerSelect'
 import patellaImage from '../../../assets/knee/patella.jpg'
 
 interface PatientXrayKneePatellaModalProps {
+  /**
+   * Phrase of the described poles: the window reports the text and nothing else — the field it lands in
+   * belongs to the detail window (PatientXrayStudyDetailModal), which appends it to its own state.
+   */
+  onAddText: (text: string) => void
   /** Close the window: Escape and its own «✕». The backdrop is dimming only. */
   onClose: () => void
 }
@@ -13,6 +24,12 @@ const closeButtonClassName =
   'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-sm leading-none ' +
   'text-neutral-500 transition-colors duration-100 hover:bg-neutral-200 hover:text-neutral-900 ' +
   'focus-visible:bg-neutral-200 focus-visible:text-neutral-900 focus-visible:outline-none'
+
+/** «Добавить» in the bar: the primary colour of a commit, kept at the height of the «✕» next to it. */
+const addButtonClassName =
+  'rounded-md bg-sky-700 px-3 py-1 text-sm font-medium text-white outline-none transition-colors ' +
+  'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300 ' +
+  'disabled:cursor-default disabled:bg-neutral-300'
 
 /** A lateralisation mark: the plain letter in the corner of the picture area, as a radiograph has it. */
 const lateralisationMarkClassName =
@@ -45,6 +62,22 @@ const EMPTY_PATELLA_POINTS: PatellaOsteophytePoints = {
   leftUpper: null,
   leftLower: null
 }
+
+/** The state is keyed by the pole, the phrase is built from this place — lib/xray.ts. */
+const PATELLA_POINT_PLACES: Record<PatellaOsteophytePointId, PatellaOsteophytePointPlace> = {
+  rightUpper: { joint: 'right', pole: 'upper' },
+  rightLower: { joint: 'right', pole: 'lower' },
+  leftUpper: { joint: 'left', pole: 'upper' },
+  leftLower: { joint: 'left', pole: 'lower' }
+}
+
+/** The four poles the window reports, in the order it draws them: the right patella on the left half. */
+const PATELLA_POINT_IDS: readonly PatellaOsteophytePointId[] = [
+  'rightUpper',
+  'rightLower',
+  'leftUpper',
+  'leftLower'
+]
 
 interface PatellaOsteophyteMarkerProps {
   /** Which of the four poles the marker describes. */
@@ -87,11 +120,12 @@ function PatellaOsteophyteMarker({
  * hint.
  *
  * The body is the two pictures with four markers over them: the upper and the lower pole of each
- * patella, described with the osteophyte sizes of the neighbouring «Остеофиты» window. The window has
- * no «Добавить» in its bar yet and never writes into the description of the detail window, so a pick
- * stays in its own state.
+ * patella, described with the osteophyte sizes of the neighbouring «Остеофиты» window. «Добавить»
+ * turns the marked poles into the phrase of the description (patellaOsteophyteDescription) and hands
+ * it to the detail window, which appends it to its field — the field is the only place the text lives.
  */
 export default function PatientXrayKneePatellaModal({
+  onAddText,
   onClose
 }: PatientXrayKneePatellaModalProps): React.JSX.Element {
   // Escape closes the window — the detail window under it steps aside while this one is open (its
@@ -112,6 +146,27 @@ export default function PatientXrayKneePatellaModal({
     setOsteophytes((current) => ({ ...current, [point]: size }))
   }
 
+  /** At least one pole is described: only then is there anything to add to the field underneath. */
+  const hasDescribedPoles = PATELLA_POINT_IDS.some((point) => osteophytes[point] !== null)
+
+  /**
+   * «Добавить»: the described poles become the phrase of the description (patellaOsteophyteDescription)
+   * and go to the detail window, after which this window closes — the text it has just produced is in
+   * the field underneath. The phrase never comes out empty: the button is disabled while no pole is
+   * described (see addButtonClassName).
+   */
+  const addDescription = (): void => {
+    const notes = PATELLA_POINT_IDS.flatMap((point): PatellaOsteophyteNote[] => {
+      const description = osteophytes[point]
+      return description === null ? [] : [{ ...PATELLA_POINT_PLACES[point], description }]
+    })
+
+    if (notes.length === 0) return
+
+    onAddText(patellaOsteophyteDescription(notes))
+    onClose()
+  }
+
   return createPortal(
     <div
       role="dialog"
@@ -123,15 +178,26 @@ export default function PatientXrayKneePatellaModal({
           the flow. The size repeats the detail window (h-[48rem] / max-w-[72rem]); in a small app
           window the visible size is set by the backdrop's p-4. */}
       <div className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
-        {/* The bar carries no heading — the button that opened the window already named it, and the
-            window has nothing to commit yet, so only the «✕» is left. */}
-        <header className="flex shrink-0 items-center border-b border-neutral-100 px-4 py-2.5">
+        {/* The bar holds «Добавить» and the «✕»: the window has nothing to name itself by — the button
+            that opened it already named it. «Добавить» is the only way the window writes into the
+            detail window underneath, so it takes the left edge of the bar, where the eye starts
+            reading, and mr-auto pushes the «✕» to the right edge. */}
+        <header className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
+          <button
+            type="button"
+            aria-label="Добавить описание надколенника в текстовое поле"
+            disabled={!hasDescribedPoles}
+            onClick={addDescription}
+            className={`mr-auto ${addButtonClassName}`}
+          >
+            Добавить
+          </button>
           <button
             type="button"
             aria-label="Закрыть"
             title="Закрыть"
             onClick={onClose}
-            className={`ml-auto ${closeButtonClassName}`}
+            className={closeButtonClassName}
           >
             ✕
           </button>
