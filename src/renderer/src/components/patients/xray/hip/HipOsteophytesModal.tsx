@@ -42,7 +42,8 @@ interface OsteophytePoint {
 // The roof margins sit 2 cm lateral of and 0.5 cm above the joint-surface point of the acetabular
 // roof (HipJointSurfacesModal: top-[calc(50%_+_0.5cm)], left-[calc(25%_-_2cm)] per half); every next
 // mark of a joint steps from the previous one — head upper-lateral 1.5 cm down / 0.5 cm medial, head
-// lower-medial 2.5 cm down / 2.7 cm medial, acetabular lower-medial 0.5 cm up / 1.7 cm medial.
+// lower-medial 2.5 cm down / 2.7 cm medial, acetabular lower-medial 0.5 cm up / 1.7 cm medial; the
+// greater trochanter sits 3 cm lateral of and 1 cm below the head upper-lateral mark.
 const OSTEOPHYTE_POINTS: readonly OsteophytePoint[] = [
   {
     point: 'rightRoofMargin',
@@ -63,6 +64,11 @@ const OSTEOPHYTE_POINTS: readonly OsteophytePoint[] = [
     point: 'rightAcetabulumLowerMedial',
     label: 'Нижне-медиальный край вертлужной впадины правого тазобедренного сустава',
     position: 'top-[calc(50%_+_3.5cm)] left-[calc(25%_+_1.9cm)]'
+  },
+  {
+    point: 'rightGreaterTrochanter',
+    label: 'Большой вертел правой бедренной кости',
+    position: 'top-[calc(50%_+_2.5cm)] left-[calc(25%_-_6cm)]'
   },
   {
     point: 'leftRoofMargin',
@@ -87,6 +93,12 @@ const OSTEOPHYTE_POINTS: readonly OsteophytePoint[] = [
     label: 'Нижне-медиальный край вертлужной впадины левого тазобедренного сустава',
     position: 'top-[calc(50%_+_3.5cm)] left-[calc(75%_-_1.6cm)]',
     align: 'end'
+  },
+  {
+    point: 'leftGreaterTrochanter',
+    label: 'Большой вертел левой бедренной кости',
+    position: 'top-[calc(50%_+_2.5cm)] left-[calc(75%_+_6cm)]',
+    align: 'end'
   }
 ]
 
@@ -95,10 +107,12 @@ const EMPTY_MARKS: HipOsteophyteMarks = {
   rightHeadUpperLateral: null,
   rightHeadLowerMedial: null,
   rightAcetabulumLowerMedial: null,
+  rightGreaterTrochanter: null,
   leftRoofMargin: null,
   leftHeadUpperLateral: null,
   leftHeadLowerMedial: null,
-  leftAcetabulumLowerMedial: null
+  leftAcetabulumLowerMedial: null,
+  leftGreaterTrochanter: null
 }
 
 export default function HipOsteophytesModal({

@@ -11,17 +11,23 @@ export const HIP_OSTEOPHYTE_SIZES = [
 export type HipOsteophyteSize = (typeof HIP_OSTEOPHYTE_SIZES)[number]
 
 export type HipOsteophyteMargin =
-  'roofMargin' | 'headUpperLateral' | 'headLowerMedial' | 'acetabulumLowerMedial'
+  | 'roofMargin'
+  | 'headUpperLateral'
+  | 'headLowerMedial'
+  | 'acetabulumLowerMedial'
+  | 'greaterTrochanter'
 
 export type HipOsteophytePointId =
   | 'rightRoofMargin'
   | 'rightHeadUpperLateral'
   | 'rightHeadLowerMedial'
   | 'rightAcetabulumLowerMedial'
+  | 'rightGreaterTrochanter'
   | 'leftRoofMargin'
   | 'leftHeadUpperLateral'
   | 'leftHeadLowerMedial'
   | 'leftAcetabulumLowerMedial'
+  | 'leftGreaterTrochanter'
 
 export type HipOsteophyteMarks = Record<HipOsteophytePointId, HipOsteophyteSize | null>
 
@@ -39,10 +45,12 @@ export const HIP_OSTEOPHYTE_POINT_PLACES: Record<HipOsteophytePointId, HipOsteop
   rightHeadUpperLateral: { joint: 'right', margin: 'headUpperLateral' },
   rightHeadLowerMedial: { joint: 'right', margin: 'headLowerMedial' },
   rightAcetabulumLowerMedial: { joint: 'right', margin: 'acetabulumLowerMedial' },
+  rightGreaterTrochanter: { joint: 'right', margin: 'greaterTrochanter' },
   leftRoofMargin: { joint: 'left', margin: 'roofMargin' },
   leftHeadUpperLateral: { joint: 'left', margin: 'headUpperLateral' },
   leftHeadLowerMedial: { joint: 'left', margin: 'headLowerMedial' },
-  leftAcetabulumLowerMedial: { joint: 'left', margin: 'acetabulumLowerMedial' }
+  leftAcetabulumLowerMedial: { joint: 'left', margin: 'acetabulumLowerMedial' },
+  leftGreaterTrochanter: { joint: 'left', margin: 'greaterTrochanter' }
 }
 
 export const HIP_OSTEOPHYTE_POINT_IDS: readonly HipOsteophytePointId[] = [
@@ -50,10 +58,12 @@ export const HIP_OSTEOPHYTE_POINT_IDS: readonly HipOsteophytePointId[] = [
   'rightHeadUpperLateral',
   'rightHeadLowerMedial',
   'rightAcetabulumLowerMedial',
+  'rightGreaterTrochanter',
   'leftRoofMargin',
   'leftHeadUpperLateral',
   'leftHeadLowerMedial',
-  'leftAcetabulumLowerMedial'
+  'leftAcetabulumLowerMedial',
+  'leftGreaterTrochanter'
 ]
 
 interface HipOsteophyteSizePhrase {
@@ -100,7 +110,8 @@ const HIP_OSTEOPHYTE_MARGIN_ORDER: readonly HipOsteophyteMargin[] = [
   'roofMargin',
   'headUpperLateral',
   'headLowerMedial',
-  'acetabulumLowerMedial'
+  'acetabulumLowerMedial',
+  'greaterTrochanter'
 ]
 
 const HIP_OSTEOPHYTE_JOINTS: readonly HipJointSpaceSide[] = ['right', 'left']
@@ -110,6 +121,11 @@ type HipOsteophyteNameForm = 'genitive' | 'prepositional'
 interface HipOsteophytePlaceName {
   one: string
   many: string
+}
+
+const HIP_GREATER_TROCHANTER_NAMES: Record<HipOsteophyteNameForm, HipOsteophytePlaceName> = {
+  genitive: { one: 'большого вертела', many: 'больших вертелов' },
+  prepositional: { one: 'большом вертеле', many: 'больших вертелах' }
 }
 
 const HIP_OSTEOPHYTE_MARGIN_NAMES: Record<
@@ -149,16 +165,32 @@ const HIP_OSTEOPHYTE_MARGIN_NAMES: Record<
       one: 'нижне-медиальном отделе вертлужной впадины',
       many: 'нижне-медиальных отделах вертлужных впадин'
     }
-  }
+  },
+  greaterTrochanter: HIP_GREATER_TROCHANTER_NAMES
 }
+
+type HipOsteophyteArea = 'acetabulum' | 'femoralHead' | 'greaterTrochanter'
 
 type HipOsteophyteBone = 'joint' | 'femur'
 
-const HIP_OSTEOPHYTE_BONES: Record<HipOsteophyteMargin, HipOsteophyteBone> = {
-  roofMargin: 'joint',
-  headUpperLateral: 'femur',
-  headLowerMedial: 'femur',
-  acetabulumLowerMedial: 'joint'
+const HIP_OSTEOPHYTE_AREA_OF_MARGIN: Record<HipOsteophyteMargin, HipOsteophyteArea> = {
+  roofMargin: 'acetabulum',
+  headUpperLateral: 'femoralHead',
+  headLowerMedial: 'femoralHead',
+  acetabulumLowerMedial: 'acetabulum',
+  greaterTrochanter: 'greaterTrochanter'
+}
+
+const HIP_OSTEOPHYTE_AREA_ORDER: readonly HipOsteophyteArea[] = [
+  'acetabulum',
+  'femoralHead',
+  'greaterTrochanter'
+]
+
+const HIP_OSTEOPHYTE_AREA_BONES: Record<HipOsteophyteArea, HipOsteophyteBone> = {
+  acetabulum: 'joint',
+  femoralHead: 'femur',
+  greaterTrochanter: 'femur'
 }
 
 const HIP_OSTEOPHYTE_ONE_JOINT_BONES: Record<
@@ -174,49 +206,49 @@ const HIP_OSTEOPHYTE_BOTH_JOINTS_BONES: Record<HipOsteophyteBone, string> = {
   femur: 'обеих бедренных костей'
 }
 
-const HIP_OSTEOPHYTE_AREA_ORDER: readonly HipOsteophyteBone[] = ['joint', 'femur']
-
-// Both margins of one bone with the same size read as a single name of the whole area, without
-// naming its parts: "вертлужной впадины правого тазобедренного сустава", "головки правой бедренной
-// кости".
+// Both margins of one area with the same size read as a single name, without naming its parts:
+// "вертлужной впадины правого тазобедренного сустава", "головки правой бедренной кости".
 const HIP_OSTEOPHYTE_AREA_NAMES: Record<
-  HipOsteophyteBone,
+  HipOsteophyteArea,
   Record<HipOsteophyteNameForm, HipOsteophytePlaceName>
 > = {
-  joint: {
+  acetabulum: {
     genitive: { one: 'вертлужной впадины', many: 'вертлужных впадин' },
     prepositional: { one: 'вертлужной впадине', many: 'вертлужных впадинах' }
   },
-  femur: {
+  femoralHead: {
     genitive: { one: 'головки', many: 'головок' },
     prepositional: { one: 'головке', many: 'головках' }
-  }
+  },
+  greaterTrochanter: HIP_GREATER_TROCHANTER_NAMES
 }
 
-// Sizes are grouped by area (acetabulum / femoral head) and by joint scope: the margins of one area
-// with the same size become one name, and a matched pair of joints is worded once in the plural.
+// Sizes are grouped by area (acetabulum / femoral head / greater trochanter) and by joint scope: the
+// margins of one area with the same size become one name, and a matched pair of joints is worded once
+// in the plural.
 const hipOsteophyteNames = (
   notes: readonly HipOsteophyteNote[],
   form: HipOsteophyteNameForm
 ): string[] => {
   const names: string[] = []
 
-  for (const bone of HIP_OSTEOPHYTE_AREA_ORDER) {
+  for (const area of HIP_OSTEOPHYTE_AREA_ORDER) {
     const margins = HIP_OSTEOPHYTE_MARGIN_ORDER.filter(
-      (margin) => HIP_OSTEOPHYTE_BONES[margin] === bone
+      (margin) => HIP_OSTEOPHYTE_AREA_OF_MARGIN[margin] === area
     )
+    const bone = HIP_OSTEOPHYTE_AREA_BONES[area]
 
     const marginsOf = (joint: HipJointSpaceSide): HipOsteophyteMargin[] =>
       margins.filter((margin) =>
         notes.some((note) => note.joint === joint && note.margin === margin)
       )
 
-    const area = HIP_OSTEOPHYTE_AREA_NAMES[bone][form]
+    const areaNames = HIP_OSTEOPHYTE_AREA_NAMES[area][form]
     const nameOf = (described: readonly HipOsteophyteMargin[], many: boolean): string =>
       described.length === margins.length
         ? many
-          ? area.many
-          : area.one
+          ? areaNames.many
+          : areaNames.one
         : HIP_OSTEOPHYTE_MARGIN_NAMES[described[0]][form][many ? 'many' : 'one']
 
     const right = marginsOf('right')
@@ -241,6 +273,9 @@ const hipOsteophyteNames = (
   return names
 }
 
+const hipOsteophyteIsExtraArticular = (note: HipOsteophyteNote): boolean =>
+  HIP_OSTEOPHYTE_AREA_OF_MARGIN[note.margin] === 'greaterTrochanter'
+
 export function hipOsteophytesDescription(notes: readonly HipOsteophyteNote[]): string {
   if (notes.length === 0) return ''
 
@@ -248,6 +283,30 @@ export function hipOsteophytesDescription(notes: readonly HipOsteophyteNote[]): 
   const sizes = HIP_OSTEOPHYTE_SIZES.filter((size) =>
     notes.some((note) => note.description === size)
   )
+
+  // The greater trochanter is an extra-articular landmark: its marks read "по контуру …" instead of
+  // "по краю суставной поверхности …".
+  const locationsOf = (
+    group: readonly HipOsteophyteNote[],
+    join: (names: string[]) => string
+  ): string => {
+    const surfaces = group.filter((note) => !hipOsteophyteIsExtraArticular(note))
+    const contours = group.filter((note) => hipOsteophyteIsExtraArticular(note))
+    const phrases: string[] = []
+
+    if (surfaces.length > 0) {
+      const edge =
+        surfaces.length === 1 ? 'по краю суставной поверхности' : 'по краям суставных поверхностей'
+      phrases.push(`${edge} ${join(hipOsteophyteNames(surfaces, 'genitive'))}`)
+    }
+
+    if (contours.length > 0) {
+      const outline = contours.length === 1 ? 'по контуру' : 'по контурам'
+      phrases.push(`${outline} ${join(hipOsteophyteNames(contours, 'genitive'))}`)
+    }
+
+    return phrases.join(', ')
+  }
 
   if (sizes.length > 2) {
     const worst = sizes[sizes.length - 1]
@@ -258,20 +317,20 @@ export function hipOsteophytesDescription(notes: readonly HipOsteophyteNote[]): 
       )
     )
     sentences.push(
-      `По краям ${hipOsteophyteNames(notes, 'genitive').join(', ')} определяются множественные ` +
-        `остеофиты различного размера, наиболее выраженные в ${places} ` +
+      `${upperFirstLetter(locationsOf(notes, (names) => names.join(', ')))} определяются ` +
+        `множественные остеофиты различного размера, наиболее выраженные в ${places} ` +
         `(${HIP_OSTEOPHYTE_SIZE_EXTENTS[worst]}).`
     )
   } else {
     for (const size of sizes) {
       const described = notes.filter((note) => note.description === size)
       const phrase = HIP_OSTEOPHYTE_SIZE_PHRASES[size]
-      const names = joinRussianList(hipOsteophyteNames(described, 'genitive'))
+      const locations = locationsOf(described, joinRussianList)
       sentences.push(
         `${upperFirstLetter(
           described.length === 1
-            ? `по краю суставной поверхности ${names} определяется ${phrase.singular}`
-            : `по краям суставных поверхностей ${names} визуализируются ${phrase.plural}`
+            ? `${locations} определяется ${phrase.singular}`
+            : `${locations} визуализируются ${phrase.plural}`
         )}.`
       )
     }

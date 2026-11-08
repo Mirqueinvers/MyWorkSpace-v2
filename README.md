@@ -194,17 +194,17 @@ implementation that drifts from the contract does not compile. Channels are name
   there is named as the acetabular roof («в области крыши вертлужной впадины») — but without its
   cystic-foci ranges) and «Остеофиты» (`osteophytes.ts`, four margins of each joint — the acetabular
   roof, the upper-lateral and the lower-medial part of the femoral head, the lower-medial part of the
-  acetabulum — phrased exactly like the knee window: the same five sizes, both margins of one bone of
-  the same size read as a single area name («вертлужной впадины правого тазобедренного сустава»,
-  «головки правой бедренной кости»), a matched pair of joints named once in the plural, three sizes
-  and more collapsed into the summary sentence, only the marked margins worded, and no tubercle
-  marker). The general window: bone destruction,
-  congruence (subluxation / dislocation by side), head sphericity — «Норма» by default plus
-  independent flattening (upper pole) and deformation picks joined with «и» — and the prosthesis,
-  whose pick closes the phrase with the prosthesis sentence and the heading of the joint left to
-  describe, as in the knee window. A single-side prosthesis also narrows the head norm to the
-  opposite joint («Сферичность головки правой бедренной кости не нарушена» after a left one);
-  otherwise the phrase names both hip joints.
+  acetabulum — plus the greater trochanter, worded «по контуру» because it is extra-articular;
+  phrased exactly like the knee window: the same five sizes, both margins of one bone of the same
+  size read as a single area name («вертлужной впадины правого тазобедренного сустава», «головки
+  правой бедренной кости»), a matched pair of joints named once in the plural, three sizes and more
+  collapsed into the summary sentence, only the marked margins worded, and no tubercle marker).
+  The general window: bone destruction, congruence (subluxation / dislocation by side), head
+  sphericity — «Норма» by default plus independent flattening (upper pole) and deformation picks
+  joined with «и» — and the prosthesis, whose pick closes the phrase with the prosthesis sentence
+  and the heading of the joint left to describe, as in the knee window. A single-side prosthesis also
+  narrows the head norm to the opposite joint («Сферичность головки правой бедренной кости не
+  нарушена» after a left one); otherwise the phrase names both hip joints.
   The card over the pictures of a joint-surface window asks for the osteoporosis: «Остеопороз»
   (Справа / Двухсторонний / Слева) plus «Характер остеопороза» (Диффузный / Пятнистый) close the
   phrase with «Определяется диффузное снижение плотности костной ткани костей составляющих правый
