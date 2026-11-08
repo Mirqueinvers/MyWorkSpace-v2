@@ -208,8 +208,9 @@ implementation that drifts from the contract does not compile. Channels are name
   суставная щель умеренно сужена, отмечается незначительный субхондральный склероз суставных
   поверхностей, определяются краевые остеофиты по верхнему краю.»; the default combination yields
   the bare «Лонное сочленение без особенностей.»
-  Two plaques append fixed text without a window, as in the knee panel: «Параартикулярные ткани» and
-  «Флеболиты».
+  Plaques that append text without a window, as in the knee panel: «Параартикулярные ткани»,
+  «Флеболиты» and «Норма» (`hip/description/normal.ts`) — the last one adds the ready-made normal
+  description and fills the diagnosis line, as its knee counterpart does.
   The general window: bone destruction, congruence (subluxation / dislocation by side), head
   sphericity — «Норма» by default plus independent flattening (upper pole) and deformation picks
   joined with «и» — and the prosthesis, whose pick closes the phrase with the prosthesis sentence

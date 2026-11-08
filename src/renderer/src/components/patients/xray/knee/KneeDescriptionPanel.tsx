@@ -6,6 +6,7 @@ import KneeJointSpaceModal from './KneeJointSpaceModal'
 import KneeJointSurfacesModal from './KneeJointSurfacesModal'
 import KneeOsteophytesModal from './KneeOsteophytesModal'
 import KneePatellaModal from './KneePatellaModal'
+import { KNEE_NORMAL_DESCRIPTION, KNEE_NORMAL_DIAGNOSIS } from './description/normal'
 import {
   OSGOOD_SCHLATTER_DESCRIPTIONS,
   OSGOOD_SCHLATTER_SIDES,
@@ -135,7 +136,12 @@ export default function KneeDescriptionPanel({
           </div>
         </div>
 
-        <NormalDescriptionButton onAddText={onAddText} onSetDiagnosis={onSetDiagnosis} />
+        <NormalDescriptionButton
+          description={KNEE_NORMAL_DESCRIPTION}
+          diagnosis={KNEE_NORMAL_DIAGNOSIS}
+          onAddText={onAddText}
+          onSetDiagnosis={onSetDiagnosis}
+        />
       </div>
 
       {generalOpen && (

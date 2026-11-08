@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react'
 import DescriptionPhraseButton from '../common/DescriptionPhraseButton'
+import NormalDescriptionButton from '../common/NormalDescriptionButton'
+import {
+  HIP_NORMAL_DESCRIPTION,
+  HIP_NORMAL_DIAGNOSIS,
+  HIP_PARAARTICULAR_TISSUES_PHRASE
+} from './description/normal'
 import HipGeneralModal from './HipGeneralModal'
 import HipJointSpaceModal from './HipJointSpaceModal'
 import HipJointSurfacesModal from './HipJointSurfacesModal'
@@ -17,13 +23,11 @@ const buttonClassName =
   'text-sm font-medium text-neutral-700 outline-none transition-colors duration-100 ' +
   'hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-sky-300'
 
-const PARAARTICULAR_TISSUES_PHRASE =
-  'Параартикулярные ткани не имеют рентгено-позитивных признаков изменений.'
-
 const PHLEBOLITHS_PHRASE = 'В проекции органов малого таза определяются тени флеболитов.'
 
 export default function HipDescriptionPanel({
   onAddText,
+  onSetDiagnosis,
   onStackedOpenChange
 }: HipDescriptionPanelProps): React.JSX.Element {
   const [generalOpen, setGeneralOpen] = useState(false)
@@ -74,8 +78,15 @@ export default function HipDescriptionPanel({
 
         <DescriptionPhraseButton
           caption="Параартикулярные ткани"
-          phrase={PARAARTICULAR_TISSUES_PHRASE}
+          phrase={HIP_PARAARTICULAR_TISSUES_PHRASE}
           onAddText={onAddText}
+        />
+
+        <NormalDescriptionButton
+          description={HIP_NORMAL_DESCRIPTION}
+          diagnosis={HIP_NORMAL_DIAGNOSIS}
+          onAddText={onAddText}
+          onSetDiagnosis={onSetDiagnosis}
         />
       </div>
 
