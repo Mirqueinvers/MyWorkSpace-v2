@@ -2,12 +2,11 @@ export const HIP_BONE_DESTRUCTION_OPTIONS = ['Не выявлены', 'Выяв�
 export const HIP_CONGRUENCE_OPTIONS = [
   'Не нарушена',
   'Подвывих справа',
-  'Вывих справа',
   'Подвывих слева',
+  'Вывих справа',
   'Вывих слева'
 ] as const
 export const HIP_HEAD_SPHERICITY_OPTIONS = [
-  'Норма',
   'Уплощена сверху справа',
   'Уплощена сверху слева',
   'Деформирована справа',
@@ -16,12 +15,13 @@ export const HIP_HEAD_SPHERICITY_OPTIONS = [
 
 export type HipBoneDestruction = (typeof HIP_BONE_DESTRUCTION_OPTIONS)[number]
 export type HipCongruence = (typeof HIP_CONGRUENCE_OPTIONS)[number]
-export type HipHeadSphericity = (typeof HIP_HEAD_SPHERICITY_OPTIONS)[number]
+export type HipHeadFinding = (typeof HIP_HEAD_SPHERICITY_OPTIONS)[number]
 
 export interface HipGeneralCharacteristics {
   boneDestruction: HipBoneDestruction
   congruence: HipCongruence
-  headSphericity: HipHeadSphericity
+  /** Flattening and deformation combine, so this is a set of picks; empty means the norm. */
+  headFindings: readonly HipHeadFinding[]
 }
 
 const HIP_GENERAL_PREAMBLE = 'На представленных рентгенограммах обоих тазобедренных суставов'
@@ -34,18 +34,41 @@ const HIP_BONE_DESTRUCTION_CLAUSES: Record<HipBoneDestruction, string> = {
 const HIP_CONGRUENCE_FINDINGS: Record<HipCongruence, string | null> = {
   'Не нарушена': null,
   'Подвывих справа': 'определяется подвывих правого тазобедренного сустава.',
-  'Вывих справа': 'определяется вывих правого тазобедренного сустава.',
   'Подвывих слева': 'определяется подвывих левого тазобедренного сустава.',
+  'Вывих справа': 'определяется вывих правого тазобедренного сустава.',
   'Вывих слева': 'определяется вывих левого тазобедренного сустава.'
 }
 
-const HIP_HEAD_SPHERICITY_SENTENCES: Record<HipHeadSphericity, string> = {
-  Норма: 'Сферичность головок бедренных костей не нарушена.',
-  'Уплощена сверху справа': 'Сферичность головки правой бедренной кости уплощена сверху.',
-  'Уплощена сверху слева': 'Сферичность головки левой бедренной кости уплощена сверху.',
-  'Деформирована справа': 'Головка правой бедренной кости деформирована.',
-  'Деформирована слева': 'Головка левой бедренной кости деформирована.'
+type HipHeadSide = 'right' | 'left'
+type HipHeadKind = 'flattened' | 'deformed'
+
+const HIP_HEAD_SIDES: readonly HipHeadSide[] = ['right', 'left']
+const HIP_HEAD_KINDS: readonly HipHeadKind[] = ['flattened', 'deformed']
+
+const HIP_HEAD_FINDING_PARTS: Record<HipHeadFinding, { side: HipHeadSide; kind: HipHeadKind }> = {
+  'Уплощена сверху справа': { side: 'right', kind: 'flattened' },
+  'Уплощена сверху слева': { side: 'left', kind: 'flattened' },
+  'Деформирована справа': { side: 'right', kind: 'deformed' },
+  'Деформирована слева': { side: 'left', kind: 'deformed' }
 }
+
+const HIP_HEAD_KIND_NOUNS: Record<HipHeadKind, string> = {
+  flattened: 'уплощение',
+  deformed: 'деформация'
+}
+
+// Only the flattening is tied to the upper pole.
+const HIP_HEAD_KIND_TAILS: Record<HipHeadKind, string> = {
+  flattened: ' в верхнем полюсе',
+  deformed: ''
+}
+
+const HIP_HEAD_SIDE_SUBJECTS: Record<HipHeadSide, string> = {
+  right: 'головки правой бедренной кости',
+  left: 'головки левой бедренной кости'
+}
+
+const HIP_HEAD_BOTH_SIDES_SUBJECT = 'головок бедренных костей'
 
 function hipCongruenceSentence(congruence: HipCongruence): string {
   const finding = HIP_CONGRUENCE_FINDINGS[congruence]
@@ -53,12 +76,35 @@ function hipCongruenceSentence(congruence: HipCongruence): string {
   return `Конгруэнтность суставных поверхностей нарушена: ${finding}`
 }
 
+function hipHeadSphericitySentence(findings: readonly HipHeadFinding[]): string {
+  const sidesByKind: Partial<Record<HipHeadKind, readonly HipHeadSide[]>> = {}
+
+  for (const finding of findings) {
+    const { side, kind } = HIP_HEAD_FINDING_PARTS[finding]
+    const sides = sidesByKind[kind] ?? []
+    if (!sides.includes(side)) sidesByKind[kind] = [...sides, side]
+  }
+
+  const clauses = HIP_HEAD_KINDS.filter((kind) => sidesByKind[kind] !== undefined).map((kind) => {
+    const sides = sidesByKind[kind] ?? []
+    const subject =
+      sides.length === HIP_HEAD_SIDES.length
+        ? HIP_HEAD_BOTH_SIDES_SUBJECT
+        : HIP_HEAD_SIDE_SUBJECTS[sides[0]]
+    return `${HIP_HEAD_KIND_NOUNS[kind]} ${subject}${HIP_HEAD_KIND_TAILS[kind]}`
+  })
+
+  if (clauses.length === 0) return 'Сферичность головок бедренных костей не нарушена.'
+
+  return `Определяется ${clauses.join(' и ')}.`
+}
+
 export function hipGeneralDescription(characteristics: HipGeneralCharacteristics): string {
-  const { boneDestruction, congruence, headSphericity } = characteristics
+  const { boneDestruction, congruence, headFindings } = characteristics
 
   return [
     `${HIP_GENERAL_PREAMBLE} ${HIP_BONE_DESTRUCTION_CLAUSES[boneDestruction]}`,
     hipCongruenceSentence(congruence),
-    HIP_HEAD_SPHERICITY_SENTENCES[headSphericity]
+    hipHeadSphericitySentence(headFindings)
   ].join(' ')
 }

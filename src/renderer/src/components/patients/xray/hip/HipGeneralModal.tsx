@@ -7,7 +7,7 @@ import {
   hipGeneralDescription,
   type HipBoneDestruction,
   type HipCongruence,
-  type HipHeadSphericity
+  type HipHeadFinding
 } from './description/general'
 
 interface HipGeneralModalProps {
@@ -27,7 +27,7 @@ const addButtonClassName =
 
 const DEFAULT_BONE_DESTRUCTION: HipBoneDestruction = 'Не выявлены'
 const DEFAULT_CONGRUENCE: HipCongruence = 'Не нарушена'
-const DEFAULT_HEAD_SPHERICITY: HipHeadSphericity = 'Норма'
+const NO_HEAD_FINDINGS: readonly HipHeadFinding[] = []
 
 const choiceButtonClassName = (isPicked: boolean): string =>
   'min-w-0 flex-1 cursor-pointer rounded-md border px-2 py-1 text-xs leading-none whitespace-nowrap ' +
@@ -83,6 +83,64 @@ function ChoiceGroup<T extends string>({
   )
 }
 
+interface MultiChoiceGroupProps {
+  caption: string
+  /** Stands for "nothing picked": lit when the set is empty and clears the set when clicked. */
+  neutralLabel: string
+  options: readonly HipHeadFinding[]
+  values: readonly HipHeadFinding[]
+  onChange: (values: readonly HipHeadFinding[]) => void
+}
+
+function MultiChoiceGroup({
+  caption,
+  neutralLabel,
+  options,
+  values,
+  onChange
+}: MultiChoiceGroupProps): React.JSX.Element {
+  const captionId = useId()
+  const isNeutral = values.length === 0
+
+  const toggle = (option: HipHeadFinding): void => {
+    onChange(
+      values.includes(option) ? values.filter((value) => value !== option) : [...values, option]
+    )
+  }
+
+  return (
+    <div role="group" aria-labelledby={captionId} className="flex flex-col gap-1">
+      <span id={captionId} className="text-[0.62rem] leading-none text-neutral-500">
+        {caption}
+      </span>
+      <div className="grid grid-cols-2 gap-1">
+        <button
+          type="button"
+          aria-pressed={isNeutral}
+          onClick={() => onChange([])}
+          className={`${choiceButtonClassName(isNeutral)} col-span-2`}
+        >
+          {neutralLabel}
+        </button>
+        {options.map((option) => {
+          const isPicked = values.includes(option)
+          return (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={isPicked}
+              onClick={() => toggle(option)}
+              className={choiceButtonClassName(isPicked)}
+            >
+              {option}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 export default function HipGeneralModal({
   onAddText,
   onClose
@@ -90,7 +148,7 @@ export default function HipGeneralModal({
   const [boneDestruction, setBoneDestruction] =
     useState<HipBoneDestruction>(DEFAULT_BONE_DESTRUCTION)
   const [congruence, setCongruence] = useState<HipCongruence>(DEFAULT_CONGRUENCE)
-  const [headSphericity, setHeadSphericity] = useState<HipHeadSphericity>(DEFAULT_HEAD_SPHERICITY)
+  const [headFindings, setHeadFindings] = useState<readonly HipHeadFinding[]>(NO_HEAD_FINDINGS)
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -101,7 +159,7 @@ export default function HipGeneralModal({
   }, [onClose])
 
   const addDescription = (): void => {
-    const phrase = hipGeneralDescription({ boneDestruction, congruence, headSphericity })
+    const phrase = hipGeneralDescription({ boneDestruction, congruence, headFindings })
     // A whole conclusion block starts one blank line below the text above it.
     onAddText(`\n${phrase}`)
     onClose()
@@ -150,12 +208,12 @@ export default function HipGeneralModal({
               onChange={setCongruence}
               paired
             />
-            <ChoiceGroup
+            <MultiChoiceGroup
               caption="Сферичность головки"
-              value={headSphericity}
+              neutralLabel="Норма"
+              values={headFindings}
               options={HIP_HEAD_SPHERICITY_OPTIONS}
-              onChange={setHeadSphericity}
-              paired
+              onChange={setHeadFindings}
             />
           </div>
         </div>
