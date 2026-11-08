@@ -12,6 +12,10 @@ interface VertebraGroup {
 
 const VERTEBRA_GROUPS: readonly VertebraGroup[] = [
   {
+    labels: ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7'],
+    className: 'border-rose-200 bg-rose-100 text-rose-900'
+  },
+  {
     labels: ['Th1', 'Th2', 'Th3', 'Th4', 'Th5', 'Th6', 'Th7', 'Th8', 'Th9', 'Th10', 'Th11', 'Th12'],
     className: 'border-sky-200 bg-sky-100 text-sky-900'
   },
