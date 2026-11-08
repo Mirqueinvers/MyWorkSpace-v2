@@ -1,6 +1,4 @@
 import {
-  hipJointSpaceJointSectionsLabel,
-  hipJointSpaceSectionsLabel,
   joinRussianList,
   upperFirstLetter,
   type HipJointSpacePointId,
@@ -67,6 +65,24 @@ const HIP_JOINT_SURFACE_JOINT_ADVERBS: Record<HipJointSpaceSide, string> = {
   left: 'слева'
 }
 
+// The upper-lateral point of the joint surface lies on the acetabular roof, so the description names
+// the roof instead of the section; the lower-medial point keeps the section wording.
+const HIP_JOINT_SURFACE_BOTH_JOINTS_LABELS: Record<HipJointSpaceSection, string> = {
+  upperLateral: 'в области крыш вертлужных впадин',
+  lowerMedial: 'в нижне-медиальных отделах'
+}
+
+const HIP_JOINT_SURFACE_ONE_JOINT_LABELS: Record<HipJointSpaceSection, string> = {
+  upperLateral: 'в области крыши вертлужной впадины',
+  lowerMedial: 'в нижне-медиальном отделе'
+}
+
+const hipJointSurfaceSectionsLabel = (sections: readonly HipJointSpaceSection[]): string =>
+  sections.map((section) => HIP_JOINT_SURFACE_BOTH_JOINTS_LABELS[section]).join(' и ')
+
+const hipJointSurfaceJointSectionsLabel = (sections: readonly HipJointSpaceSection[]): string =>
+  sections.map((section) => HIP_JOINT_SURFACE_ONE_JOINT_LABELS[section]).join(' и ')
+
 export function hipJointSurfacesDescription(
   notes: readonly HipJointSurfaceNote[],
   osteoporosis: HipJointSurfaceOsteoporosis | null
@@ -104,7 +120,7 @@ export function hipJointSurfacesDescription(
 
   if (sharedSclerosedSections.size > 0) {
     const parts = [...sharedSclerosedSections].map(([description, sections], index) => {
-      const label = hipJointSpaceSectionsLabel(sections)
+      const label = hipJointSurfaceSectionsLabel(sections)
       return index === 0
         ? `Отмечается ${degreeOf(description)} субхондральный склероз замыкательных пластинок ` +
             label
@@ -128,7 +144,7 @@ export function hipJointSurfacesDescription(
       return [...sclerosedSections]
         .map(
           ([description, sections]) =>
-            `${degreeOf(description)} ${hipJointSpaceJointSectionsLabel(sections)} ` +
+            `${degreeOf(description)} ${hipJointSurfaceJointSectionsLabel(sections)} ` +
             HIP_JOINT_SURFACE_JOINT_ADVERBS[joint]
         )
         .join(', ')
@@ -146,14 +162,14 @@ export function hipJointSurfacesDescription(
     (section) => descriptionOf('left', section) === null && descriptionOf('right', section) === null
   )
   const untouchedParts =
-    untouchedSections.length > 0 ? [hipJointSpaceSectionsLabel(untouchedSections)] : []
+    untouchedSections.length > 0 ? [hipJointSurfaceSectionsLabel(untouchedSections)] : []
   for (const joint of HIP_JOINT_SURFACE_JOINTS) {
     const untouched = HIP_JOINT_SURFACE_SECTIONS.filter(
       (section) => descriptionOf(joint, section) === null && !untouchedSections.includes(section)
     )
     if (untouched.length === 0) continue
     untouchedParts.push(
-      `${hipJointSpaceJointSectionsLabel(untouched)} ${HIP_JOINT_SURFACE_JOINT_ADVERBS[joint]}`
+      `${hipJointSurfaceJointSectionsLabel(untouched)} ${HIP_JOINT_SURFACE_JOINT_ADVERBS[joint]}`
     )
   }
 
