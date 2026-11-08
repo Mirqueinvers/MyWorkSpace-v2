@@ -1,6 +1,13 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { HIP_JOINT_SPACE_NORMAL_DESCRIPTION } from './description/jointSpace'
+import {
+  HIP_JOINT_SPACE_NARROWING_OPTIONS,
+  hipJointSpaceDescription,
+  type HipJointSpaceMarks,
+  type HipJointSpaceNarrowing,
+  type HipJointSpaceSide
+} from './description/jointSpace'
+import MarkerSelect from '../../../ui/MarkerSelect'
 import hipJointSpaceImage from '../../../../assets/hip/tbs.webp'
 
 interface HipJointSpaceModalProps {
@@ -17,6 +24,17 @@ const addButtonClassName =
   'rounded-md bg-sky-700 px-3 py-1 text-sm font-medium text-white outline-none transition-colors ' +
   'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300'
 
+const lateralisationMarkClassName =
+  'pointer-events-none absolute top-3 z-10 flex h-12 w-12 items-center justify-center text-2xl ' +
+  'leading-none font-semibold text-white'
+
+// One plate holds both joints, so the halves are told apart by the midline: each point sits a
+// physical centimetre to the lateral side of it, at the height of the joint.
+const rightJointSpacePointClassName = 'top-1/2 left-[calc(50%_-_1cm)]'
+const leftJointSpacePointClassName = 'top-1/2 left-[calc(50%_+_1cm)]'
+
+const EMPTY_MARKS: HipJointSpaceMarks = { right: null, left: null }
+
 export default function HipJointSpaceModal({
   onAddText,
   onClose
@@ -29,9 +47,14 @@ export default function HipJointSpaceModal({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
 
-  // The narrowing points on the image are not implemented yet, so the modal yields the normal phrase.
+  const [marks, setMarks] = useState<HipJointSpaceMarks>(EMPTY_MARKS)
+
+  const setMark = (side: HipJointSpaceSide, narrowing: HipJointSpaceNarrowing | null): void => {
+    setMarks((current) => ({ ...current, [side]: narrowing }))
+  }
+
   const addDescription = (): void => {
-    onAddText(HIP_JOINT_SPACE_NORMAL_DESCRIPTION)
+    onAddText(hipJointSpaceDescription(marks))
     onClose()
   }
 
@@ -64,11 +87,34 @@ export default function HipJointSpaceModal({
         </header>
 
         <div className="relative flex min-h-0 flex-1">
+          <span aria-hidden="true" className={`${lateralisationMarkClassName} left-3`}>
+            R
+          </span>
+          <span aria-hidden="true" className={`${lateralisationMarkClassName} right-3`}>
+            L
+          </span>
+
           <div
             role="img"
             aria-label="Рентгенограмма тазобедренных суставов"
             className="h-full w-full bg-neutral-100 bg-cover bg-center bg-no-repeat"
             style={{ backgroundImage: `url(${hipJointSpaceImage})` }}
+          />
+
+          <MarkerSelect
+            label="Правая верхне-латеральная точка суставной щели"
+            options={HIP_JOINT_SPACE_NARROWING_OPTIONS}
+            value={marks.right}
+            onChange={(narrowing) => setMark('right', narrowing)}
+            className={rightJointSpacePointClassName}
+          />
+          <MarkerSelect
+            label="Левая верхне-латеральная точка суставной щели"
+            options={HIP_JOINT_SPACE_NARROWING_OPTIONS}
+            value={marks.left}
+            onChange={(narrowing) => setMark('left', narrowing)}
+            className={leftJointSpacePointClassName}
+            align="end"
           />
         </div>
       </div>
