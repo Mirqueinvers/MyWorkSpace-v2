@@ -12,8 +12,10 @@ export type HipOsteophytePointId =
   | 'rightRoofMargin'
   | 'rightHeadUpperLateral'
   | 'rightHeadLowerMedial'
+  | 'rightAcetabulumLowerMedial'
   | 'leftRoofMargin'
   | 'leftHeadUpperLateral'
   | 'leftHeadLowerMedial'
+  | 'leftAcetabulumLowerMedial'
 
 export type HipOsteophyteMarks = Record<HipOsteophytePointId, HipOsteophyteSize | null>
