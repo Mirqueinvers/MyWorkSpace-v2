@@ -9,12 +9,39 @@ export type HipJointSpaceNarrowing = (typeof HIP_JOINT_SPACE_NARROWING_OPTIONS)[
 
 export type HipJointSpaceSide = 'right' | 'left'
 
-export type HipJointSpaceMarks = Record<HipJointSpaceSide, HipJointSpaceNarrowing | null>
+export type HipJointSpaceSection = 'upperLateral' | 'lowerMedial'
+
+export type HipJointSpacePointId =
+  'rightUpperLateral' | 'rightLowerMedial' | 'leftUpperLateral' | 'leftLowerMedial'
+
+export type HipJointSpaceMarks = Record<HipJointSpacePointId, HipJointSpaceNarrowing | null>
 
 export const HIP_JOINT_SPACE_NORMAL_DESCRIPTION =
   'Рентгенологические суставные щели симметричны, равномерной высоты, не сужены.'
 
-const HIP_JOINT_SPACE_SIDES: readonly HipJointSpaceSide[] = ['right', 'left']
+interface HipJointSpacePointPlace {
+  joint: HipJointSpaceSide
+  section: HipJointSpaceSection
+}
+
+const HIP_JOINT_SPACE_POINT_IDS: readonly HipJointSpacePointId[] = [
+  'rightUpperLateral',
+  'rightLowerMedial',
+  'leftUpperLateral',
+  'leftLowerMedial'
+]
+
+const HIP_JOINT_SPACE_POINT_PLACES: Record<HipJointSpacePointId, HipJointSpacePointPlace> = {
+  rightUpperLateral: { joint: 'right', section: 'upperLateral' },
+  rightLowerMedial: { joint: 'right', section: 'lowerMedial' },
+  leftUpperLateral: { joint: 'left', section: 'upperLateral' },
+  leftLowerMedial: { joint: 'left', section: 'lowerMedial' }
+}
+
+const HIP_JOINT_SPACE_SECTION_LABELS: Record<HipJointSpaceSection, string> = {
+  upperLateral: 'Верхне-латеральный отдел',
+  lowerMedial: 'Нижне-медиальный отдел'
+}
 
 const HIP_JOINT_SPACE_NARROWING_ADVERBS: Record<HipJointSpaceNarrowing, string> = {
   'Незначительно сужен': 'незначительно',
@@ -29,12 +56,14 @@ const HIP_JOINT_SPACE_JOINT_GENITIVES: Record<HipJointSpaceSide, string> = {
 }
 
 export function hipJointSpaceDescription(marks: HipJointSpaceMarks): string {
-  const markedSides = HIP_JOINT_SPACE_SIDES.filter((side) => marks[side] !== null)
-  if (markedSides.length === 0) return HIP_JOINT_SPACE_NORMAL_DESCRIPTION
+  if (HIP_JOINT_SPACE_POINT_IDS.every((point) => marks[point] === null)) {
+    return HIP_JOINT_SPACE_NORMAL_DESCRIPTION
+  }
 
-  return HIP_JOINT_SPACE_SIDES.map((side) => {
-    const headline = `Верхне-латеральный отдел суставной щели ${HIP_JOINT_SPACE_JOINT_GENITIVES[side]}`
-    const narrowing = marks[side]
+  return HIP_JOINT_SPACE_POINT_IDS.map((point) => {
+    const { joint, section } = HIP_JOINT_SPACE_POINT_PLACES[point]
+    const headline = `${HIP_JOINT_SPACE_SECTION_LABELS[section]} суставной щели ${HIP_JOINT_SPACE_JOINT_GENITIVES[joint]}`
+    const narrowing = marks[point]
     return narrowing === null
       ? `${headline} не сужен.`
       : `${headline} сужен ${HIP_JOINT_SPACE_NARROWING_ADVERBS[narrowing]}.`

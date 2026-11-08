@@ -5,7 +5,7 @@ import {
   hipJointSpaceDescription,
   type HipJointSpaceMarks,
   type HipJointSpaceNarrowing,
-  type HipJointSpaceSide
+  type HipJointSpacePointId
 } from './description/jointSpace'
 import MarkerSelect from '../../../ui/MarkerSelect'
 import hipJointSpaceImage from '../../../../assets/hip/tbs.webp'
@@ -28,12 +28,45 @@ const lateralisationMarkClassName =
   'pointer-events-none absolute top-3 z-10 flex h-12 w-12 items-center justify-center text-2xl ' +
   'leading-none font-semibold text-white'
 
-// One plate holds both joints, so the halves are told apart by the midline: each point sits a
-// physical centimetre to the lateral side of it, at the height of the joint.
-const rightJointSpacePointClassName = 'top-1/2 left-[calc(50%_-_1cm)]'
-const leftJointSpacePointClassName = 'top-1/2 left-[calc(50%_+_1cm)]'
+interface JointSpacePoint {
+  point: HipJointSpacePointId
+  label: string
+  position: string
+  align?: 'start' | 'end'
+}
 
-const EMPTY_MARKS: HipJointSpaceMarks = { right: null, left: null }
+// The plate holds both joints, so it is read as two halves: each upper-lateral point sits 2 cm
+// lateral of its half's centre, and its lower-medial partner 2.3 cm lower and 2.7 cm medial to it.
+const JOINT_SPACE_POINTS: readonly JointSpacePoint[] = [
+  {
+    point: 'rightUpperLateral',
+    label: 'Правая верхне-латеральная точка суставной щели',
+    position: 'top-[calc(50%_+_0.5cm)] left-[calc(25%_-_2cm)]'
+  },
+  {
+    point: 'rightLowerMedial',
+    label: 'Правая нижне-медиальная точка суставной щели',
+    position: 'top-[calc(50%_+_2.8cm)] left-[calc(25%_+_0.7cm)]'
+  },
+  {
+    point: 'leftUpperLateral',
+    label: 'Левая верхне-латеральная точка суставной щели',
+    position: 'top-[calc(50%_+_0.5cm)] left-[calc(75%_+_2cm)]'
+  },
+  {
+    point: 'leftLowerMedial',
+    label: 'Левая нижне-медиальная точка суставной щели',
+    position: 'top-[calc(50%_+_2.8cm)] left-[calc(75%_-_0.7cm)]',
+    align: 'end'
+  }
+]
+
+const EMPTY_MARKS: HipJointSpaceMarks = {
+  rightUpperLateral: null,
+  rightLowerMedial: null,
+  leftUpperLateral: null,
+  leftLowerMedial: null
+}
 
 export default function HipJointSpaceModal({
   onAddText,
@@ -49,8 +82,8 @@ export default function HipJointSpaceModal({
 
   const [marks, setMarks] = useState<HipJointSpaceMarks>(EMPTY_MARKS)
 
-  const setMark = (side: HipJointSpaceSide, narrowing: HipJointSpaceNarrowing | null): void => {
-    setMarks((current) => ({ ...current, [side]: narrowing }))
+  const setMark = (point: HipJointSpacePointId, narrowing: HipJointSpaceNarrowing | null): void => {
+    setMarks((current) => ({ ...current, [point]: narrowing }))
   }
 
   const addDescription = (): void => {
@@ -101,21 +134,17 @@ export default function HipJointSpaceModal({
             style={{ backgroundImage: `url(${hipJointSpaceImage})` }}
           />
 
-          <MarkerSelect
-            label="Правая верхне-латеральная точка суставной щели"
-            options={HIP_JOINT_SPACE_NARROWING_OPTIONS}
-            value={marks.right}
-            onChange={(narrowing) => setMark('right', narrowing)}
-            className={rightJointSpacePointClassName}
-          />
-          <MarkerSelect
-            label="Левая верхне-латеральная точка суставной щели"
-            options={HIP_JOINT_SPACE_NARROWING_OPTIONS}
-            value={marks.left}
-            onChange={(narrowing) => setMark('left', narrowing)}
-            className={leftJointSpacePointClassName}
-            align="end"
-          />
+          {JOINT_SPACE_POINTS.map(({ point, label, position, align = 'start' }) => (
+            <MarkerSelect
+              key={point}
+              label={label}
+              options={HIP_JOINT_SPACE_NARROWING_OPTIONS}
+              value={marks[point]}
+              onChange={(narrowing) => setMark(point, narrowing)}
+              className={position}
+              align={align}
+            />
+          ))}
         </div>
       </div>
     </div>,
