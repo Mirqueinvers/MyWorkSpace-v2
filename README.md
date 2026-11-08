@@ -190,7 +190,8 @@ implementation that drifts from the contract does not compile. Channels are name
   The hip panel offers «Общее» (`hip/description/general.ts`), «Суставная щель»
   (`hip/description/jointSpace.ts`) and «Суставные поверхности» (`jointSurfaces.ts`, the same four
   points as the joint space window — the upper-lateral and the lower-medial part of each joint — read
-  as sclerosis of the closing plates). The general window: bone destruction,
+  as sclerosis of the closing plates, phrased exactly like the knee window but without its cystic-foci
+  ranges). The general window: bone destruction,
   congruence (subluxation / dislocation by side), head sphericity — «Норма» by default plus
   independent flattening (upper pole) and deformation picks joined with «и» — and the prosthesis,
   whose pick closes the phrase with the prosthesis sentence and the heading of the joint left to

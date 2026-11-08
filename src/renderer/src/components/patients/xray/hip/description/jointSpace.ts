@@ -86,6 +86,11 @@ const HIP_JOINT_SPACE_NARROWING_LABELS: Record<HipJointSpaceCharacteristics['nar
 export const upperFirstLetter = (text: string): string =>
   text.charAt(0).toLocaleUpperCase('ru') + text.slice(1)
 
+export const joinRussianList = (parts: readonly string[]): string =>
+  parts.length > 2
+    ? `${parts.slice(0, -1).join(', ')} и ${parts[parts.length - 1]}`
+    : parts.join(' и ')
+
 export const hipJointSpaceSectionsLabel = (sections: readonly HipJointSpaceSection[]): string =>
   `в ${sections.map((section) => HIP_JOINT_SPACE_SECTION_PLURAL_ADJECTIVES[section]).join(' и ')} отделах`
 

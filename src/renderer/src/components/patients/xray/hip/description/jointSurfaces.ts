@@ -1,13 +1,37 @@
 import {
-  HIP_JOINT_SPACE_JOINT_HEADLINES,
   hipJointSpaceJointSectionsLabel,
   hipJointSpaceSectionsLabel,
+  joinRussianList,
   upperFirstLetter,
   type HipJointSpacePointId,
   type HipJointSpacePointPlace,
   type HipJointSpaceSection,
   type HipJointSpaceSide
 } from './jointSpace'
+
+export type HipJointSurfaceOsteoporosisSide = 'Справа' | 'Двухсторонний' | 'Слева'
+export type HipJointSurfaceOsteoporosisPattern = 'Диффузный' | 'Пятнистый'
+
+export interface HipJointSurfaceOsteoporosis {
+  side: HipJointSurfaceOsteoporosisSide
+  pattern: HipJointSurfaceOsteoporosisPattern
+}
+
+const HIP_JOINT_SURFACE_OSTEOPOROSIS_SIDES: Record<HipJointSurfaceOsteoporosisSide, string> = {
+  Справа: 'правый тазобедренный сустав',
+  Слева: 'левый тазобедренный сустав',
+  Двухсторонний: 'тазобедренные суставы'
+}
+
+const HIP_JOINT_SURFACE_OSTEOPOROSIS_PATTERNS: Record<HipJointSurfaceOsteoporosisPattern, string> =
+  {
+    Диффузный: 'диффузное',
+    Пятнистый: 'очаговое'
+  }
+
+const hipJointSurfaceOsteoporosisSentence = (osteoporosis: HipJointSurfaceOsteoporosis): string =>
+  `Определяется ${HIP_JOINT_SURFACE_OSTEOPOROSIS_PATTERNS[osteoporosis.pattern]} снижение плотности ` +
+  `костной ткани костей составляющих ${HIP_JOINT_SURFACE_OSTEOPOROSIS_SIDES[osteoporosis.side]}.`
 
 export const HIP_JOINT_SURFACE_SCLEROSIS_OPTIONS = [
   'Незначительный склероз',
@@ -28,58 +52,29 @@ const HIP_JOINT_SURFACE_SCLEROSIS_DEGREES: Record<HipJointSurfaceSclerosis, stri
   'Резко выраженный склероз': 'резко выраженный'
 }
 
-export type HipJointSurfaceOsteoporosisSide = 'Справа' | 'Двухсторонний' | 'Слева'
-export type HipJointSurfaceOsteoporosisPattern = 'Диффузный' | 'Пятнистый'
-
-export interface HipJointSurfaceOsteoporosis {
-  side: HipJointSurfaceOsteoporosisSide
-  pattern: HipJointSurfaceOsteoporosisPattern
-}
-
 export interface HipJointSurfaceNote extends HipJointSpacePointPlace {
   description: HipJointSurfaceSclerosis
 }
 
 export type HipJointSurfaceMarks = Record<HipJointSpacePointId, HipJointSurfaceSclerosis | null>
 
-const HIP_JOINT_SURFACE_OSTEOPOROSIS_SIDES: Record<HipJointSurfaceOsteoporosisSide, string> = {
-  Справа: 'правый тазобедренный сустав',
-  Слева: 'левый тазобедренный сустав',
-  Двухсторонний: 'тазобедренные суставы'
-}
-
-const HIP_JOINT_SURFACE_OSTEOPOROSIS_PATTERNS: Record<HipJointSurfaceOsteoporosisPattern, string> =
-  {
-    Диффузный: 'диффузное',
-    Пятнистый: 'очаговое'
-  }
-
-const HIP_JOINT_SURFACE_JOINTS: readonly HipJointSpaceSide[] = ['left', 'right']
+const HIP_JOINT_SURFACE_JOINTS: readonly HipJointSpaceSide[] = ['right', 'left']
 
 const HIP_JOINT_SURFACE_SECTIONS: readonly HipJointSpaceSection[] = ['upperLateral', 'lowerMedial']
 
-const BOTH_HIP_JOINTS = 'обоих тазобедренных суставов'
-
-const SUBCHONDRAL_SCLEROSIS = 'субхондральный склероз замыкательных пластинок'
-
-interface HipJointSurfaceSectionGroups {
-  sclerosed: Map<HipJointSurfaceSclerosis, HipJointSpaceSection[]>
-  preserved: HipJointSpaceSection[]
+const HIP_JOINT_SURFACE_JOINT_ADVERBS: Record<HipJointSpaceSide, string> = {
+  right: 'справа',
+  left: 'слева'
 }
-
-const hipJointSurfaceOsteoporosisSentence = (osteoporosis: HipJointSurfaceOsteoporosis): string =>
-  `Определяется ${HIP_JOINT_SURFACE_OSTEOPOROSIS_PATTERNS[osteoporosis.pattern]} снижение плотности ` +
-  `костной ткани костей составляющих ${HIP_JOINT_SURFACE_OSTEOPOROSIS_SIDES[osteoporosis.side]}.`
 
 export function hipJointSurfacesDescription(
   notes: readonly HipJointSurfaceNote[],
   osteoporosis: HipJointSurfaceOsteoporosis | null
 ): string {
-  const osteoporosisSentence =
-    osteoporosis === null ? null : hipJointSurfaceOsteoporosisSentence(osteoporosis)
-
   if (notes.length === 0) {
-    return osteoporosisSentence ?? HIP_JOINT_SURFACE_NORMAL_DESCRIPTION
+    return osteoporosis === null
+      ? HIP_JOINT_SURFACE_NORMAL_DESCRIPTION
+      : hipJointSurfaceOsteoporosisSentence(osteoporosis)
   }
 
   const descriptionOf = (
@@ -88,68 +83,87 @@ export function hipJointSurfacesDescription(
   ): HipJointSurfaceSclerosis | null =>
     notes.find((note) => note.joint === joint && note.section === section)?.description ?? null
 
-  const groupSections = (joint: HipJointSpaceSide): HipJointSurfaceSectionGroups => {
-    const sclerosed = new Map<HipJointSurfaceSclerosis, HipJointSpaceSection[]>()
-    const preserved: HipJointSpaceSection[] = []
-    for (const section of HIP_JOINT_SURFACE_SECTIONS) {
-      const description = descriptionOf(joint, section)
-      if (description === null) {
-        preserved.push(section)
-        continue
-      }
-      sclerosed.set(description, [...(sclerosed.get(description) ?? []), section])
-    }
-    return { sclerosed, preserved }
-  }
-
   const degreeOf = (description: HipJointSurfaceSclerosis): string =>
     HIP_JOINT_SURFACE_SCLEROSIS_DEGREES[description]
-
-  const sentences: string[] = []
 
   const sharedSections = HIP_JOINT_SURFACE_SECTIONS.filter(
     (section) => descriptionOf('left', section) === descriptionOf('right', section)
   )
 
-  if (sharedSections.length === HIP_JOINT_SURFACE_SECTIONS.length) {
-    const { sclerosed, preserved } = groupSections('left')
+  const sharedSclerosedSections = new Map<HipJointSurfaceSclerosis, HipJointSpaceSection[]>()
+  for (const section of sharedSections) {
+    const description = descriptionOf('left', section)
+    if (description === null) continue
+    sharedSclerosedSections.set(description, [
+      ...(sharedSclerosedSections.get(description) ?? []),
+      section
+    ])
+  }
 
-    let opening = true
-    for (const [description, sections] of sclerosed) {
-      const clause =
-        `${degreeOf(description)} ${SUBCHONDRAL_SCLEROSIS} ` +
-        `${hipJointSpaceSectionsLabel(sections)} ${BOTH_HIP_JOINTS}`
-      // Only the opening clause needs a lead-in; the next ones already start with the degree.
-      sentences.push(opening ? `Отмечается ${clause}.` : `${upperFirstLetter(clause)}.`)
-      opening = false
-    }
+  const sentences: string[] = []
 
-    if (preserved.length > 0) {
-      sentences.push(
-        `Замыкательные пластинки ${hipJointSpaceSectionsLabel(preserved)} ${BOTH_HIP_JOINTS} ` +
-          'не изменены.'
-      )
-    }
-  } else {
-    for (const joint of HIP_JOINT_SURFACE_JOINTS) {
-      const { sclerosed, preserved } = groupSections(joint)
+  if (sharedSclerosedSections.size > 0) {
+    const parts = [...sharedSclerosedSections].map(([description, sections], index) => {
+      const label = hipJointSpaceSectionsLabel(sections)
+      return index === 0
+        ? `Отмечается ${degreeOf(description)} субхондральный склероз замыкательных пластинок ` +
+            label
+        : `${degreeOf(description)} ${label}`
+    })
+    sentences.push(`${parts.join(', ')}.`)
+  }
 
-      const parts = [...sclerosed].map(
-        ([description, sections]) =>
-          `${degreeOf(description)} ${SUBCHONDRAL_SCLEROSIS} ` +
-          hipJointSpaceJointSectionsLabel(sections)
-      )
-      if (preserved.length > 0) {
-        parts.push(
-          `замыкательные пластинки ${hipJointSpaceJointSectionsLabel(preserved)} не изменены`
-        )
+  if (sharedSections.length !== HIP_JOINT_SURFACE_SECTIONS.length) {
+    const asymmetricSections = HIP_JOINT_SURFACE_SECTIONS.filter(
+      (section) => !sharedSections.includes(section)
+    )
+    const jointParts = HIP_JOINT_SURFACE_JOINTS.map((joint): string => {
+      const sclerosedSections = new Map<HipJointSurfaceSclerosis, HipJointSpaceSection[]>()
+      for (const section of asymmetricSections) {
+        const description = descriptionOf(joint, section)
+        if (description === null) continue
+        sclerosedSections.set(description, [...(sclerosedSections.get(description) ?? []), section])
       }
 
-      sentences.push(`${HIP_JOINT_SPACE_JOINT_HEADLINES[joint]}: ${parts.join(', ')}.`)
+      return [...sclerosedSections]
+        .map(
+          ([description, sections]) =>
+            `${degreeOf(description)} ${hipJointSpaceJointSectionsLabel(sections)} ` +
+            HIP_JOINT_SURFACE_JOINT_ADVERBS[joint]
+        )
+        .join(', ')
+    }).filter((part) => part.length > 0)
+
+    if (jointParts.length > 0) {
+      sentences.push(
+        'Отмечается асимметричный субхондральный склероз замыкательных пластинок ' +
+          `(${jointParts.join(', ')}).`
+      )
     }
   }
 
-  if (osteoporosisSentence !== null) sentences.push(osteoporosisSentence)
+  const untouchedSections = HIP_JOINT_SURFACE_SECTIONS.filter(
+    (section) => descriptionOf('left', section) === null && descriptionOf('right', section) === null
+  )
+  const untouchedParts =
+    untouchedSections.length > 0 ? [hipJointSpaceSectionsLabel(untouchedSections)] : []
+  for (const joint of HIP_JOINT_SURFACE_JOINTS) {
+    const untouched = HIP_JOINT_SURFACE_SECTIONS.filter(
+      (section) => descriptionOf(joint, section) === null && !untouchedSections.includes(section)
+    )
+    if (untouched.length === 0) continue
+    untouchedParts.push(
+      `${hipJointSpaceJointSectionsLabel(untouched)} ${HIP_JOINT_SURFACE_JOINT_ADVERBS[joint]}`
+    )
+  }
+
+  if (untouchedParts.length > 0) {
+    sentences.push(
+      `${upperFirstLetter(joinRussianList(untouchedParts))} замыкательные пластинки не изменены.`
+    )
+  }
+
+  if (osteoporosis !== null) sentences.push(hipJointSurfaceOsteoporosisSentence(osteoporosis))
 
   return sentences.join(' ')
 }
