@@ -85,7 +85,7 @@ const OSTEOPHYTE_POINTS: readonly OsteophytePoint[] = [
   {
     point: 'leftAcetabulumLowerMedial',
     label: 'Нижне-медиальный край вертлужной впадины левого тазобедренного сустава',
-    position: 'top-[calc(50%_+_3.5cm)] left-[calc(75%_-_1.9cm)]',
+    position: 'top-[calc(50%_+_3.5cm)] left-[calc(75%_-_1.6cm)]',
     align: 'end'
   }
 ]
