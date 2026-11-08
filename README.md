@@ -188,11 +188,15 @@ implementation that drifts from the contract does not compile. Channels are name
   бедренной кости …»), the femur above the joint line and the tibia below it, and both condyles of
   one bone read as a single item spanning their smallest and largest focus.
   The hip panel offers «Общее» (`hip/description/general.ts`), «Суставная щель»
-  (`hip/description/jointSpace.ts`) and «Суставные поверхности» (`jointSurfaces.ts`, the same four
+  (`hip/description/jointSpace.ts`), «Суставные поверхности» (`jointSurfaces.ts`, the same four
   points as the joint space window — the upper-lateral and the lower-medial part of each joint — read
   as sclerosis of the closing plates, phrased exactly like the knee window — the upper-lateral point
   there is named as the acetabular roof («в области крыши вертлужной впадины») — but without its
-  cystic-foci ranges). The general window: bone destruction,
+  cystic-foci ranges) and «Остеофиты» (`osteophytes.ts`, four margins of each joint — the acetabular
+  roof, the upper-lateral and the lower-medial part of the femoral head, the lower-medial part of the
+  acetabulum — phrased exactly like the knee window: the same five sizes, a margin marked on both
+  joints named once in the plural, three sizes and more collapsed into the summary sentence, only the
+  marked margins worded, and no tubercle marker). The general window: bone destruction,
   congruence (subluxation / dislocation by side), head sphericity — «Норма» by default plus
   independent flattening (upper pole) and deformation picks joined with «и» — and the prosthesis,
   whose pick closes the phrase with the prosthesis sentence and the heading of the joint left to

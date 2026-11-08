@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  HIP_OSTEOPHYTE_POINT_IDS,
+  HIP_OSTEOPHYTE_POINT_PLACES,
   HIP_OSTEOPHYTE_SIZES,
+  hipOsteophytesDescription,
   type HipOsteophyteMarks,
+  type HipOsteophyteNote,
   type HipOsteophytePointId,
   type HipOsteophyteSize
 } from './description/osteophytes'
@@ -10,6 +14,7 @@ import MarkerSelect from '../../../ui/MarkerSelect'
 import hipImage from '../../../../assets/hip/tbs.webp'
 
 interface HipOsteophytesModalProps {
+  onAddText: (text: string) => void
   onClose: () => void
 }
 
@@ -17,6 +22,11 @@ const closeButtonClassName =
   'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-sm leading-none ' +
   'text-neutral-500 transition-colors duration-100 hover:bg-neutral-200 hover:text-neutral-900 ' +
   'focus-visible:bg-neutral-200 focus-visible:text-neutral-900 focus-visible:outline-none'
+
+const addButtonClassName =
+  'rounded-md bg-sky-700 px-3 py-1 text-sm font-medium text-white outline-none transition-colors ' +
+  'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300 ' +
+  'disabled:cursor-default disabled:bg-neutral-300'
 
 const lateralisationMarkClassName =
   'pointer-events-none absolute top-3 z-10 flex h-12 w-12 items-center justify-center text-2xl ' +
@@ -75,7 +85,7 @@ const OSTEOPHYTE_POINTS: readonly OsteophytePoint[] = [
   {
     point: 'leftAcetabulumLowerMedial',
     label: 'Нижне-медиальный край вертлужной впадины левого тазобедренного сустава',
-    position: 'top-[calc(50%_+_3.5cm)] left-[calc(75%_-_2.1cm)]',
+    position: 'top-[calc(50%_+_3.5cm)] left-[calc(75%_-_1.9cm)]',
     align: 'end'
   }
 ]
@@ -91,8 +101,8 @@ const EMPTY_MARKS: HipOsteophyteMarks = {
   leftAcetabulumLowerMedial: null
 }
 
-// The "Добавить" action is still missing: the margins are marked, nothing is phrased yet.
 export default function HipOsteophytesModal({
+  onAddText,
   onClose
 }: HipOsteophytesModalProps): React.JSX.Element {
   useEffect(() => {
@@ -109,6 +119,21 @@ export default function HipOsteophytesModal({
     setMarks((current) => ({ ...current, [point]: size }))
   }
 
+  const hasDescribedPoints = HIP_OSTEOPHYTE_POINT_IDS.some((point) => marks[point] !== null)
+
+  const addDescription = (): void => {
+    const notes = HIP_OSTEOPHYTE_POINT_IDS.flatMap((point): HipOsteophyteNote[] => {
+      const description = marks[point]
+      return description === null ? [] : [{ ...HIP_OSTEOPHYTE_POINT_PLACES[point], description }]
+    })
+
+    const text = hipOsteophytesDescription(notes)
+    if (text.length === 0) return
+
+    onAddText(text)
+    onClose()
+  }
+
   return createPortal(
     <div
       role="dialog"
@@ -117,7 +142,16 @@ export default function HipOsteophytesModal({
       className="fixed inset-0 z-[60] flex items-center justify-center bg-neutral-900/40 p-4"
     >
       <div className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
-        <header className="flex shrink-0 items-center justify-end gap-2 border-b border-neutral-100 px-4 py-2.5">
+        <header className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
+          <button
+            type="button"
+            aria-label="Добавить описание остеофитов в текстовое поле"
+            disabled={!hasDescribedPoints}
+            onClick={addDescription}
+            className={`mr-auto ${addButtonClassName}`}
+          >
+            Добавить
+          </button>
           <button
             type="button"
             aria-label="Закрыть"

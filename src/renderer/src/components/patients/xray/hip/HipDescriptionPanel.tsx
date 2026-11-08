@@ -63,7 +63,9 @@ export default function HipDescriptionPanel({
         <HipJointSurfacesModal onAddText={onAddText} onClose={() => setJointSurfacesOpen(false)} />
       )}
 
-      {osteophytesOpen && <HipOsteophytesModal onClose={() => setOsteophytesOpen(false)} />}
+      {osteophytesOpen && (
+        <HipOsteophytesModal onAddText={onAddText} onClose={() => setOsteophytesOpen(false)} />
+      )}
     </>
   )
 }
