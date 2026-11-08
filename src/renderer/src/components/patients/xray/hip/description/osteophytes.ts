@@ -9,6 +9,11 @@ export const HIP_OSTEOPHYTE_SIZES = [
 export type HipOsteophyteSize = (typeof HIP_OSTEOPHYTE_SIZES)[number]
 
 export type HipOsteophytePointId =
-  'rightRoofMargin' | 'rightHeadUpperLateral' | 'leftRoofMargin' | 'leftHeadUpperLateral'
+  | 'rightRoofMargin'
+  | 'rightHeadUpperLateral'
+  | 'rightHeadLowerMedial'
+  | 'leftRoofMargin'
+  | 'leftHeadUpperLateral'
+  | 'leftHeadLowerMedial'
 
 export type HipOsteophyteMarks = Record<HipOsteophytePointId, HipOsteophyteSize | null>

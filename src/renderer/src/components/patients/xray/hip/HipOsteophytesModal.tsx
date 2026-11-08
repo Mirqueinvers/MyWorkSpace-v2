@@ -30,8 +30,9 @@ interface OsteophytePoint {
 }
 
 // The roof margins sit 2 cm lateral of and 0.5 cm above the joint-surface point of the acetabular
-// roof (HipJointSurfacesModal: top-[calc(50%_+_0.5cm)], left-[calc(25%_-_2cm)] per half); the head
-// margins sit 1.5 cm below and 0.5 cm medial of those, i.e. over the femoral head.
+// roof (HipJointSurfacesModal: top-[calc(50%_+_0.5cm)], left-[calc(25%_-_2cm)] per half); the
+// upper-lateral head margins sit 1.5 cm below and 0.5 cm medial of those, and the lower-medial ones
+// another 3 cm below and 2.7 cm medial — so the three marks of a joint follow the head's contour.
 const OSTEOPHYTE_POINTS: readonly OsteophytePoint[] = [
   {
     point: 'rightRoofMargin',
@@ -44,6 +45,11 @@ const OSTEOPHYTE_POINTS: readonly OsteophytePoint[] = [
     position: 'top-[calc(50%_+_1.5cm)] left-[calc(25%_-_3cm)]'
   },
   {
+    point: 'rightHeadLowerMedial',
+    label: 'Нижне-медиальный край суставной поверхности головки правой бедренной кости',
+    position: 'top-[calc(50%_+_4cm)] left-[calc(25%_-_0.3cm)]'
+  },
+  {
     point: 'leftRoofMargin',
     label: 'Край крыши вертлужной впадины левого тазобедренного сустава',
     position: 'top-[50%] left-[calc(75%_+_3.5cm)]',
@@ -54,14 +60,22 @@ const OSTEOPHYTE_POINTS: readonly OsteophytePoint[] = [
     label: 'Верхне-латеральный край суставной поверхности головки левой бедренной кости',
     position: 'top-[calc(50%_+_1.5cm)] left-[calc(75%_+_3cm)]',
     align: 'end'
+  },
+  {
+    point: 'leftHeadLowerMedial',
+    label: 'Нижне-медиальный край суставной поверхности головки левой бедренной кости',
+    position: 'top-[calc(50%_+_4cm)] left-[calc(75%_+_0.3cm)]',
+    align: 'end'
   }
 ]
 
 const EMPTY_MARKS: HipOsteophyteMarks = {
   rightRoofMargin: null,
   rightHeadUpperLateral: null,
+  rightHeadLowerMedial: null,
   leftRoofMargin: null,
-  leftHeadUpperLateral: null
+  leftHeadUpperLateral: null,
+  leftHeadLowerMedial: null
 }
 
 // The "Добавить" action is still missing: the margins are marked, nothing is phrased yet.
