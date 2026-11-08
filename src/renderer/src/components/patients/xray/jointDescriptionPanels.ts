@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import HipDescriptionPanel from './hip/HipDescriptionPanel'
 import KneeDescriptionPanel from './knee/KneeDescriptionPanel'
+import SpineDescriptionPanel from './spine/SpineDescriptionPanel'
 
 export interface JointDescriptionPanelProps {
   onAddText: (text: string) => void
@@ -12,5 +13,6 @@ export const JOINT_DESCRIPTION_PANELS: Readonly<
   Partial<Record<string, ComponentType<JointDescriptionPanelProps>>>
 > = {
   'Коленных суставов': KneeDescriptionPanel,
-  'Тазобедренных суставов': HipDescriptionPanel
+  'Тазобедренных суставов': HipDescriptionPanel,
+  'Поясничный отдел позвоночника': SpineDescriptionPanel
 }
