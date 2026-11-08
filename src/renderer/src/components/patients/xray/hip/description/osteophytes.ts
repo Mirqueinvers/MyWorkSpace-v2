@@ -107,14 +107,14 @@ const HIP_OSTEOPHYTE_JOINTS: readonly HipJointSpaceSide[] = ['right', 'left']
 
 type HipOsteophyteNameForm = 'genitive' | 'prepositional'
 
-interface HipOsteophyteMarginName {
+interface HipOsteophytePlaceName {
   one: string
   many: string
 }
 
 const HIP_OSTEOPHYTE_MARGIN_NAMES: Record<
   HipOsteophyteMargin,
-  Record<HipOsteophyteNameForm, HipOsteophyteMarginName>
+  Record<HipOsteophyteNameForm, HipOsteophytePlaceName>
 > = {
   roofMargin: {
     genitive: { one: 'крыши вертлужной впадины', many: 'крыш вертлужных впадин' },
@@ -174,32 +174,67 @@ const HIP_OSTEOPHYTE_BOTH_JOINTS_BONES: Record<HipOsteophyteBone, string> = {
   femur: 'обеих бедренных костей'
 }
 
-// The same margin marked on both joints is worded once, in the plural ("крыш вертлужных впадин
-// обоих суставов") — the mirrored condyles of the knee description behave the same way.
+const HIP_OSTEOPHYTE_AREA_ORDER: readonly HipOsteophyteBone[] = ['joint', 'femur']
+
+// Both margins of one bone with the same size read as a single name of the whole area, without
+// naming its parts: "вертлужной впадины правого тазобедренного сустава", "головки правой бедренной
+// кости".
+const HIP_OSTEOPHYTE_AREA_NAMES: Record<
+  HipOsteophyteBone,
+  Record<HipOsteophyteNameForm, HipOsteophytePlaceName>
+> = {
+  joint: {
+    genitive: { one: 'вертлужной впадины', many: 'вертлужных впадин' },
+    prepositional: { one: 'вертлужной впадине', many: 'вертлужных впадинах' }
+  },
+  femur: {
+    genitive: { one: 'головки', many: 'головок' },
+    prepositional: { one: 'головке', many: 'головках' }
+  }
+}
+
+// Sizes are grouped by area (acetabulum / femoral head) and by joint scope: the margins of one area
+// with the same size become one name, and a matched pair of joints is worded once in the plural.
 const hipOsteophyteNames = (
   notes: readonly HipOsteophyteNote[],
   form: HipOsteophyteNameForm
 ): string[] => {
   const names: string[] = []
 
-  for (const margin of HIP_OSTEOPHYTE_MARGIN_ORDER) {
-    const described = notes.filter((note) => note.margin === margin)
-    if (described.length === 0) continue
-
-    const forms = HIP_OSTEOPHYTE_MARGIN_NAMES[margin][form]
-    const bone = HIP_OSTEOPHYTE_BONES[margin]
-    const mirrored = HIP_OSTEOPHYTE_JOINTS.every((joint) =>
-      described.some((note) => note.joint === joint)
+  for (const bone of HIP_OSTEOPHYTE_AREA_ORDER) {
+    const margins = HIP_OSTEOPHYTE_MARGIN_ORDER.filter(
+      (margin) => HIP_OSTEOPHYTE_BONES[margin] === bone
     )
 
-    if (mirrored) {
-      names.push(`${forms.many} ${HIP_OSTEOPHYTE_BOTH_JOINTS_BONES[bone]}`)
+    const marginsOf = (joint: HipJointSpaceSide): HipOsteophyteMargin[] =>
+      margins.filter((margin) =>
+        notes.some((note) => note.joint === joint && note.margin === margin)
+      )
+
+    const area = HIP_OSTEOPHYTE_AREA_NAMES[bone][form]
+    const nameOf = (described: readonly HipOsteophyteMargin[], many: boolean): string =>
+      described.length === margins.length
+        ? many
+          ? area.many
+          : area.one
+        : HIP_OSTEOPHYTE_MARGIN_NAMES[described[0]][form][many ? 'many' : 'one']
+
+    const right = marginsOf('right')
+    const left = marginsOf('left')
+    const matched =
+      right.length > 0 &&
+      right.length === left.length &&
+      right.every((margin, index) => margin === left[index])
+
+    if (matched) {
+      names.push(`${nameOf(right, true)} ${HIP_OSTEOPHYTE_BOTH_JOINTS_BONES[bone]}`)
       continue
     }
 
     for (const joint of HIP_OSTEOPHYTE_JOINTS) {
-      if (!described.some((note) => note.joint === joint)) continue
-      names.push(`${forms.one} ${HIP_OSTEOPHYTE_ONE_JOINT_BONES[bone][joint]}`)
+      const described = joint === 'right' ? right : left
+      if (described.length === 0) continue
+      names.push(`${nameOf(described, false)} ${HIP_OSTEOPHYTE_ONE_JOINT_BONES[bone][joint]}`)
     }
   }
 
