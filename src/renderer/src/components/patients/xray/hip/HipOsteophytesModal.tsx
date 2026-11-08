@@ -29,9 +29,9 @@ interface OsteophytePoint {
   align?: 'start' | 'end'
 }
 
-// Each margin sits 2 cm lateral of and 0.5 cm above the joint-surface point of the acetabular roof
-// (HipJointSurfacesModal: top-[calc(50%_+_0.5cm)], left-[calc(25%_-_2cm)] per half), so it lands
-// further outward from its half's centre and half a centimetre higher.
+// The roof margins sit 2 cm lateral of and 0.5 cm above the joint-surface point of the acetabular
+// roof (HipJointSurfacesModal: top-[calc(50%_+_0.5cm)], left-[calc(25%_-_2cm)] per half); the head
+// margins sit 1.5 cm below and 0.5 cm medial of those, i.e. over the femoral head.
 const OSTEOPHYTE_POINTS: readonly OsteophytePoint[] = [
   {
     point: 'rightRoofMargin',
@@ -39,16 +39,29 @@ const OSTEOPHYTE_POINTS: readonly OsteophytePoint[] = [
     position: 'top-[50%] left-[calc(25%_-_3.5cm)]'
   },
   {
+    point: 'rightHeadUpperLateral',
+    label: 'Верхне-латеральный край суставной поверхности головки правой бедренной кости',
+    position: 'top-[calc(50%_+_1.5cm)] left-[calc(25%_-_3cm)]'
+  },
+  {
     point: 'leftRoofMargin',
     label: 'Край крыши вертлужной впадины левого тазобедренного сустава',
     position: 'top-[50%] left-[calc(75%_+_3.5cm)]',
+    align: 'end'
+  },
+  {
+    point: 'leftHeadUpperLateral',
+    label: 'Верхне-латеральный край суставной поверхности головки левой бедренной кости',
+    position: 'top-[calc(50%_+_1.5cm)] left-[calc(75%_+_3cm)]',
     align: 'end'
   }
 ]
 
 const EMPTY_MARKS: HipOsteophyteMarks = {
   rightRoofMargin: null,
-  leftRoofMargin: null
+  rightHeadUpperLateral: null,
+  leftRoofMargin: null,
+  leftHeadUpperLateral: null
 }
 
 // The "Добавить" action is still missing: the margins are marked, nothing is phrased yet.
