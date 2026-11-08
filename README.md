@@ -161,7 +161,7 @@ implementation that drifts from the contract does not compile. Channels are name
   nothing is saved and the area names are still placeholders. What stands beside the description
   comes from the joint the study is of: `JOINT_DESCRIPTION_PANELS`
   (`src/renderer/src/components/patients/xray/jointDescriptionPanels.ts`) maps an area caption to its
-  panel, and so far only the knee joints have one. That panel offers **«Общее»**, **«Суставная
+  panel, which the knee joints and the hip joints have. The knee panel offers **«Общее»**,
   щель»**, **«Суставные поверхности»**, **«Остеофиты»**, **«Надколенник»**,
   **«Параартикулярные ткани»** and **«Норма»** (a ready-made normal description that also fills the
   diagnosis line); the first five open a window and append a generated phrase to the description
@@ -187,6 +187,9 @@ implementation that drifts from the contract does not compile. Channels are name
   under the sclerosis above them («На этом фоне в субхондральной зоне медиального мыщелка правой
   бедренной кости …»), the femur above the joint line and the tibia below it, and both condyles of
   one bone read as a single item spanning their smallest and largest focus.
+  The hip panel has a single window, «Общее» (`hip/description/general.ts`): bone destruction,
+  congruence (subluxation / dislocation by side) and head sphericity (normal, flattened from above or
+  deformed, per side), and its phrase names both hip joints.
   The card over the pictures asks for the osteoporosis: «Остеопороз» (Справа / Двухсторонний / Слева)
   plus «Характер остеопороза» (Диффузный / Пятнистый) close the phrase with «Определяется диффузное
   снижение плотности костной ткани костей составляющих правый коленный сустав.» and can be added
