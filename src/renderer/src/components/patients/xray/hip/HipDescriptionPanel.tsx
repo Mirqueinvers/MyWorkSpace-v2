@@ -3,6 +3,7 @@ import HipGeneralModal from './HipGeneralModal'
 import HipJointSpaceModal from './HipJointSpaceModal'
 import HipJointSurfacesModal from './HipJointSurfacesModal'
 import HipOsteophytesModal from './HipOsteophytesModal'
+import HipPubicSymphysisModal from './HipPubicSymphysisModal'
 
 export interface HipDescriptionPanelProps {
   onAddText: (text: string) => void
@@ -23,8 +24,10 @@ export default function HipDescriptionPanel({
   const [jointSpaceOpen, setJointSpaceOpen] = useState(false)
   const [jointSurfacesOpen, setJointSurfacesOpen] = useState(false)
   const [osteophytesOpen, setOsteophytesOpen] = useState(false)
+  const [pubicSymphysisOpen, setPubicSymphysisOpen] = useState(false)
 
-  const stackedOpen = generalOpen || jointSpaceOpen || jointSurfacesOpen || osteophytesOpen
+  const stackedOpen =
+    generalOpen || jointSpaceOpen || jointSurfacesOpen || osteophytesOpen || pubicSymphysisOpen
 
   useEffect(() => {
     onStackedOpenChange(stackedOpen)
@@ -49,6 +52,13 @@ export default function HipDescriptionPanel({
         <button type="button" onClick={() => setOsteophytesOpen(true)} className={buttonClassName}>
           Остеофиты
         </button>
+        <button
+          type="button"
+          onClick={() => setPubicSymphysisOpen(true)}
+          className={buttonClassName}
+        >
+          Лонное сочленение
+        </button>
       </div>
 
       {generalOpen && (
@@ -65,6 +75,13 @@ export default function HipDescriptionPanel({
 
       {osteophytesOpen && (
         <HipOsteophytesModal onAddText={onAddText} onClose={() => setOsteophytesOpen(false)} />
+      )}
+
+      {pubicSymphysisOpen && (
+        <HipPubicSymphysisModal
+          onAddText={onAddText}
+          onClose={() => setPubicSymphysisOpen(false)}
+        />
       )}
     </>
   )

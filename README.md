@@ -200,6 +200,12 @@ implementation that drifts from the contract does not compile. Channels are name
   («вертлужной впадины правого тазобедренного сустава», «головки правой бедренной кости»), a matched
   pair of joints named once in the plural, three sizes and more collapsed into the summary sentence,
   only the marked margins worded, and no tubercle marker).
+  A fifth tile, «Лонное сочленение» (`hip/description/pubicSymphysis.ts`), opens a card without a
+  picture — «Симметричность» (Симметрично / Асимметрично), «Суставная щель» (равномерной высоты,
+  расширена, three degrees of narrowing), «Суставные поверхности» (no change or three degrees of
+  subchondral sclerosis) and «Остеофиты» along the upper and/or the lower margin, both edges read
+  together — and appends a line of its own: «Лонное сочленение симметрично, суставная щель
+  равномерной высоты. Суставные поверхности лонного сочленения не изменены.»
   The general window: bone destruction, congruence (subluxation / dislocation by side), head
   sphericity — «Норма» by default plus independent flattening (upper pole) and deformation picks
   joined with «и» — and the prosthesis, whose pick closes the phrase with the prosthesis sentence
