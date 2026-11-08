@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import HipGeneralModal from './HipGeneralModal'
+import HipJointSpaceModal from './HipJointSpaceModal'
 
 export interface HipDescriptionPanelProps {
   onAddText: (text: string) => void
@@ -17,10 +18,13 @@ export default function HipDescriptionPanel({
   onStackedOpenChange
 }: HipDescriptionPanelProps): React.JSX.Element {
   const [generalOpen, setGeneralOpen] = useState(false)
+  const [jointSpaceOpen, setJointSpaceOpen] = useState(false)
+
+  const stackedOpen = generalOpen || jointSpaceOpen
 
   useEffect(() => {
-    onStackedOpenChange(generalOpen)
-  }, [generalOpen, onStackedOpenChange])
+    onStackedOpenChange(stackedOpen)
+  }, [stackedOpen, onStackedOpenChange])
 
   return (
     <>
@@ -28,10 +32,17 @@ export default function HipDescriptionPanel({
         <button type="button" onClick={() => setGeneralOpen(true)} className={buttonClassName}>
           Общее
         </button>
+        <button type="button" onClick={() => setJointSpaceOpen(true)} className={buttonClassName}>
+          Суставная щель
+        </button>
       </div>
 
       {generalOpen && (
         <HipGeneralModal onAddText={onAddText} onClose={() => setGeneralOpen(false)} />
+      )}
+
+      {jointSpaceOpen && (
+        <HipJointSpaceModal onAddText={onAddText} onClose={() => setJointSpaceOpen(false)} />
       )}
     </>
   )
