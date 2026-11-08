@@ -12,16 +12,19 @@ export const HIP_HEAD_SPHERICITY_OPTIONS = [
   'Деформирована справа',
   'Деформирована слева'
 ] as const
+export const HIP_ENDOPROSTHESIS_OPTIONS = ['Справа', 'Слева', 'С двух сторон'] as const
 
 export type HipBoneDestruction = (typeof HIP_BONE_DESTRUCTION_OPTIONS)[number]
 export type HipCongruence = (typeof HIP_CONGRUENCE_OPTIONS)[number]
 export type HipHeadFinding = (typeof HIP_HEAD_SPHERICITY_OPTIONS)[number]
+export type HipEndoprosthesis = (typeof HIP_ENDOPROSTHESIS_OPTIONS)[number]
 
 export interface HipGeneralCharacteristics {
   boneDestruction: HipBoneDestruction
   congruence: HipCongruence
   /** Flattening and deformation combine, so this is a set of picks; empty means the norm. */
   headFindings: readonly HipHeadFinding[]
+  endoprosthesis: HipEndoprosthesis | null
 }
 
 const HIP_GENERAL_PREAMBLE = 'На представленных рентгенограммах обоих тазобедренных суставов'
@@ -70,6 +73,21 @@ const HIP_HEAD_SIDE_SUBJECTS: Record<HipHeadSide, string> = {
 
 const HIP_HEAD_BOTH_SIDES_SUBJECT = 'головок обоих бедренных костей'
 
+const HIP_ENDOPROSTHESIS_JOINTS: Record<HipEndoprosthesis, string> = {
+  Справа: 'правого тазобедренного сустава',
+  Слева: 'левого тазобедренного сустава',
+  'С двух сторон': 'обоих тазобедренных суставов'
+}
+
+const HIP_ENDOPROSTHESIS_FINDINGS =
+  'признаков миграции или нарушения целостности металлоконструкции не выявлено.'
+
+const HIP_ENDOPROSTHESIS_HEADINGS: Record<HipEndoprosthesis, string> = {
+  Справа: 'Левый тазобедренный сустав:',
+  Слева: 'Правый тазобедренный сустав:',
+  'С двух сторон': 'Правый тазобедренный сустав:'
+}
+
 function hipCongruenceSentence(congruence: HipCongruence): string {
   const finding = HIP_CONGRUENCE_FINDINGS[congruence]
   if (finding === null) return 'Конгруэнтность суставных поверхностей не нарушена.'
@@ -100,11 +118,18 @@ function hipHeadSphericitySentence(findings: readonly HipHeadFinding[]): string 
 }
 
 export function hipGeneralDescription(characteristics: HipGeneralCharacteristics): string {
-  const { boneDestruction, congruence, headFindings } = characteristics
+  const { boneDestruction, congruence, headFindings, endoprosthesis } = characteristics
 
-  return [
+  const phrase = [
     `${HIP_GENERAL_PREAMBLE} ${HIP_BONE_DESTRUCTION_CLAUSES[boneDestruction]}`,
     hipCongruenceSentence(congruence),
     hipHeadSphericitySentence(headFindings)
   ].join(' ')
+
+  if (endoprosthesis === null) return phrase
+
+  return (
+    `${phrase} Определяется эндопротез ${HIP_ENDOPROSTHESIS_JOINTS[endoprosthesis]}, ` +
+    `${HIP_ENDOPROSTHESIS_FINDINGS}\n${HIP_ENDOPROSTHESIS_HEADINGS[endoprosthesis]}`
+  )
 }

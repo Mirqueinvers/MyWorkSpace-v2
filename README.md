@@ -188,9 +188,10 @@ implementation that drifts from the contract does not compile. Channels are name
   бедренной кости …»), the femur above the joint line and the tibia below it, and both condyles of
   one bone read as a single item spanning their smallest and largest focus.
   The hip panel has a single window, «Общее» (`hip/description/general.ts`): bone destruction,
-  congruence (subluxation / dislocation by side) and head sphericity — «Норма» by default, plus
-  independent flattening (upper pole) and deformation picks per side, joined with «и». Its phrase
-  names both hip joints.
+  congruence (subluxation / dislocation by side), head sphericity — «Норма» by default plus
+  independent flattening (upper pole) and deformation picks joined with «и» — and the prosthesis,
+  whose pick closes the phrase with the prosthesis sentence and the heading of the joint left to
+  describe, as in the knee window. The phrase names both hip joints.
   The card over the pictures asks for the osteoporosis: «Остеопороз» (Справа / Двухсторонний / Слева)
   plus «Характер остеопороза» (Диффузный / Пятнистый) close the phrase with «Определяется диффузное
   снижение плотности костной ткани костей составляющих правый коленный сустав.» and can be added

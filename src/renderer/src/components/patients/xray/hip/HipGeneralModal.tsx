@@ -3,10 +3,12 @@ import { createPortal } from 'react-dom'
 import {
   HIP_BONE_DESTRUCTION_OPTIONS,
   HIP_CONGRUENCE_OPTIONS,
+  HIP_ENDOPROSTHESIS_OPTIONS,
   HIP_HEAD_SPHERICITY_OPTIONS,
   hipGeneralDescription,
   type HipBoneDestruction,
   type HipCongruence,
+  type HipEndoprosthesis,
   type HipHeadFinding
 } from './description/general'
 
@@ -149,6 +151,7 @@ export default function HipGeneralModal({
     useState<HipBoneDestruction>(DEFAULT_BONE_DESTRUCTION)
   const [congruence, setCongruence] = useState<HipCongruence>(DEFAULT_CONGRUENCE)
   const [headFindings, setHeadFindings] = useState<readonly HipHeadFinding[]>(NO_HEAD_FINDINGS)
+  const [endoprosthesis, setEndoprosthesis] = useState<HipEndoprosthesis | null>(null)
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -159,7 +162,12 @@ export default function HipGeneralModal({
   }, [onClose])
 
   const addDescription = (): void => {
-    const phrase = hipGeneralDescription({ boneDestruction, congruence, headFindings })
+    const phrase = hipGeneralDescription({
+      boneDestruction,
+      congruence,
+      headFindings,
+      endoprosthesis
+    })
     // A whole conclusion block starts one blank line below the text above it.
     onAddText(`\n${phrase}`)
     onClose()
@@ -214,6 +222,13 @@ export default function HipGeneralModal({
               values={headFindings}
               options={HIP_HEAD_SPHERICITY_OPTIONS}
               onChange={setHeadFindings}
+            />
+            <ChoiceGroup
+              caption="Эндопротез"
+              value={endoprosthesis}
+              options={HIP_ENDOPROSTHESIS_OPTIONS}
+              onChange={setEndoprosthesis}
+              onClear={() => setEndoprosthesis(null)}
             />
           </div>
         </div>
