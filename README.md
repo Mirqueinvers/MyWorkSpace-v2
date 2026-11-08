@@ -191,7 +191,9 @@ implementation that drifts from the contract does not compile. Channels are name
   congruence (subluxation / dislocation by side), head sphericity — «Норма» by default plus
   independent flattening (upper pole) and deformation picks joined with «и» — and the prosthesis,
   whose pick closes the phrase with the prosthesis sentence and the heading of the joint left to
-  describe, as in the knee window. The phrase names both hip joints.
+  describe, as in the knee window. A single-side prosthesis also narrows the head norm to the
+  opposite joint («Сферичность головки правой бедренной кости не нарушена» after a left one);
+  otherwise the phrase names both hip joints.
   The card over the pictures asks for the osteoporosis: «Остеопороз» (Справа / Двухсторонний / Слева)
   plus «Характер остеопороза» (Диффузный / Пятнистый) close the phrase with «Определяется диффузное
   снижение плотности костной ткани костей составляющих правый коленный сустав.» and can be added

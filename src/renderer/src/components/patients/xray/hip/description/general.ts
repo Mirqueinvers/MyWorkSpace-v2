@@ -88,13 +88,28 @@ const HIP_ENDOPROSTHESIS_HEADINGS: Record<HipEndoprosthesis, string> = {
   'С двух сторон': 'Правый тазобедренный сустав:'
 }
 
+// A single-side prosthesis leaves only the opposite head to describe; null keeps both heads.
+const HIP_ENDOPROSTHESIS_OPPOSITE_SIDES: Record<HipEndoprosthesis, HipHeadSide | null> = {
+  Справа: 'left',
+  Слева: 'right',
+  'С двух сторон': null
+}
+
 function hipCongruenceSentence(congruence: HipCongruence): string {
   const finding = HIP_CONGRUENCE_FINDINGS[congruence]
   if (finding === null) return 'Конгруэнтность суставных поверхностей не нарушена.'
   return `Конгруэнтность суставных поверхностей нарушена: ${finding}`
 }
 
-function hipHeadSphericitySentence(findings: readonly HipHeadFinding[]): string {
+function hipSphericityNormSentence(oppositeSide: HipHeadSide | null): string {
+  if (oppositeSide === null) return 'Сферичность головок бедренных костей не нарушена.'
+  return `Сферичность ${HIP_HEAD_SIDE_SUBJECTS[oppositeSide]} не нарушена.`
+}
+
+function hipHeadSphericitySentence(
+  findings: readonly HipHeadFinding[],
+  endoprosthesis: HipEndoprosthesis | null
+): string {
   const sidesByKind: Partial<Record<HipHeadKind, readonly HipHeadSide[]>> = {}
 
   for (const finding of findings) {
@@ -112,7 +127,11 @@ function hipHeadSphericitySentence(findings: readonly HipHeadFinding[]): string 
     return `${HIP_HEAD_KIND_NOUNS[kind]} ${subject}${HIP_HEAD_KIND_TAILS[kind]}`
   })
 
-  if (clauses.length === 0) return 'Сферичность головок бедренных костей не нарушена.'
+  if (clauses.length === 0) {
+    const oppositeSide =
+      endoprosthesis === null ? null : HIP_ENDOPROSTHESIS_OPPOSITE_SIDES[endoprosthesis]
+    return hipSphericityNormSentence(oppositeSide)
+  }
 
   return `Определяется ${clauses.join(' и ')}.`
 }
@@ -123,7 +142,7 @@ export function hipGeneralDescription(characteristics: HipGeneralCharacteristics
   const phrase = [
     `${HIP_GENERAL_PREAMBLE} ${HIP_BONE_DESTRUCTION_CLAUSES[boneDestruction]}`,
     hipCongruenceSentence(congruence),
-    hipHeadSphericitySentence(headFindings)
+    hipHeadSphericitySentence(headFindings, endoprosthesis)
   ].join(' ')
 
   if (endoprosthesis === null) return phrase
