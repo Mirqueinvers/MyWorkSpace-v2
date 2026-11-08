@@ -187,17 +187,20 @@ implementation that drifts from the contract does not compile. Channels are name
   under the sclerosis above them («На этом фоне в субхондральной зоне медиального мыщелка правой
   бедренной кости …»), the femur above the joint line and the tibia below it, and both condyles of
   one bone read as a single item spanning their smallest and largest focus.
-  The hip panel has a single window, «Общее» (`hip/description/general.ts`): bone destruction,
+  The hip panel offers «Общее» (`hip/description/general.ts`), «Суставная щель»
+  (`hip/description/jointSpace.ts`) and «Суставные поверхности» (`jointSurfaces.ts`, the same four
+  points as the joint space window — the upper-lateral and the lower-medial part of each joint — read
+  as sclerosis of the closing plates). The general window: bone destruction,
   congruence (subluxation / dislocation by side), head sphericity — «Норма» by default plus
   independent flattening (upper pole) and deformation picks joined with «и» — and the prosthesis,
   whose pick closes the phrase with the prosthesis sentence and the heading of the joint left to
   describe, as in the knee window. A single-side prosthesis also narrows the head norm to the
   opposite joint («Сферичность головки правой бедренной кости не нарушена» after a left one);
   otherwise the phrase names both hip joints.
-  The card over the pictures asks for the osteoporosis: «Остеопороз» (Справа / Двухсторонний / Слева)
-  plus «Характер остеопороза» (Диффузный / Пятнистый) close the phrase with «Определяется диффузное
-  снижение плотности костной ткани костей составляющих правый коленный сустав.» and can be added
-  without a single mark.
+  The card over the pictures of a joint-surface window asks for the osteoporosis: «Остеопороз»
+  (Справа / Двухсторонний / Слева) plus «Характер остеопороза» (Диффузный / Пятнистый) close the
+  phrase with «Определяется диффузное снижение плотности костной ткани костей составляющих правый
+  коленный сустав.» and can be added without a single mark.
 - The osteophytes window marks eight margins — both condyles of both bones of each joint, the femur
   above the joint line and the tibia below it — each with a size of its own: «Начальные (до 1 мм)»,
   «Мелкие (1-2 мм)», «Умеренные (2-3 мм)», «Крупные (3-5 мм)», «Массивные (5+ мм)». The phrase merges

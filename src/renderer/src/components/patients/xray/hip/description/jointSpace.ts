@@ -57,7 +57,7 @@ export const HIP_JOINT_SPACE_POINT_IDS: readonly HipJointSpacePointId[] = [
 const HIP_JOINT_SPACE_JOINTS: readonly HipJointSpaceSide[] = ['left', 'right']
 const HIP_JOINT_SPACE_SECTIONS: readonly HipJointSpaceSection[] = ['upperLateral', 'lowerMedial']
 
-const HIP_JOINT_SPACE_JOINT_HEADLINES: Record<HipJointSpaceSide, string> = {
+export const HIP_JOINT_SPACE_JOINT_HEADLINES: Record<HipJointSpaceSide, string> = {
   left: 'Левый тазобедренный сустав',
   right: 'Правый тазобедренный сустав'
 }
@@ -83,13 +83,15 @@ const HIP_JOINT_SPACE_NARROWING_LABELS: Record<HipJointSpaceCharacteristics['nar
     Неравномерно: 'неравномерно'
   }
 
-const upperFirstLetter = (text: string): string =>
+export const upperFirstLetter = (text: string): string =>
   text.charAt(0).toLocaleUpperCase('ru') + text.slice(1)
 
-const hipJointSpaceSectionsLabel = (sections: readonly HipJointSpaceSection[]): string =>
+export const hipJointSpaceSectionsLabel = (sections: readonly HipJointSpaceSection[]): string =>
   `в ${sections.map((section) => HIP_JOINT_SPACE_SECTION_PLURAL_ADJECTIVES[section]).join(' и ')} отделах`
 
-const hipJointSpaceJointSectionsLabel = (sections: readonly HipJointSpaceSection[]): string => {
+export const hipJointSpaceJointSectionsLabel = (
+  sections: readonly HipJointSpaceSection[]
+): string => {
   const adjectives = sections
     .map((section) => HIP_JOINT_SPACE_SECTION_ADJECTIVES[section])
     .join(' и ')
