@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   HIP_JOINT_SPACE_NARROWING_OPTIONS,
+  HIP_JOINT_SPACE_POINT_IDS,
+  HIP_JOINT_SPACE_POINT_PLACES,
   hipJointSpaceDescription,
   type HipJointSpaceMarks,
   type HipJointSpaceNarrowing,
-  type HipJointSpacePointId
+  type HipJointSpacePointId,
+  type HipJointSpacePointNote
 } from './description/jointSpace'
 import MarkerSelect from '../../../ui/MarkerSelect'
 import hipJointSpaceImage from '../../../../assets/hip/tbs.webp'
@@ -33,6 +36,60 @@ interface JointSpacePoint {
   label: string
   position: string
   align?: 'start' | 'end'
+}
+
+const PROCESS_CHARACTERS = ['Симметричный', 'Асимметричный'] as const
+const NARROWING_CHARACTERS = ['Равномерно', 'Неравномерно'] as const
+
+type ProcessCharacter = (typeof PROCESS_CHARACTERS)[number]
+type NarrowingCharacter = (typeof NARROWING_CHARACTERS)[number]
+
+const DEFAULT_PROCESS_CHARACTER: ProcessCharacter = 'Симметричный'
+const DEFAULT_NARROWING_CHARACTER: NarrowingCharacter = 'Неравномерно'
+
+const choiceButtonClassName = (isPicked: boolean): string =>
+  'min-w-0 flex-1 cursor-pointer rounded-md border px-2 py-1 text-xs leading-none whitespace-nowrap ' +
+  'transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 ' +
+  'focus-visible:ring-sky-300 ' +
+  (isPicked
+    ? 'border-transparent bg-sky-700 font-medium text-white'
+    : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400 hover:text-neutral-900')
+
+interface CharacterChoiceProps<T extends string> {
+  caption: string
+  options: readonly T[]
+  value: T
+  onChange: (value: T) => void
+}
+
+function CharacterChoice<T extends string>({
+  caption,
+  options,
+  value,
+  onChange
+}: CharacterChoiceProps<T>): React.JSX.Element {
+  const captionId = useId()
+
+  return (
+    <div role="group" aria-labelledby={captionId} className="flex flex-col gap-1">
+      <span id={captionId} className="text-[0.62rem] leading-none text-neutral-500">
+        {caption}
+      </span>
+      <div className="flex gap-1">
+        {options.map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={option === value}
+            onClick={() => onChange(option)}
+            className={choiceButtonClassName(option === value)}
+          >
+            {option}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
 }
 
 // The plate holds both joints, so it is read as two halves: each upper-lateral point sits 2 cm
@@ -82,12 +139,28 @@ export default function HipJointSpaceModal({
 
   const [marks, setMarks] = useState<HipJointSpaceMarks>(EMPTY_MARKS)
 
+  const [processCharacter, setProcessCharacter] =
+    useState<ProcessCharacter>(DEFAULT_PROCESS_CHARACTER)
+  const [narrowingCharacter, setNarrowingCharacter] = useState<NarrowingCharacter>(
+    DEFAULT_NARROWING_CHARACTER
+  )
+
   const setMark = (point: HipJointSpacePointId, narrowing: HipJointSpaceNarrowing | null): void => {
     setMarks((current) => ({ ...current, [point]: narrowing }))
   }
 
   const addDescription = (): void => {
-    onAddText(hipJointSpaceDescription(marks))
+    const notes = HIP_JOINT_SPACE_POINT_IDS.flatMap((point): HipJointSpacePointNote[] => {
+      const description = marks[point]
+      return description === null ? [] : [{ ...HIP_JOINT_SPACE_POINT_PLACES[point], description }]
+    })
+
+    onAddText(
+      hipJointSpaceDescription(notes, {
+        process: processCharacter,
+        narrowing: narrowingCharacter
+      })
+    )
     onClose()
   }
 
@@ -120,6 +193,21 @@ export default function HipJointSpaceModal({
         </header>
 
         <div className="relative flex min-h-0 flex-1">
+          <div className="absolute top-6 left-1/2 z-20 flex w-full max-w-xs -translate-x-1/2 flex-col gap-2.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-lg shadow-neutral-900/10">
+            <CharacterChoice
+              caption="Характер процесса"
+              options={PROCESS_CHARACTERS}
+              value={processCharacter}
+              onChange={setProcessCharacter}
+            />
+            <CharacterChoice
+              caption="Характер сужения"
+              options={NARROWING_CHARACTERS}
+              value={narrowingCharacter}
+              onChange={setNarrowingCharacter}
+            />
+          </div>
+
           <span aria-hidden="true" className={`${lateralisationMarkClassName} left-3`}>
             R
           </span>
