@@ -98,6 +98,36 @@ const HIP_OSTEOPHYTE_SIZE_PHRASES: Record<HipOsteophyteSize, HipOsteophyteSizePh
   }
 }
 
+// The greater trochanter carries entheses, so its marks are named enthesophytes instead of marginal
+// osteophytes.
+const HIP_ENTHESOPHYTE_SIZE_PHRASES: Record<HipOsteophyteSize, HipOsteophyteSizePhrase> = {
+  'Начальные (до 1 мм)': {
+    singular:
+      'начальное костное разрастание в области энтезиса в виде мелкого заострения (до 1 мм)',
+    plural: 'начальные костные разрастания в области энтезисов в виде мелких заострений (до 1 мм)'
+  },
+  'Мелкие (1-2 мм)': {
+    singular: 'мелкий энтезофит линейной формы размером 1–2 мм',
+    plural: 'мелкие энтезофиты линейной формы размером 1–2 мм'
+  },
+  'Умеренные (2-3 мм)': {
+    singular: 'умеренно выраженный энтезофит размером 2–3 мм',
+    plural: 'умеренно выраженные энтезофиты размером 2–3 мм'
+  },
+  'Крупные (3-5 мм)': {
+    singular: 'крупный деформирующий энтезофит клювовидной формы размером 3–5 мм',
+    plural: 'крупные деформирующие энтезофиты клювовидной формы размером 3–5 мм'
+  },
+  'Массивные (5+ мм)': {
+    singular:
+      'массивное грубое костное разрастание размером более 5 мм, ' +
+      'значительно деформирующее контур большого вертела',
+    plural:
+      'массивные грубые костные разрастания размером более 5 мм, ' +
+      'значительно деформирующие контуры больших вертелов'
+  }
+}
+
 const HIP_OSTEOPHYTE_SIZE_EXTENTS: Record<HipOsteophyteSize, string> = {
   'Начальные (до 1 мм)': 'до 1 мм',
   'Мелкие (1-2 мм)': '1–2 мм',
@@ -284,25 +314,32 @@ export function hipOsteophytesDescription(notes: readonly HipOsteophyteNote[]): 
     notes.some((note) => note.description === size)
   )
 
-  // The greater trochanter is an extra-articular landmark: its marks read "по контуру …" instead of
-  // "по краю суставной поверхности …".
-  const locationsOf = (
-    group: readonly HipOsteophyteNote[],
-    join: (names: string[]) => string
-  ): string => {
+  // The greater trochanter is an extra-articular landmark: its marks read "по контуру …" and are named
+  // enthesophytes, while the joint-surface marks read "по краю суставной поверхности …".
+  const locationPhrase = (group: readonly HipOsteophyteNote[], extraArticular: boolean): string => {
+    const names = joinRussianList(hipOsteophyteNames(group, 'genitive'))
+
+    if (extraArticular) return `${group.length === 1 ? 'по контуру' : 'по контурам'} ${names}`
+
+    const edge =
+      group.length === 1 ? 'по краю суставной поверхности' : 'по краям суставных поверхностей'
+    return `${edge} ${names}`
+  }
+
+  const summaryLocations = (group: readonly HipOsteophyteNote[]): string => {
     const surfaces = group.filter((note) => !hipOsteophyteIsExtraArticular(note))
     const contours = group.filter((note) => hipOsteophyteIsExtraArticular(note))
     const phrases: string[] = []
 
     if (surfaces.length > 0) {
-      const edge =
-        surfaces.length === 1 ? 'по краю суставной поверхности' : 'по краям суставных поверхностей'
-      phrases.push(`${edge} ${join(hipOsteophyteNames(surfaces, 'genitive'))}`)
+      phrases.push(
+        `по краям суставных поверхностей ${hipOsteophyteNames(surfaces, 'genitive').join(', ')}`
+      )
     }
 
     if (contours.length > 0) {
       const outline = contours.length === 1 ? 'по контуру' : 'по контурам'
-      phrases.push(`${outline} ${join(hipOsteophyteNames(contours, 'genitive'))}`)
+      phrases.push(`${outline} ${hipOsteophyteNames(contours, 'genitive').join(', ')}`)
     }
 
     return phrases.join(', ')
@@ -316,23 +353,42 @@ export function hipOsteophytesDescription(notes: readonly HipOsteophyteNote[]): 
         'prepositional'
       )
     )
+    const hasSurfaces = notes.some((note) => !hipOsteophyteIsExtraArticular(note))
+    const hasContours = notes.some((note) => hipOsteophyteIsExtraArticular(note))
+    const growths = hasSurfaces
+      ? hasContours
+        ? 'остеофиты и энтезофиты'
+        : 'остеофиты'
+      : 'энтезофиты'
+
     sentences.push(
-      `${upperFirstLetter(locationsOf(notes, (names) => names.join(', ')))} определяются ` +
-        `множественные остеофиты различного размера, наиболее выраженные в ${places} ` +
+      `${upperFirstLetter(summaryLocations(notes))} определяются множественные ${growths} ` +
+        `различного размера, наиболее выраженные в ${places} ` +
         `(${HIP_OSTEOPHYTE_SIZE_EXTENTS[worst]}).`
     )
   } else {
     for (const size of sizes) {
       const described = notes.filter((note) => note.description === size)
-      const phrase = HIP_OSTEOPHYTE_SIZE_PHRASES[size]
-      const locations = locationsOf(described, joinRussianList)
-      sentences.push(
-        `${upperFirstLetter(
-          described.length === 1
-            ? `${locations} определяется ${phrase.singular}`
-            : `${locations} визуализируются ${phrase.plural}`
-        )}.`
-      )
+
+      for (const extraArticular of [false, true]) {
+        const group = described.filter(
+          (note) => hipOsteophyteIsExtraArticular(note) === extraArticular
+        )
+        if (group.length === 0) continue
+
+        const phrase = (
+          extraArticular ? HIP_ENTHESOPHYTE_SIZE_PHRASES : HIP_OSTEOPHYTE_SIZE_PHRASES
+        )[size]
+        const locations = locationPhrase(group, extraArticular)
+
+        sentences.push(
+          `${upperFirstLetter(
+            group.length === 1
+              ? `${locations} определяется ${phrase.singular}`
+              : `${locations} визуализируются ${phrase.plural}`
+          )}.`
+        )
+      }
     }
   }
 
