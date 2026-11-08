@@ -68,7 +68,7 @@ const HIP_HEAD_SIDE_SUBJECTS: Record<HipHeadSide, string> = {
   left: 'головки левой бедренной кости'
 }
 
-const HIP_HEAD_BOTH_SIDES_SUBJECT = 'головок бедренных костей'
+const HIP_HEAD_BOTH_SIDES_SUBJECT = 'головок обоих бедренных костей'
 
 function hipCongruenceSentence(congruence: HipCongruence): string {
   const finding = HIP_CONGRUENCE_FINDINGS[congruence]
