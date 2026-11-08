@@ -1,6 +1,7 @@
 import { hipGeneralDescription } from './general'
 import { HIP_JOINT_SPACE_NORMAL_DESCRIPTION } from './jointSpace'
 import { HIP_JOINT_SURFACE_NORMAL_DESCRIPTION } from './jointSurfaces'
+import { PUBIC_SYMPHYSIS_NORMAL_DESCRIPTION } from './pubicSymphysis'
 
 export const HIP_PARAARTICULAR_TISSUES_PHRASE =
   'Параартикулярные ткани не имеют рентгено-позитивных признаков изменений.'
@@ -17,6 +18,7 @@ const HIP_NORMAL_PHRASE = [
   HIP_GENERAL_NORMAL,
   HIP_JOINT_SPACE_NORMAL_DESCRIPTION,
   HIP_JOINT_SURFACE_NORMAL_DESCRIPTION,
+  PUBIC_SYMPHYSIS_NORMAL_DESCRIPTION,
   HIP_PARAARTICULAR_TISSUES_PHRASE
 ].join('\n')
 
