@@ -1,5 +1,12 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import {
+  HIP_OSTEOPHYTE_SIZES,
+  type HipOsteophyteMarks,
+  type HipOsteophytePointId,
+  type HipOsteophyteSize
+} from './description/osteophytes'
+import MarkerSelect from '../../../ui/MarkerSelect'
 import hipImage from '../../../../assets/hip/tbs.webp'
 
 interface HipOsteophytesModalProps {
@@ -15,8 +22,36 @@ const lateralisationMarkClassName =
   'pointer-events-none absolute top-3 z-10 flex h-12 w-12 items-center justify-center text-2xl ' +
   'leading-none font-semibold text-white'
 
-// Marker points and the "Добавить" action are not here yet: for now the window only shows the plate
-// with its laterality marks.
+interface OsteophytePoint {
+  point: HipOsteophytePointId
+  label: string
+  position: string
+  align?: 'start' | 'end'
+}
+
+// Each margin sits 2 cm lateral of and 0.5 cm above the joint-surface point of the acetabular roof
+// (HipJointSurfacesModal: top-[calc(50%_+_0.5cm)], left-[calc(25%_-_2cm)] per half), so it lands
+// further outward from its half's centre and half a centimetre higher.
+const OSTEOPHYTE_POINTS: readonly OsteophytePoint[] = [
+  {
+    point: 'rightRoofMargin',
+    label: 'Край крыши вертлужной впадины правого тазобедренного сустава',
+    position: 'top-[50%] left-[calc(25%_-_3.5cm)]'
+  },
+  {
+    point: 'leftRoofMargin',
+    label: 'Край крыши вертлужной впадины левого тазобедренного сустава',
+    position: 'top-[50%] left-[calc(75%_+_3.5cm)]',
+    align: 'end'
+  }
+]
+
+const EMPTY_MARKS: HipOsteophyteMarks = {
+  rightRoofMargin: null,
+  leftRoofMargin: null
+}
+
+// The "Добавить" action is still missing: the margins are marked, nothing is phrased yet.
 export default function HipOsteophytesModal({
   onClose
 }: HipOsteophytesModalProps): React.JSX.Element {
@@ -27,6 +62,12 @@ export default function HipOsteophytesModal({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
+
+  const [marks, setMarks] = useState<HipOsteophyteMarks>(EMPTY_MARKS)
+
+  const setMark = (point: HipOsteophytePointId, size: HipOsteophyteSize | null): void => {
+    setMarks((current) => ({ ...current, [point]: size }))
+  }
 
   return createPortal(
     <div
@@ -62,6 +103,18 @@ export default function HipOsteophytesModal({
             className="h-full w-full bg-neutral-100 bg-cover bg-center bg-no-repeat"
             style={{ backgroundImage: `url(${hipImage})` }}
           />
+
+          {OSTEOPHYTE_POINTS.map(({ point, label, position, align = 'start' }) => (
+            <MarkerSelect
+              key={point}
+              label={label}
+              options={HIP_OSTEOPHYTE_SIZES}
+              value={marks[point]}
+              onChange={(size) => setMark(point, size)}
+              className={position}
+              align={align}
+            />
+          ))}
         </div>
       </div>
     </div>,
