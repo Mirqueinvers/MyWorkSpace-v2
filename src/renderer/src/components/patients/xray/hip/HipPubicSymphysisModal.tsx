@@ -1,6 +1,9 @@
 import { useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  PUBIC_SYMPHYSIS_DEFAULT_JOINT_SPACE,
+  PUBIC_SYMPHYSIS_DEFAULT_SURFACE,
+  PUBIC_SYMPHYSIS_DEFAULT_SYMMETRY,
   PUBIC_SYMPHYSIS_JOINT_SPACE_OPTIONS,
   PUBIC_SYMPHYSIS_OSTEOPHYTE_OPTIONS,
   PUBIC_SYMPHYSIS_SURFACE_OPTIONS,
@@ -26,9 +29,6 @@ const addButtonClassName =
   'rounded-md bg-sky-700 px-3 py-1 text-sm font-medium text-white outline-none transition-colors ' +
   'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300'
 
-const DEFAULT_SYMMETRY: PubicSymphysisSymmetry = 'Симметрично'
-const DEFAULT_JOINT_SPACE: PubicSymphysisJointSpace = 'Равномерной высоты'
-const DEFAULT_SURFACE: PubicSymphysisSurface = 'Не изменены'
 const NO_OSTEOPHYTE_EDGES: readonly PubicSymphysisOsteophyteEdge[] = []
 
 const choiceButtonClassName = (isPicked: boolean): string =>
@@ -146,9 +146,11 @@ export default function HipPubicSymphysisModal({
   onAddText,
   onClose
 }: HipPubicSymphysisModalProps): React.JSX.Element {
-  const [symmetry, setSymmetry] = useState<PubicSymphysisSymmetry>(DEFAULT_SYMMETRY)
-  const [jointSpace, setJointSpace] = useState<PubicSymphysisJointSpace>(DEFAULT_JOINT_SPACE)
-  const [surface, setSurface] = useState<PubicSymphysisSurface>(DEFAULT_SURFACE)
+  const [symmetry, setSymmetry] = useState<PubicSymphysisSymmetry>(PUBIC_SYMPHYSIS_DEFAULT_SYMMETRY)
+  const [jointSpace, setJointSpace] = useState<PubicSymphysisJointSpace>(
+    PUBIC_SYMPHYSIS_DEFAULT_JOINT_SPACE
+  )
+  const [surface, setSurface] = useState<PubicSymphysisSurface>(PUBIC_SYMPHYSIS_DEFAULT_SURFACE)
   const [osteophyteEdges, setOsteophyteEdges] =
     useState<readonly PubicSymphysisOsteophyteEdge[]>(NO_OSTEOPHYTE_EDGES)
 

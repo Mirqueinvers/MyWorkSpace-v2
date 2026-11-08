@@ -203,9 +203,11 @@ implementation that drifts from the contract does not compile. Channels are name
   A fifth tile, «Лонное сочленение» (`hip/description/pubicSymphysis.ts`), opens a card without a
   picture — «Симметричность» (Симметрично / Асимметрично), «Суставная щель» (равномерной высоты,
   расширена, three degrees of narrowing), «Суставные поверхности» (no change or three degrees of
-  subchondral sclerosis) and «Остеофиты» along the upper and/or the lower margin, both edges read
-  together — and appends a line of its own: «Лонное сочленение симметрично, суставная щель
-  равномерной высоты. Суставные поверхности лонного сочленения не изменены.»
+  subchondral sclerosis) and «Остеофиты» along the upper and/or the lower margin — and appends a
+  single comma-separated sentence that names the joint only once: «Лонное сочленение симметрично,
+  суставная щель умеренно сужена, отмечается незначительный субхондральный склероз суставных
+  поверхностей, определяются краевые остеофиты по верхнему краю.»; the default combination yields
+  the bare «Лонное сочленение без особенностей.»
   The general window: bone destruction, congruence (subluxation / dislocation by side), head
   sphericity — «Норма» by default plus independent flattening (upper pole) and deformation picks
   joined with «и» — and the prosthesis, whose pick closes the phrase with the prosthesis sentence

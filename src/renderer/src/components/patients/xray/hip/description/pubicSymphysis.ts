@@ -19,6 +19,13 @@ export type PubicSymphysisJointSpace = (typeof PUBIC_SYMPHYSIS_JOINT_SPACE_OPTIO
 export type PubicSymphysisSurface = (typeof PUBIC_SYMPHYSIS_SURFACE_OPTIONS)[number]
 export type PubicSymphysisOsteophyteEdge = (typeof PUBIC_SYMPHYSIS_OSTEOPHYTE_OPTIONS)[number]
 
+// The picks the window opens on: together they read as the norm, so they double as its wording.
+export const PUBIC_SYMPHYSIS_DEFAULT_SYMMETRY: PubicSymphysisSymmetry = 'Симметрично'
+export const PUBIC_SYMPHYSIS_DEFAULT_JOINT_SPACE: PubicSymphysisJointSpace = 'Равномерной высоты'
+export const PUBIC_SYMPHYSIS_DEFAULT_SURFACE: PubicSymphysisSurface = 'Не изменены'
+
+export const PUBIC_SYMPHYSIS_NORMAL_DESCRIPTION = 'Лонное сочленение без особенностей.'
+
 export interface PubicSymphysisCharacteristics {
   symmetry: PubicSymphysisSymmetry
   jointSpace: PubicSymphysisJointSpace
@@ -56,15 +63,13 @@ const PUBIC_SYMPHYSIS_EDGE_PHRASES: Record<PubicSymphysisOsteophyteEdge, string>
 
 const PUBIC_SYMPHYSIS_BOTH_EDGES_PHRASE = 'по верхнему и нижнему краям'
 
-function pubicSymphysisSurfaceSentence(surface: PubicSymphysisSurface): string {
+function pubicSymphysisSurfaceClause(surface: PubicSymphysisSurface): string {
   const degree = PUBIC_SYMPHYSIS_SCLEROSIS_DEGREES[surface]
-  if (degree === null) return 'Суставные поверхности лонного сочленения не изменены.'
-  return (
-    `Отмечается ${degree} субхондральный склероз суставных поверхностей ` + 'лонного сочленения.'
-  )
+  if (degree === null) return 'суставные поверхности не изменены'
+  return `отмечается ${degree} субхондральный склероз суставных поверхностей`
 }
 
-function pubicSymphysisOsteophyteSentence(
+function pubicSymphysisOsteophyteClause(
   edges: readonly PubicSymphysisOsteophyteEdge[]
 ): string | null {
   if (edges.length === 0) return null
@@ -74,20 +79,28 @@ function pubicSymphysisOsteophyteSentence(
       ? PUBIC_SYMPHYSIS_BOTH_EDGES_PHRASE
       : PUBIC_SYMPHYSIS_EDGE_PHRASES[edges[0]]
 
-  return `Определяются краевые остеофиты ${place} лонного сочленения.`
+  return `определяются краевые остеофиты ${place}`
 }
 
 export function pubicSymphysisDescription(characteristics: PubicSymphysisCharacteristics): string {
   const { symmetry, jointSpace, surface, osteophyteEdges } = characteristics
 
-  const sentences = [
-    `Лонное сочленение ${PUBIC_SYMPHYSIS_SYMMETRY_LABELS[symmetry]}, ` +
-      `${PUBIC_SYMPHYSIS_JOINT_SPACE_LABELS[jointSpace]}.`,
-    pubicSymphysisSurfaceSentence(surface)
+  const isNorm =
+    symmetry === PUBIC_SYMPHYSIS_DEFAULT_SYMMETRY &&
+    jointSpace === PUBIC_SYMPHYSIS_DEFAULT_JOINT_SPACE &&
+    surface === PUBIC_SYMPHYSIS_DEFAULT_SURFACE &&
+    osteophyteEdges.length === 0
+  if (isNorm) return PUBIC_SYMPHYSIS_NORMAL_DESCRIPTION
+
+  // One sentence of comma-separated clauses; only the opening clause names the joint.
+  const clauses = [
+    `Лонное сочленение ${PUBIC_SYMPHYSIS_SYMMETRY_LABELS[symmetry]}`,
+    PUBIC_SYMPHYSIS_JOINT_SPACE_LABELS[jointSpace],
+    pubicSymphysisSurfaceClause(surface)
   ]
 
-  const osteophytes = pubicSymphysisOsteophyteSentence(osteophyteEdges)
-  if (osteophytes !== null) sentences.push(osteophytes)
+  const osteophytes = pubicSymphysisOsteophyteClause(osteophyteEdges)
+  if (osteophytes !== null) clauses.push(osteophytes)
 
-  return sentences.join(' ')
+  return `${clauses.join(', ')}.`
 }
