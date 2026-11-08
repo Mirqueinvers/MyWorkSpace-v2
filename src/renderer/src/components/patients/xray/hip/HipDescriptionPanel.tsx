@@ -17,6 +17,9 @@ const buttonClassName =
   'text-sm font-medium text-neutral-700 outline-none transition-colors duration-100 ' +
   'hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-sky-300'
 
+const PARAARTICULAR_TISSUES_PHRASE =
+  'Параартикулярные ткани не имеют рентгено-позитивных признаков изменений.'
+
 const PHLEBOLITHS_PHRASE = 'В проекции органов малого таза определяются тени флеболитов.'
 
 export default function HipDescriptionPanel({
@@ -66,6 +69,12 @@ export default function HipDescriptionPanel({
         <DescriptionPhraseButton
           caption="Флеболиты"
           phrase={PHLEBOLITHS_PHRASE}
+          onAddText={onAddText}
+        />
+
+        <DescriptionPhraseButton
+          caption="Параартикулярные ткани"
+          phrase={PARAARTICULAR_TISSUES_PHRASE}
           onAddText={onAddText}
         />
       </div>
