@@ -1,11 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  ENDPLATE_DESCRIPTIONS,
+  ENDPLATE_SCLEROSIS_SEVERITIES,
   ENDPLATE_SEVERITIES,
-  type EndplateSeverity
+  SCHMORL_NODES_TAB,
+  SCHMORL_PLATES,
+  endplateDescription,
+  type EndplateSclerosisNote,
+  type EndplateSclerosisSeverity,
+  type EndplateTab,
+  type SchmorlNode,
+  type SchmorlPlate
 } from './description/endplates'
-import { THORACOLUMBOSACRAL_VERTEBRAE, vertebraClassName } from './vertebrae'
+import { THORACOLUMBOSACRAL_VERTEBRAE, vertebraClassName, type VertebraState } from './vertebrae'
 
 interface SpineEndplatesModalProps {
   onAddText: (text: string) => void
@@ -30,29 +37,145 @@ const severityButtonClassName = (isPicked: boolean): string =>
     ? 'border-transparent bg-sky-700 text-white'
     : 'border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900')
 
+const wideButtonClassName = (isPicked: boolean): string =>
+  'w-full rounded-md border px-3 py-2 text-sm font-medium outline-none transition-colors ' +
+  'duration-100 focus-visible:ring-2 focus-visible:ring-sky-300 ' +
+  (isPicked
+    ? 'border-transparent bg-sky-700 text-white'
+    : 'border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900')
+
+// No fixed height: the button stretches with the severity row next to it.
+const iconButtonClassName = (isPicked: boolean): string =>
+  'flex w-9 shrink-0 items-center justify-center rounded-md border outline-none ' +
+  'transition-colors duration-100 focus-visible:ring-2 focus-visible:ring-sky-300 ' +
+  (isPicked
+    ? 'border-transparent bg-sky-700 text-white'
+    : 'border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900')
+
+type SclerosisPicks = Record<EndplateSclerosisSeverity, readonly number[]>
+
+const emptySclerosisPicks = (): SclerosisPicks => ({
+  'Слабо выраженный': [],
+  Умеренный: [],
+  Выраженный: []
+})
+
 export default function SpineEndplatesModal({
   onAddText,
   onClose
 }: SpineEndplatesModalProps): React.JSX.Element {
+  const [tab, setTab] = useState<EndplateTab>('Норма')
+  const [sclerosisPicks, setSclerosisPicks] = useState(emptySclerosisPicks)
+  // A vertebra carries a node on either plate, so the Schmorl picks are stored per plate.
+  const [nodes, setNodes] = useState<readonly SchmorlNode[]>([])
+  const [currentVertebra, setCurrentVertebra] = useState<number | null>(null)
+  const [hovered, setHovered] = useState<number | null>(null)
+
+  const isNorm = tab === 'Норма'
+  const isSchmorl = tab === SCHMORL_NODES_TAB
+  // The norm has no level to point at, so the scheme stays a grey reference.
+  const sclerosisSeverity: EndplateSclerosisSeverity | null =
+    tab === 'Норма' || tab === SCHMORL_NODES_TAB ? null : tab
+
+  const pickedSclerosis = sclerosisSeverity === null ? [] : sclerosisPicks[sclerosisSeverity]
+
+  const addSclerosisVertebra = useCallback(
+    (severity: EndplateSclerosisSeverity, index: number): void => {
+      setSclerosisPicks((current) =>
+        current[severity].includes(index)
+          ? current
+          : { ...current, [severity]: [...current[severity], index] }
+      )
+    },
+    []
+  )
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') {
+        onClose()
+        return
+      }
+
+      // Shift pressed over a plaque that the pointer already rests on — no `mouseenter` follows.
+      if (event.key !== 'Shift' || hovered === null || sclerosisSeverity === null) return
+
+      addSclerosisVertebra(sclerosisSeverity, hovered)
     }
+
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose])
+  }, [onClose, hovered, sclerosisSeverity, addSclerosisVertebra])
 
-  const [severity, setSeverity] = useState<EndplateSeverity>('Норма')
+  const clickVertebra = (index: number): void => {
+    if (isSchmorl) {
+      setCurrentVertebra(index)
+      return
+    }
+    if (sclerosisSeverity === null) return
 
-  const description = ENDPLATE_DESCRIPTIONS[severity]
+    setSclerosisPicks((current) => {
+      const indices = current[sclerosisSeverity]
 
-  // The norm has no level to point at, so the scheme stays a grey reference.
-  const isNorm = severity === 'Норма'
+      return {
+        ...current,
+        [sclerosisSeverity]: indices.includes(index)
+          ? indices.filter((candidate) => candidate !== index)
+          : [...indices, index]
+      }
+    })
+  }
+
+  // Shift turns the scheme into a brush: every plaque the pointer crosses joins the group, while a
+  // click stays the only way to take one back.
+  const hoverVertebra = (event: React.MouseEvent<HTMLButtonElement>, index: number): void => {
+    setHovered(index)
+
+    if (!event.shiftKey || sclerosisSeverity === null) return
+
+    addSclerosisVertebra(sclerosisSeverity, index)
+  }
+
+  const hasNode = (index: number, plate: SchmorlPlate): boolean =>
+    nodes.some((node) => node.index === index && node.plate === plate)
+
+  const togglePlate = (plate: SchmorlPlate): void => {
+    if (currentVertebra === null) return
+
+    setNodes((current) =>
+      current.some((node) => node.index === currentVertebra && node.plate === plate)
+        ? current.filter((node) => !(node.index === currentVertebra && node.plate === plate))
+        : [...current, { index: currentVertebra, plate }]
+    )
+  }
+
+  const vertebraState = (index: number): VertebraState => {
+    if (isNorm) return 'dimmed'
+    if (isSchmorl) {
+      if (index === currentVertebra) return 'picked'
+      return nodes.some((node) => node.index === index) ? 'linked' : 'normal'
+    }
+    if (pickedSclerosis.includes(index)) return 'picked'
+
+    return ENDPLATE_SCLEROSIS_SEVERITIES.some((severity) =>
+      sclerosisPicks[severity].includes(index)
+    )
+      ? 'linked'
+      : 'normal'
+  }
+
+  const schemeCaption = isNorm
+    ? 'Чтобы отметить позвонки, выберите степень склероза.'
+    : isSchmorl
+      ? 'Выберите позвонок, чтобы отметить его замыкательные пластинки.'
+      : `Отметьте позвонки для группы «${tab}».`
+
+  const sclerosisNotes: readonly EndplateSclerosisNote[] = ENDPLATE_SCLEROSIS_SEVERITIES.map(
+    (severity) => ({ severity, picked: sclerosisPicks[severity] })
+  )
 
   const addDescription = (): void => {
-    if (description === undefined) return
-
-    onAddText(description)
+    onAddText(endplateDescription(sclerosisNotes, nodes))
     onClose()
   }
 
@@ -68,7 +191,6 @@ export default function SpineEndplatesModal({
           <button
             type="button"
             aria-label="Добавить описание замыкательных пластинок в текстовое поле"
-            disabled={description === undefined}
             onClick={addDescription}
             className={addButtonClassName}
           >
@@ -90,38 +212,100 @@ export default function SpineEndplatesModal({
 
         <div className="flex min-h-0 flex-1">
           <div className="no-scrollbar flex min-h-0 w-2/3 flex-col gap-3 overflow-y-auto border-r border-neutral-100 p-4">
-            <div role="group" aria-label="Степень выраженности изменений" className="flex gap-2">
-              {ENDPLATE_SEVERITIES.map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  aria-pressed={option === severity}
-                  onClick={() => setSeverity(option)}
-                  className={severityButtonClassName(option === severity)}
+            <div className="flex gap-2">
+              <div
+                role="group"
+                aria-label="Степень выраженности изменений"
+                className="flex min-w-0 flex-1 gap-2"
+              >
+                {ENDPLATE_SEVERITIES.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={option === tab}
+                    onClick={() => setTab(option)}
+                    className={severityButtonClassName(option === tab)}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                aria-label={SCHMORL_NODES_TAB}
+                title={SCHMORL_NODES_TAB}
+                aria-pressed={isSchmorl}
+                onClick={() => setTab(SCHMORL_NODES_TAB)}
+                className={iconButtonClassName(isSchmorl)}
+              >
+                {/* The plate itself: line — semi-oval depression — line. */}
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  className="h-5 w-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                 >
-                  {option}
-                </button>
-              ))}
+                  <path d="M2 10h6q4 7 8 0h6" />
+                </svg>
+              </button>
             </div>
 
-            {description === undefined && (
-              <p className="text-xs leading-snug text-neutral-500">
-                Описание для этой степени пока не добавлено.
-              </p>
-            )}
+            {isSchmorl &&
+              (currentVertebra === null ? (
+                <p className="text-xs leading-snug text-neutral-500">Выберите позвонок в схеме.</p>
+              ) : (
+                <div
+                  role="group"
+                  aria-label="Замыкательные пластинки позвонка"
+                  className="flex flex-col gap-2"
+                >
+                  {SCHMORL_PLATES.map((plate) => (
+                    <button
+                      key={plate}
+                      type="button"
+                      aria-pressed={hasNode(currentVertebra, plate)}
+                      onClick={() => togglePlate(plate)}
+                      className={wideButtonClassName(hasNode(currentVertebra, plate))}
+                    >
+                      {plate} замыкательная пластинка
+                    </button>
+                  ))}
+                </div>
+              ))}
           </div>
 
-          <div className="no-scrollbar flex min-h-0 w-1/3 flex-col gap-1 overflow-y-auto p-4">
-            {THORACOLUMBOSACRAL_VERTEBRAE.map((vertebra) => (
-              <button
-                key={vertebra.label}
-                type="button"
-                disabled={isNorm}
-                className={vertebraClassName(vertebra, isNorm ? 'dimmed' : 'normal', 'compact')}
-              >
-                {vertebra.label}
-              </button>
-            ))}
+          <div className="flex min-h-0 w-1/3 flex-col">
+            <p className="shrink-0 px-4 pt-4 pb-1 text-xs leading-snug text-neutral-500">
+              {schemeCaption}
+            </p>
+
+            <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-4">
+              {THORACOLUMBOSACRAL_VERTEBRAE.map((vertebra, index) => {
+                const state = vertebraState(index)
+
+                return (
+                  <button
+                    key={vertebra.label}
+                    type="button"
+                    disabled={isNorm}
+                    aria-pressed={state === 'picked'}
+                    onClick={() => clickVertebra(index)}
+                    onMouseEnter={(event) => hoverVertebra(event, index)}
+                    onMouseLeave={() =>
+                      setHovered((current) => (current === index ? null : current))
+                    }
+                    className={vertebraClassName(vertebra, state, 'compact')}
+                  >
+                    {vertebra.label}
+                  </button>
+                )
+              })}
+            </div>
           </div>
         </div>
       </div>
