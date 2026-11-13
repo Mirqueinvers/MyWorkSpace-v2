@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { spineColumnDescription } from './description/column'
-import { SPINE_LEVELS, type SpineSection } from './section'
-import { vertebraClassName } from './vertebrae'
+import type { SpineSection } from './section'
+import { VERTEBRAE, vertebraClassName } from './vertebrae'
 
 interface SpineColumnModalProps {
   section: SpineSection
@@ -33,7 +33,7 @@ export default function SpineColumnModal({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
 
-  const vertebrae = SPINE_LEVELS[section].column
+  const vertebrae = VERTEBRAE
 
   const [picked, setPicked] = useState<readonly number[]>([])
 

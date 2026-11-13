@@ -16,11 +16,9 @@ import {
   type SpondylosisNote,
   type SpondylosisSurface
 } from './description/osteophytes'
-import { SPINE_LEVELS, type SpineSection } from './section'
-import { vertebraClassName, type VertebraState } from './vertebrae'
+import { THORACOLUMBOSACRAL_VERTEBRAE, vertebraClassName, type VertebraState } from './vertebrae'
 
 interface SpineOsteophytesModalProps {
-  section: SpineSection
   onAddText: (text: string) => void
   onClose: () => void
 }
@@ -108,7 +106,6 @@ const spondylosisNotesOf = (picks: readonly SpondylosisPick[]): SpondylosisNote[
   )
 
 export default function SpineOsteophytesModal({
-  section,
   onAddText,
   onClose
 }: SpineOsteophytesModalProps): React.JSX.Element {
@@ -123,7 +120,7 @@ export default function SpineOsteophytesModal({
 
   const isSpondylosis = group === SPONDYLOSIS_GROUP
 
-  const vertebrae = SPINE_LEVELS[section].picked
+  const vertebrae = THORACOLUMBOSACRAL_VERTEBRAE
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {

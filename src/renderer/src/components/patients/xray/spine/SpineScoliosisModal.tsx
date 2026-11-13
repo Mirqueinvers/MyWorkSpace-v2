@@ -9,11 +9,14 @@ import {
   type ScoliosisDirection,
   type ScoliosisTorsion
 } from './description/scoliosis'
-import { SPINE_LEVELS, type SpineSection } from './section'
-import { vertebraClassName, type Vertebra, type VertebraState } from './vertebrae'
+import {
+  THORACOLUMBAR_VERTEBRAE,
+  vertebraClassName,
+  type Vertebra,
+  type VertebraState
+} from './vertebrae'
 
 interface SpineScoliosisModalProps {
-  section: SpineSection
   onAddText: (text: string) => void
   onClose: () => void
 }
@@ -203,7 +206,6 @@ function sScoliosisHint(
 }
 
 export default function SpineScoliosisModal({
-  section,
   onAddText,
   onClose
 }: SpineScoliosisModalProps): React.JSX.Element {
@@ -231,7 +233,7 @@ export default function SpineScoliosisModal({
   const [upperCobbAngle, setUpperCobbAngle] = useState('')
   const [lowerCobbAngle, setLowerCobbAngle] = useState('')
 
-  const vertebrae = SPINE_LEVELS[section].scoliosis
+  const vertebrae = THORACOLUMBAR_VERTEBRAE
 
   const isCShape = variant === 'С-образный'
   const isSShape = variant === 'S-образный'

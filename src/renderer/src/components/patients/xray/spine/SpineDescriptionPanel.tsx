@@ -227,43 +227,23 @@ export default function SpineDescriptionPanel({
       )}
 
       {discsOpen && (
-        <SpineIntervertebralDiscsModal
-          section={section}
-          onAddText={onAddText}
-          onClose={() => setDiscsOpen(false)}
-        />
+        <SpineIntervertebralDiscsModal onAddText={onAddText} onClose={() => setDiscsOpen(false)} />
       )}
 
       {endplatesOpen && (
-        <SpineEndplatesModal
-          section={section}
-          onAddText={onAddText}
-          onClose={() => setEndplatesOpen(false)}
-        />
+        <SpineEndplatesModal onAddText={onAddText} onClose={() => setEndplatesOpen(false)} />
       )}
 
       {osteophytesOpen && (
-        <SpineOsteophytesModal
-          section={section}
-          onAddText={onAddText}
-          onClose={() => setOsteophytesOpen(false)}
-        />
+        <SpineOsteophytesModal onAddText={onAddText} onClose={() => setOsteophytesOpen(false)} />
       )}
 
       {scoliosisOpen && (
-        <SpineScoliosisModal
-          section={section}
-          onAddText={onAddText}
-          onClose={() => setScoliosisOpen(false)}
-        />
+        <SpineScoliosisModal onAddText={onAddText} onClose={() => setScoliosisOpen(false)} />
       )}
 
       {listhesisOpen && (
-        <SpineListhesisModal
-          section={section}
-          onAddText={onAddText}
-          onClose={() => setListhesisOpen(false)}
-        />
+        <SpineListhesisModal onAddText={onAddText} onClose={() => setListhesisOpen(false)} />
       )}
     </>
   )
