@@ -48,13 +48,10 @@ export default function SpineDescriptionPanel({
         <button type="button" onClick={() => setColumnOpen(true)} className={buttonClassName}>
           Позвоночный столб
         </button>
-        <button type="button" onClick={() => setDiscsOpen(true)} className={buttonClassName}>
-          Межпозвонковые диски
-        </button>
+
         <button type="button" onClick={() => setScoliosisOpen(true)} className={buttonClassName}>
           Сколиоз
         </button>
-
         <div className="flex flex-col">
           <button
             type="button"
@@ -87,6 +84,9 @@ export default function SpineDescriptionPanel({
             </div>
           </div>
         </div>
+        <button type="button" onClick={() => setDiscsOpen(true)} className={buttonClassName}>
+          Межпозвонковые диски
+        </button>
       </div>
 
       {columnOpen && (
