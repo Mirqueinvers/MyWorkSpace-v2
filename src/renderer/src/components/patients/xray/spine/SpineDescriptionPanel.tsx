@@ -5,6 +5,7 @@ import {
   type LordosisVariant
 } from './description/lordosis'
 import SpineColumnModal from './SpineColumnModal'
+import SpineEndplatesModal from './SpineEndplatesModal'
 import SpineIntervertebralDiscsModal from './SpineIntervertebralDiscsModal'
 import SpineScoliosisModal from './SpineScoliosisModal'
 
@@ -28,10 +29,11 @@ export default function SpineDescriptionPanel({
 }: SpineDescriptionPanelProps): React.JSX.Element {
   const [columnOpen, setColumnOpen] = useState(false)
   const [discsOpen, setDiscsOpen] = useState(false)
+  const [endplatesOpen, setEndplatesOpen] = useState(false)
   const [scoliosisOpen, setScoliosisOpen] = useState(false)
   const [lordosisOpen, setLordosisOpen] = useState(false)
 
-  const stackedOpen = columnOpen || discsOpen || scoliosisOpen
+  const stackedOpen = columnOpen || discsOpen || endplatesOpen || scoliosisOpen
 
   useEffect(() => {
     onStackedOpenChange(stackedOpen)
@@ -87,6 +89,9 @@ export default function SpineDescriptionPanel({
         <button type="button" onClick={() => setDiscsOpen(true)} className={buttonClassName}>
           Межпозвонковые диски
         </button>
+        <button type="button" onClick={() => setEndplatesOpen(true)} className={buttonClassName}>
+          Замыкательные пластинки
+        </button>
       </div>
 
       {columnOpen && (
@@ -95,6 +100,10 @@ export default function SpineDescriptionPanel({
 
       {discsOpen && (
         <SpineIntervertebralDiscsModal onAddText={onAddText} onClose={() => setDiscsOpen(false)} />
+      )}
+
+      {endplatesOpen && (
+        <SpineEndplatesModal onAddText={onAddText} onClose={() => setEndplatesOpen(false)} />
       )}
 
       {scoliosisOpen && (
