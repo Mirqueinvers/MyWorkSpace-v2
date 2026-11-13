@@ -228,11 +228,16 @@ implementation that drifts from the contract does not compile. Channels are name
   «Позвоночный столб визуализируется на уровне C3–Th7.» on a new line.
   «Межпозвонковые диски» (`spine/SpineIntervertebralDiscsModal.tsx`) is a window of the study-detail
   size: the severity buttons «Норма», «Умеренно», «Выраженно», «Резко» across the left two thirds and
-  the same plaques without the cervical ones (`THORACOLUMBOSACRAL_VERTEBRAE`) in the right third.
+  the compact plaques without the cervical ones (`THORACOLUMBOSACRAL_VERTEBRAE`) in the right third.
   «Норма» is picked from the start and, like in the other windows, «Добавить» appends its phrase —
   «Высота рентгеновских межпозвонковых пространств на всем протяжении сохранена.» on a new line
-  (`spine/description/discs.ts`); the remaining severities have no phrase yet and leave the button
-  disabled.
+  (`spine/description/discs.ts`). Every narrowing tab adds a row of mutually exclusive directions —
+  «Равномерно» by default, then «Спереди», «Сзади», «Справа», «Слева» — and turns the plaques into a
+  picker: a click toggles a vertebra, Shift plus hover paints a run of them, and a vertebra already
+  used by another group stays linked between the groups. «Добавить» folds the groups into one
+  sentence, each severity with its own clause and neighbouring vertebrae collapsed into an interval —
+  «Высота рентгеновских межпозвонковых пространств умеренно сужена в передних отделах Th5–Th10
+  сегментов, выраженно сужена в правых отделах Th11–L3 сегментов.»
   The card over the pictures of a joint-surface window asks for the osteoporosis: «Остеопороз»
   (Справа / Двухсторонний / Слева) plus «Характер остеопороза» (Диффузный / Пятнистый) close the
   phrase with «Определяется диффузное снижение плотности костной ткани костей составляющих правый

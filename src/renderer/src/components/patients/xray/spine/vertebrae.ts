@@ -49,35 +49,42 @@ export const THORACOLUMBOSACRAL_VERTEBRAE: readonly Vertebra[] = buildVertebrae(
   VERTEBRA_GROUPS.slice(1)
 )
 
-/** `normal` is the spine-section colour, `dimmed` a vertebra outside the described level. */
-export type VertebraState = 'normal' | 'picked' | 'apex' | 'dimmed'
+/**
+ * `normal` is the spine-section colour, `dimmed` a vertebra outside the described level,
+ * `linked` one that already belongs to another group of the same window.
+ */
+export type VertebraState = 'normal' | 'picked' | 'apex' | 'dimmed' | 'linked'
 
 const VERTEBRA_CLASS_NAME =
-  'rounded-md border py-1 text-sm font-medium outline-none transition-colors duration-100 ' +
+  'rounded-md border text-sm font-medium outline-none transition-colors duration-100 ' +
   'focus-visible:ring-2 focus-visible:ring-sky-300'
+
+/** A compact plaque saves the height a window needs to list the whole spine at once. */
+const VERTEBRA_PADDING_CLASS_NAMES = {
+  default: 'py-1',
+  compact: 'py-0.5'
+} as const
+
+export type VertebraSize = keyof typeof VERTEBRA_PADDING_CLASS_NAMES
 
 const STATE_CLASS_NAMES: Record<Exclude<VertebraState, 'normal'>, string> = {
   picked: 'border-sky-700 bg-sky-700 text-white',
   apex: 'border-sky-700 bg-sky-200 text-sky-950',
-  dimmed: 'border-neutral-200 bg-neutral-100 text-neutral-300'
+  dimmed: 'border-neutral-200 bg-neutral-100 text-neutral-300',
+  linked: 'border-sky-500 bg-sky-100 text-sky-700'
 }
 
-const vertebraLayoutClassName = (vertebra: Vertebra): string =>
-  `${VERTEBRA_CLASS_NAME} ${vertebra.startsGroup ? 'mt-2' : ''}`
-
-export function vertebraClassName(vertebra: Vertebra, state: VertebraState): string {
-  return `${vertebraLayoutClassName(vertebra)} ${
-    state === 'normal' ? vertebra.groupClassName : STATE_CLASS_NAMES[state]
+const vertebraLayoutClassName = (vertebra: Vertebra, size: VertebraSize): string =>
+  `${VERTEBRA_CLASS_NAME} ${VERTEBRA_PADDING_CLASS_NAMES[size]} ${
+    vertebra.startsGroup ? (size === 'compact' ? 'mt-1.5' : 'mt-2') : ''
   }`
-}
 
-/** The same plaque look for a spine scheme that is shown but not picked. */
-export function vertebraDisplayClassName(
+export function vertebraClassName(
   vertebra: Vertebra,
-  state: 'normal' | 'dimmed' = 'normal'
+  state: VertebraState,
+  size: VertebraSize = 'default'
 ): string {
-  // `text-center` stands in for the default centring of the button the plaques are usually made of.
-  return `${vertebraLayoutClassName(vertebra)} text-center ${
-    state === 'normal' ? vertebra.groupClassName : STATE_CLASS_NAMES.dimmed
+  return `${vertebraLayoutClassName(vertebra, size)} ${
+    state === 'normal' ? vertebra.groupClassName : STATE_CLASS_NAMES[state]
   }`
 }

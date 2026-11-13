@@ -1,18 +1,55 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  DISC_SPACES_DESCRIPTIONS,
+  DISC_DIRECTIONS,
+  DISC_SPACES_NARROWINGS,
+  DISC_SPACES_NORMAL_DESCRIPTION,
   DISC_SPACES_SEVERITIES,
+  discSpacesDescription,
+  type DiscDirection,
+  type DiscSpacesNarrowing,
   type DiscSpacesSeverity
 } from './description/discs'
-import { THORACOLUMBOSACRAL_VERTEBRAE, vertebraDisplayClassName } from './vertebrae'
+import { THORACOLUMBOSACRAL_VERTEBRAE, vertebraClassName, type VertebraState } from './vertebrae'
 
 interface SpineIntervertebralDiscsModalProps {
   onAddText: (text: string) => void
   onClose: () => void
 }
 
-const DEFAULT_SEVERITY: DiscSpacesSeverity = 'Норма'
+/** One vertebra assigned to the group of a severity and a direction. */
+interface PickedGroup {
+  severity: DiscSpacesNarrowing
+  direction: DiscDirection
+  index: number
+}
+
+const isSameVertebra = (group: PickedGroup, other: PickedGroup): boolean =>
+  group.severity === other.severity &&
+  group.direction === other.direction &&
+  group.index === other.index
+
+const addVertebra = (
+  groups: readonly PickedGroup[],
+  vertebra: PickedGroup
+): readonly PickedGroup[] =>
+  groups.some((group) => isSameVertebra(group, vertebra)) ? groups : [...groups, vertebra]
+
+const toggleVertebra = (
+  groups: readonly PickedGroup[],
+  vertebra: PickedGroup
+): readonly PickedGroup[] =>
+  groups.some((group) => isSameVertebra(group, vertebra))
+    ? groups.filter((group) => !isSameVertebra(group, vertebra))
+    : [...groups, vertebra]
+
+const DEFAULT_DIRECTION: DiscDirection = 'Равномерно'
+
+const emptyDirections = (): Record<DiscSpacesNarrowing, DiscDirection> => ({
+  Умеренно: DEFAULT_DIRECTION,
+  Выраженно: DEFAULT_DIRECTION,
+  Резко: DEFAULT_DIRECTION
+})
 
 const closeButtonClassName =
   'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-sm leading-none ' +
@@ -31,24 +68,108 @@ const severityButtonClassName = (isPicked: boolean): string =>
     ? 'border-transparent bg-sky-700 text-white'
     : 'border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900')
 
+const directionButtonClassName = (isPicked: boolean): string =>
+  'flex-1 rounded-md border px-2 py-1.5 text-xs font-medium outline-none transition-colors ' +
+  'duration-100 focus-visible:ring-2 focus-visible:ring-sky-300 ' +
+  (isPicked
+    ? 'border-transparent bg-sky-700 text-white'
+    : 'border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900')
+
 export default function SpineIntervertebralDiscsModal({
   onAddText,
   onClose
 }: SpineIntervertebralDiscsModalProps): React.JSX.Element {
-  const [severity, setSeverity] = useState<DiscSpacesSeverity>(DEFAULT_SEVERITY)
+  const [severity, setSeverity] = useState<DiscSpacesSeverity>('Норма')
+  const [directions, setDirections] = useState(emptyDirections)
+  const [pickedGroups, setPickedGroups] = useState<readonly PickedGroup[]>([])
+  const [hovered, setHovered] = useState<number | null>(null)
+
+  // The norm has no level to point at, so the scheme only becomes a picker under a narrowing tab.
+  const narrowing = severity === 'Норма' ? null : severity
+  const direction = narrowing === null ? DEFAULT_DIRECTION : directions[narrowing]
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') {
+        onClose()
+        return
+      }
+
+      // Shift pressed over a plaque that the pointer already rests on — no `mouseenter` follows.
+      if (event.key !== 'Shift' || hovered === null || narrowing === null) return
+
+      setPickedGroups((current) =>
+        addVertebra(current, { severity: narrowing, direction, index: hovered })
+      )
     }
+
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose])
+  }, [onClose, hovered, narrowing, direction])
 
-  const description = DISC_SPACES_DESCRIPTIONS[severity]
+  const isActiveGroup = (group: PickedGroup): boolean =>
+    group.severity === narrowing && group.direction === direction
 
-  // The norm has no disc level to point at, so the scheme greys out as in the scoliosis window.
-  const schemeState = severity === 'Норма' ? 'dimmed' : 'normal'
+  const clickVertebra = (index: number): void => {
+    if (narrowing === null) return
+
+    setPickedGroups((current) => toggleVertebra(current, { severity: narrowing, direction, index }))
+  }
+
+  // Shift turns the scheme into a brush: every plaque the pointer crosses joins the group, while a
+  // click stays the only way to take one back.
+  const hoverVertebra = (event: React.MouseEvent<HTMLButtonElement>, index: number): void => {
+    setHovered(index)
+
+    if (!event.shiftKey || narrowing === null) return
+
+    setPickedGroups((current) => addVertebra(current, { severity: narrowing, direction, index }))
+  }
+
+  const pickDirection = (option: DiscDirection): void => {
+    if (narrowing === null) return
+
+    setDirections((current) => {
+      const next: Record<DiscSpacesNarrowing, DiscDirection> = { ...current }
+      next[narrowing] = option
+      return next
+    })
+  }
+
+  const isPicked = (index: number): boolean =>
+    pickedGroups.some((group) => isActiveGroup(group) && group.index === index)
+
+  const plaqueState = (index: number): VertebraState => {
+    if (narrowing === null) return 'dimmed'
+    if (isPicked(index)) return 'picked'
+    return pickedGroups.some((group) => group.index === index) ? 'linked' : 'normal'
+  }
+
+  const notes = DISC_SPACES_NARROWINGS.flatMap((candidateSeverity) =>
+    DISC_DIRECTIONS.flatMap((candidateDirection) => {
+      const indices = pickedGroups
+        .filter(
+          (group) => group.severity === candidateSeverity && group.direction === candidateDirection
+        )
+        .map((group) => group.index)
+
+      return indices.length === 0
+        ? []
+        : [{ severity: candidateSeverity, direction: candidateDirection, picked: indices }]
+    })
+  )
+
+  const description =
+    narrowing === null
+      ? DISC_SPACES_NORMAL_DESCRIPTION
+      : notes.length === 0
+        ? undefined
+        : discSpacesDescription(notes)
+
+  const selectionCaption =
+    narrowing === null
+      ? 'Чтобы отметить позвонки, выберите степень сужения.'
+      : `Отметьте позвонки для группы «${narrowing} · ${direction}».`
 
   const addDescription = (): void => {
     if (description === undefined) return
@@ -89,7 +210,7 @@ export default function SpineIntervertebralDiscsModal({
 
         <div className="flex min-h-0 flex-1">
           <div className="no-scrollbar flex min-h-0 w-2/3 flex-col gap-3 overflow-y-auto border-r border-neutral-100 p-4">
-            <div className="flex gap-2">
+            <div role="group" aria-label="Степень сужения" className="flex gap-2">
               {DISC_SPACES_SEVERITIES.map((option) => (
                 <button
                   key={option}
@@ -102,14 +223,54 @@ export default function SpineIntervertebralDiscsModal({
                 </button>
               ))}
             </div>
+
+            {narrowing !== null && (
+              <div role="group" aria-label="Направление сужения" className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-neutral-600">Направление сужения</span>
+                <div className="flex gap-2">
+                  {DISC_DIRECTIONS.map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      aria-pressed={option === direction}
+                      onClick={() => pickDirection(option)}
+                      className={directionButtonClassName(option === direction)}
+                    >
+                      {option}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
-          <div className="no-scrollbar flex min-h-0 w-1/3 flex-col gap-1 overflow-y-auto p-4">
-            {THORACOLUMBOSACRAL_VERTEBRAE.map((vertebra) => (
-              <div key={vertebra.label} className={vertebraDisplayClassName(vertebra, schemeState)}>
-                {vertebra.label}
-              </div>
-            ))}
+          <div className="flex min-h-0 w-1/3 flex-col">
+            <p className="shrink-0 px-4 pt-4 pb-1 text-xs leading-snug text-neutral-500">
+              {selectionCaption}
+            </p>
+
+            <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-4">
+              {THORACOLUMBOSACRAL_VERTEBRAE.map((vertebra, index) => {
+                const state = plaqueState(index)
+
+                return (
+                  <button
+                    key={vertebra.label}
+                    type="button"
+                    disabled={narrowing === null}
+                    aria-pressed={state === 'picked'}
+                    onClick={() => clickVertebra(index)}
+                    onMouseEnter={(event) => hoverVertebra(event, index)}
+                    onMouseLeave={() =>
+                      setHovered((current) => (current === index ? null : current))
+                    }
+                    className={vertebraClassName(vertebra, state, 'compact')}
+                  >
+                    {vertebra.label}
+                  </button>
+                )
+              })}
+            </div>
           </div>
         </div>
       </div>
