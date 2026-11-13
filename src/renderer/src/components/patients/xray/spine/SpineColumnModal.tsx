@@ -43,7 +43,8 @@ export default function SpineColumnModal({
   const addDescription = (): void => {
     if (rangeStart === null || rangeEnd === null) return
 
-    onAddText(spineColumnDescription(VERTEBRAE[rangeStart].label, VERTEBRAE[rangeEnd].label))
+    // This modal announces a new section, so its sentence starts one blank line below the text.
+    onAddText(`\n${spineColumnDescription(VERTEBRAE[rangeStart].label, VERTEBRAE[rangeEnd].label)}`)
     onClose()
   }
 
