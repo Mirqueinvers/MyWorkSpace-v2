@@ -9,9 +9,11 @@ import {
   type ScoliosisDirection,
   type ScoliosisTorsion
 } from './description/scoliosis'
-import { THORACOLUMBAR_VERTEBRAE, vertebraClassName, type VertebraState } from './vertebrae'
+import { SPINE_LEVELS, type SpineSection } from './section'
+import { vertebraClassName, type Vertebra, type VertebraState } from './vertebrae'
 
 interface SpineScoliosisModalProps {
+  section: SpineSection
   onAddText: (text: string) => void
   onClose: () => void
 }
@@ -159,17 +161,20 @@ function CurveFields({
   )
 }
 
-const vertebraLabel = (index: number): string => THORACOLUMBAR_VERTEBRAE[index].label
+function vertebraLabel(vertebrae: readonly Vertebra[], index: number): string {
+  return vertebrae[index].label
+}
 
 function scoliosisHint(
+  vertebrae: readonly Vertebra[],
   anchor: number | null,
   range: readonly [number, number] | null,
   apex: number | null
 ): string {
   if (range !== null && apex !== null) {
     return (
-      `Уровень: ${vertebraLabel(range[0])}–${vertebraLabel(range[1])}, ` +
-      `вершина изгиба: ${vertebraLabel(apex)}`
+      `Уровень: ${vertebraLabel(vertebrae, range[0])}–${vertebraLabel(vertebrae, range[1])}, ` +
+      `вершина изгиба: ${vertebraLabel(vertebrae, apex)}`
     )
   }
   if (range !== null) return 'Выберите позвонок на вершине изгиба.'
@@ -178,6 +183,7 @@ function scoliosisHint(
 }
 
 function sScoliosisHint(
+  vertebrae: readonly Vertebra[],
   anchor: number | null,
   range: readonly [number, number] | null,
   upperApex: number | null,
@@ -185,8 +191,9 @@ function sScoliosisHint(
 ): string {
   if (range !== null && upperApex !== null && lowerApex !== null) {
     return (
-      `Уровень: ${vertebraLabel(range[0])}–${vertebraLabel(range[1])}, ` +
-      `верхний изгиб: ${vertebraLabel(upperApex)}, нижний изгиб: ${vertebraLabel(lowerApex)}`
+      `Уровень: ${vertebraLabel(vertebrae, range[0])}–${vertebraLabel(vertebrae, range[1])}, ` +
+      `верхний изгиб: ${vertebraLabel(vertebrae, upperApex)}, ` +
+      `нижний изгиб: ${vertebraLabel(vertebrae, lowerApex)}`
     )
   }
   if (range !== null && upperApex !== null) return 'Выберите позвонок нижнего изгиба.'
@@ -196,6 +203,7 @@ function sScoliosisHint(
 }
 
 export default function SpineScoliosisModal({
+  section,
   onAddText,
   onClose
 }: SpineScoliosisModalProps): React.JSX.Element {
@@ -222,6 +230,8 @@ export default function SpineScoliosisModal({
   const [lowerTorsion, setLowerTorsion] = useState<ScoliosisTorsion | null>(null)
   const [upperCobbAngle, setUpperCobbAngle] = useState('')
   const [lowerCobbAngle, setLowerCobbAngle] = useState('')
+
+  const vertebrae = SPINE_LEVELS[section].scoliosis
 
   const isCShape = variant === 'С-образный'
   const isSShape = variant === 'S-образный'
@@ -301,9 +311,9 @@ export default function SpineScoliosisModal({
       onAddText(
         scoliosisDescription({
           direction,
-          first: vertebraLabel(range[0]),
-          last: vertebraLabel(range[1]),
-          apex: vertebraLabel(apex),
+          first: vertebraLabel(vertebrae, range[0]),
+          last: vertebraLabel(vertebrae, range[1]),
+          apex: vertebraLabel(vertebrae, apex),
           cobbAngle: parseCobbAngle(cobbAngle),
           torsion
         })
@@ -324,8 +334,8 @@ export default function SpineScoliosisModal({
 
     onAddText(
       sScoliosisDescription({
-        first: vertebraLabel(range[0]),
-        last: vertebraLabel(range[1]),
+        first: vertebraLabel(vertebrae, range[0]),
+        last: vertebraLabel(vertebrae, range[1]),
         upper: {
           direction: upperDirection,
           cobbAngle: parseCobbAngle(upperCobbAngle),
@@ -429,13 +439,13 @@ export default function SpineScoliosisModal({
             {isCurve && (
               <p className="shrink-0 px-4 pt-4 pb-1 text-xs leading-snug text-neutral-500">
                 {isSShape
-                  ? sScoliosisHint(anchor, range, upperApex, lowerApex)
-                  : scoliosisHint(anchor, range, apex)}
+                  ? sScoliosisHint(vertebrae, anchor, range, upperApex, lowerApex)
+                  : scoliosisHint(vertebrae, anchor, range, apex)}
               </p>
             )}
 
             <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-4">
-              {THORACOLUMBAR_VERTEBRAE.map((vertebra, index) => {
+              {vertebrae.map((vertebra, index) => {
                 const state = vertebraState(index)
 
                 return (

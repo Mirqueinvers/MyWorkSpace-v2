@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react'
 import NormalDescriptionButton from '../common/NormalDescriptionButton'
+import { KYPHOSIS_DESCRIPTIONS, KYPHOSIS_VARIANTS } from './description/kyphosis'
+import { LORDOSIS_DESCRIPTIONS, LORDOSIS_VARIANTS } from './description/lordosis'
 import {
-  LORDOSIS_DESCRIPTIONS,
-  LORDOSIS_VARIANTS,
-  type LordosisVariant
-} from './description/lordosis'
-import { SPINE_NORMAL_DESCRIPTION, SPINE_NORMAL_DIAGNOSIS } from './description/normal'
+  SPINE_NORMAL_DESCRIPTION,
+  SPINE_NORMAL_DIAGNOSIS,
+  THORACIC_SPINE_NORMAL_DESCRIPTION,
+  THORACIC_SPINE_NORMAL_DIAGNOSIS
+} from './description/normal'
 import {
   PARAVERTEBRAL_DESCRIPTIONS,
   PARAVERTEBRAL_VARIANTS,
   type ParavertebralVariant
 } from './description/paravertebral'
+import type { SpineSection } from './section'
 import SpineColumnModal from './SpineColumnModal'
 import SpineEndplatesModal from './SpineEndplatesModal'
 import SpineIntervertebralDiscsModal from './SpineIntervertebralDiscsModal'
@@ -19,9 +22,39 @@ import SpineOsteophytesModal from './SpineOsteophytesModal'
 import SpineScoliosisModal from './SpineScoliosisModal'
 
 export interface SpineDescriptionPanelProps {
+  section?: SpineSection
   onAddText: (text: string) => void
   onSetDiagnosis: (text: string) => void
   onStackedOpenChange: (open: boolean) => void
+}
+
+interface CurvaturePlaque {
+  caption: string
+  variants: readonly string[]
+  descriptions: Readonly<Record<string, string>>
+}
+
+interface NormalBlock {
+  description: string
+  diagnosis: string
+}
+
+// The lumbar section curves into a lordosis, the thoracic one into a kyphosis.
+const CURVATURE_PLAQUES: Record<SpineSection, CurvaturePlaque> = {
+  lumbar: { caption: 'Лордоз', variants: LORDOSIS_VARIANTS, descriptions: LORDOSIS_DESCRIPTIONS },
+  thoracic: {
+    caption: 'Кифоз',
+    variants: KYPHOSIS_VARIANTS,
+    descriptions: KYPHOSIS_DESCRIPTIONS
+  }
+}
+
+const NORMAL_BLOCKS: Record<SpineSection, NormalBlock> = {
+  lumbar: { description: SPINE_NORMAL_DESCRIPTION, diagnosis: SPINE_NORMAL_DIAGNOSIS },
+  thoracic: {
+    description: THORACIC_SPINE_NORMAL_DESCRIPTION,
+    diagnosis: THORACIC_SPINE_NORMAL_DIAGNOSIS
+  }
 }
 
 const buttonClassName =
@@ -33,6 +66,7 @@ const buttonClassName =
 const narrowButtonClassName = `${buttonClassName} px-2`
 
 export default function SpineDescriptionPanel({
+  section = 'lumbar',
   onAddText,
   onSetDiagnosis,
   onStackedOpenChange
@@ -42,7 +76,7 @@ export default function SpineDescriptionPanel({
   const [endplatesOpen, setEndplatesOpen] = useState(false)
   const [osteophytesOpen, setOsteophytesOpen] = useState(false)
   const [scoliosisOpen, setScoliosisOpen] = useState(false)
-  const [lordosisOpen, setLordosisOpen] = useState(false)
+  const [curvatureOpen, setCurvatureOpen] = useState(false)
   const [listhesisOpen, setListhesisOpen] = useState(false)
   const [paravertebralOpen, setParavertebralOpen] = useState(false)
 
@@ -53,9 +87,12 @@ export default function SpineDescriptionPanel({
     onStackedOpenChange(stackedOpen)
   }, [stackedOpen, onStackedOpenChange])
 
-  const addLordosis = (variant: LordosisVariant): void => {
-    onAddText(LORDOSIS_DESCRIPTIONS[variant])
-    setLordosisOpen(false)
+  const curvature = CURVATURE_PLAQUES[section]
+  const normal = NORMAL_BLOCKS[section]
+
+  const addCurvature = (variant: string): void => {
+    onAddText(curvature.descriptions[variant])
+    setCurvatureOpen(false)
   }
 
   const addParavertebral = (variant: ParavertebralVariant): void => {
@@ -76,26 +113,26 @@ export default function SpineDescriptionPanel({
         <div className="flex flex-col">
           <button
             type="button"
-            aria-expanded={lordosisOpen}
-            onClick={() => setLordosisOpen((open) => !open)}
+            aria-expanded={curvatureOpen}
+            onClick={() => setCurvatureOpen((open) => !open)}
             className={buttonClassName}
           >
-            Лордоз
+            {curvature.caption}
           </button>
           <div
-            aria-hidden={!lordosisOpen}
-            inert={!lordosisOpen}
+            aria-hidden={!curvatureOpen}
+            inert={!curvatureOpen}
             className={`grid transition-all duration-200 ease-[cubic-bezier(0.2,0,0.2,1)] motion-reduce:transition-none ${
-              lordosisOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+              curvatureOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
             }`}
           >
             <div className="overflow-hidden">
               <div className="grid grid-cols-2 gap-2 pt-2">
-                {LORDOSIS_VARIANTS.map((variant) => (
+                {curvature.variants.map((variant) => (
                   <button
                     key={variant}
                     type="button"
-                    onClick={() => addLordosis(variant)}
+                    onClick={() => addCurvature(variant)}
                     className={narrowButtonClassName}
                   >
                     {variant}
@@ -151,36 +188,66 @@ export default function SpineDescriptionPanel({
         </div>
 
         <NormalDescriptionButton
-          description={SPINE_NORMAL_DESCRIPTION}
-          diagnosis={SPINE_NORMAL_DIAGNOSIS}
+          description={normal.description}
+          diagnosis={normal.diagnosis}
           onAddText={onAddText}
           onSetDiagnosis={onSetDiagnosis}
         />
       </div>
 
       {columnOpen && (
-        <SpineColumnModal onAddText={onAddText} onClose={() => setColumnOpen(false)} />
+        <SpineColumnModal
+          section={section}
+          onAddText={onAddText}
+          onClose={() => setColumnOpen(false)}
+        />
       )}
 
       {discsOpen && (
-        <SpineIntervertebralDiscsModal onAddText={onAddText} onClose={() => setDiscsOpen(false)} />
+        <SpineIntervertebralDiscsModal
+          section={section}
+          onAddText={onAddText}
+          onClose={() => setDiscsOpen(false)}
+        />
       )}
 
       {endplatesOpen && (
-        <SpineEndplatesModal onAddText={onAddText} onClose={() => setEndplatesOpen(false)} />
+        <SpineEndplatesModal
+          section={section}
+          onAddText={onAddText}
+          onClose={() => setEndplatesOpen(false)}
+        />
       )}
 
       {osteophytesOpen && (
-        <SpineOsteophytesModal onAddText={onAddText} onClose={() => setOsteophytesOpen(false)} />
+        <SpineOsteophytesModal
+          section={section}
+          onAddText={onAddText}
+          onClose={() => setOsteophytesOpen(false)}
+        />
       )}
 
       {scoliosisOpen && (
-        <SpineScoliosisModal onAddText={onAddText} onClose={() => setScoliosisOpen(false)} />
+        <SpineScoliosisModal
+          section={section}
+          onAddText={onAddText}
+          onClose={() => setScoliosisOpen(false)}
+        />
       )}
 
       {listhesisOpen && (
-        <SpineListhesisModal onAddText={onAddText} onClose={() => setListhesisOpen(false)} />
+        <SpineListhesisModal
+          section={section}
+          onAddText={onAddText}
+          onClose={() => setListhesisOpen(false)}
+        />
       )}
     </>
   )
+}
+
+export function ThoracicSpineDescriptionPanel(
+  props: SpineDescriptionPanelProps
+): React.JSX.Element {
+  return <SpineDescriptionPanel {...props} section="thoracic" />
 }

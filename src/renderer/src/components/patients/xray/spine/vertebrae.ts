@@ -39,6 +39,9 @@ const buildVertebrae = (groups: readonly VertebraGroup[]): readonly Vertebra[] =
 
 export const VERTEBRAE: readonly Vertebra[] = buildVertebrae(VERTEBRA_GROUPS)
 
+// The thoracic part of the spine is imaged without the lumbar vertebrae and the sacrum.
+export const THORACIC_VERTEBRAE: readonly Vertebra[] = buildVertebrae(VERTEBRA_GROUPS.slice(1, 2))
+
 // Cervical vertebrae and the sacrum are not used as scoliosis levels.
 export const THORACOLUMBAR_VERTEBRAE: readonly Vertebra[] = buildVertebrae(
   VERTEBRA_GROUPS.slice(1, 3)

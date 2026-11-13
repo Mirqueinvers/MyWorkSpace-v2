@@ -12,9 +12,11 @@ import {
   type SchmorlNode,
   type SchmorlPlate
 } from './description/endplates'
-import { THORACOLUMBOSACRAL_VERTEBRAE, vertebraClassName, type VertebraState } from './vertebrae'
+import { SPINE_LEVELS, type SpineSection } from './section'
+import { vertebraClassName, type VertebraState } from './vertebrae'
 
 interface SpineEndplatesModalProps {
+  section: SpineSection
   onAddText: (text: string) => void
   onClose: () => void
 }
@@ -61,6 +63,7 @@ const emptySclerosisPicks = (): SclerosisPicks => ({
 })
 
 export default function SpineEndplatesModal({
+  section,
   onAddText,
   onClose
 }: SpineEndplatesModalProps): React.JSX.Element {
@@ -70,6 +73,8 @@ export default function SpineEndplatesModal({
   const [nodes, setNodes] = useState<readonly SchmorlNode[]>([])
   const [currentVertebra, setCurrentVertebra] = useState<number | null>(null)
   const [hovered, setHovered] = useState<number | null>(null)
+
+  const vertebrae = SPINE_LEVELS[section].picked
 
   const isNorm = tab === 'Норма'
   const isSchmorl = tab === SCHMORL_NODES_TAB
@@ -285,7 +290,7 @@ export default function SpineEndplatesModal({
             </p>
 
             <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-4">
-              {THORACOLUMBOSACRAL_VERTEBRAE.map((vertebra, index) => {
+              {vertebrae.map((vertebra, index) => {
                 const state = vertebraState(index)
 
                 return (

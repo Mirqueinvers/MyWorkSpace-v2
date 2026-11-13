@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { spineColumnDescription } from './description/column'
-import { VERTEBRAE, vertebraClassName } from './vertebrae'
+import { SPINE_LEVELS, type SpineSection } from './section'
+import { vertebraClassName } from './vertebrae'
 
 interface SpineColumnModalProps {
+  section: SpineSection
   onAddText: (text: string) => void
   onClose: () => void
 }
@@ -19,6 +21,7 @@ const addButtonClassName =
   'disabled:cursor-default disabled:bg-neutral-300'
 
 export default function SpineColumnModal({
+  section,
   onAddText,
   onClose
 }: SpineColumnModalProps): React.JSX.Element {
@@ -29,6 +32,8 @@ export default function SpineColumnModal({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
+
+  const vertebrae = SPINE_LEVELS[section].column
 
   const [picked, setPicked] = useState<readonly number[]>([])
 
@@ -44,7 +49,9 @@ export default function SpineColumnModal({
     if (rangeStart === null || rangeEnd === null) return
 
     // This modal announces a new section, so its sentence starts one blank line below the text.
-    onAddText(`\n${spineColumnDescription(VERTEBRAE[rangeStart].label, VERTEBRAE[rangeEnd].label)}`)
+    onAddText(
+      `\n${spineColumnDescription(section, vertebrae[rangeStart].label, vertebrae[rangeEnd].label)}`
+    )
     onClose()
   }
 
@@ -79,7 +86,7 @@ export default function SpineColumnModal({
         </header>
 
         <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-4">
-          {VERTEBRAE.map((vertebra, index) => {
+          {vertebrae.map((vertebra, index) => {
             const isPicked = picked.includes(index)
             const isVisualized =
               rangeStart === null || (rangeEnd !== null && index >= rangeStart && index <= rangeEnd)

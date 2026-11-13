@@ -12,9 +12,11 @@ import {
   type ListhesisNote,
   type ListhesisSide
 } from './description/listhesis'
-import { THORACOLUMBOSACRAL_VERTEBRAE, vertebraClassName, type VertebraState } from './vertebrae'
+import { SPINE_LEVELS, type SpineSection } from './section'
+import { vertebraClassName, type Vertebra, type VertebraState } from './vertebrae'
 
 interface SpineListhesisModalProps {
+  section: SpineSection
   onAddText: (text: string) => void
   onClose: () => void
 }
@@ -51,12 +53,16 @@ const typeButtonClassName = (isPicked: boolean): string =>
     ? 'border-transparent bg-sky-700 text-white'
     : 'border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900')
 
-function selectionCaption(degree: ListhesisDegree | null, picked: readonly number[]): string {
+function selectionCaption(
+  vertebrae: readonly Vertebra[],
+  degree: ListhesisDegree | null,
+  picked: readonly number[]
+): string {
   if (picked.length === 0) return 'Отметьте два смежных позвонка: вышележащий и нижележащий.'
   if (picked.length === 1) return 'Выберите смежный позвонок, чтобы замкнуть сегмент.'
 
-  const upper = THORACOLUMBOSACRAL_VERTEBRAE[picked[0]].label
-  const lower = THORACOLUMBOSACRAL_VERTEBRAE[picked[1]].label
+  const upper = vertebrae[picked[0]].label
+  const lower = vertebrae[picked[1]].label
 
   return degree === null
     ? `Сегмент ${upper}–${lower}. Выберите степень смещения.`
@@ -64,12 +70,15 @@ function selectionCaption(degree: ListhesisDegree | null, picked: readonly numbe
 }
 
 export default function SpineListhesisModal({
+  section,
   onAddText,
   onClose
 }: SpineListhesisModalProps): React.JSX.Element {
   const [tab, setTab] = useState<ListhesisTab>('Норма')
   const [side, setSide] = useState<ListhesisSide | null>(null)
   const [drafts, setDrafts] = useState(emptyDrafts)
+
+  const vertebrae = SPINE_LEVELS[section].picked
 
   const activeKind: ListhesisKind | null = tab === 'Норма' ? null : tab
   const activeSide = tab === 'Латеролистез' ? side : null
@@ -163,7 +172,7 @@ export default function SpineListhesisModal({
       ? 'Чтобы отметить позвонки, выберите вид смещения.'
       : tab === 'Латеролистез' && side === null
         ? 'Выберите сторону смещения.'
-        : selectionCaption(degree, picked)
+        : selectionCaption(vertebrae, degree, picked)
 
   const addDescription = (): void => {
     if (description === undefined) return
@@ -263,7 +272,7 @@ export default function SpineListhesisModal({
             </p>
 
             <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-4">
-              {THORACOLUMBOSACRAL_VERTEBRAE.map((vertebra, index) => (
+              {vertebrae.map((vertebra, index) => (
                 <button
                   key={vertebra.label}
                   type="button"

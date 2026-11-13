@@ -10,9 +10,11 @@ import {
   type DiscSpacesNarrowing,
   type DiscSpacesSeverity
 } from './description/discs'
-import { THORACOLUMBOSACRAL_VERTEBRAE, vertebraClassName, type VertebraState } from './vertebrae'
+import { SPINE_LEVELS, type SpineSection } from './section'
+import { vertebraClassName, type VertebraState } from './vertebrae'
 
 interface SpineIntervertebralDiscsModalProps {
+  section: SpineSection
   onAddText: (text: string) => void
   onClose: () => void
 }
@@ -76,6 +78,7 @@ const directionButtonClassName = (isPicked: boolean): string =>
     : 'border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900')
 
 export default function SpineIntervertebralDiscsModal({
+  section,
   onAddText,
   onClose
 }: SpineIntervertebralDiscsModalProps): React.JSX.Element {
@@ -83,6 +86,8 @@ export default function SpineIntervertebralDiscsModal({
   const [directions, setDirections] = useState(emptyDirections)
   const [pickedGroups, setPickedGroups] = useState<readonly PickedGroup[]>([])
   const [hovered, setHovered] = useState<number | null>(null)
+
+  const vertebrae = SPINE_LEVELS[section].picked
 
   // The norm has no level to point at, so the scheme only becomes a picker under a narrowing tab.
   const narrowing = severity === 'Норма' ? null : severity
@@ -250,7 +255,7 @@ export default function SpineIntervertebralDiscsModal({
             </p>
 
             <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-4">
-              {THORACOLUMBOSACRAL_VERTEBRAE.map((vertebra, index) => {
+              {vertebrae.map((vertebra, index) => {
                 const state = plaqueState(index)
 
                 return (
