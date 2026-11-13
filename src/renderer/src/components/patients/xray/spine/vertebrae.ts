@@ -28,12 +28,20 @@ export interface Vertebra {
   startsGroup: boolean
 }
 
-export const VERTEBRAE: readonly Vertebra[] = VERTEBRA_GROUPS.flatMap((group, groupIndex) =>
-  group.labels.map((label, labelIndex) => ({
-    label,
-    groupClassName: group.className,
-    startsGroup: groupIndex > 0 && labelIndex === 0
-  }))
+const buildVertebrae = (groups: readonly VertebraGroup[]): readonly Vertebra[] =>
+  groups.flatMap((group, groupIndex) =>
+    group.labels.map((label, labelIndex) => ({
+      label,
+      groupClassName: group.className,
+      startsGroup: groupIndex > 0 && labelIndex === 0
+    }))
+  )
+
+export const VERTEBRAE: readonly Vertebra[] = buildVertebrae(VERTEBRA_GROUPS)
+
+// Cervical vertebrae and the sacrum are not used as scoliosis levels.
+export const THORACOLUMBAR_VERTEBRAE: readonly Vertebra[] = buildVertebrae(
+  VERTEBRA_GROUPS.slice(1, 3)
 )
 
 /** `normal` is the spine-section colour, `dimmed` a vertebra outside the described level. */

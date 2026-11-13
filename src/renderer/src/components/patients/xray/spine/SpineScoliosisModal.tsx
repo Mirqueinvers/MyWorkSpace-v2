@@ -8,7 +8,7 @@ import {
   type ScoliosisDirection,
   type ScoliosisTorsion
 } from './description/scoliosis'
-import { VERTEBRAE, vertebraClassName, type VertebraState } from './vertebrae'
+import { THORACOLUMBAR_VERTEBRAE, vertebraClassName, type VertebraState } from './vertebrae'
 
 interface SpineScoliosisModalProps {
   onAddText: (text: string) => void
@@ -104,6 +104,8 @@ function parseCobbAngle(raw: string): number | null {
   return Number.isFinite(angle) && angle > 0 ? angle : null
 }
 
+const vertebraLabel = (index: number): string => THORACOLUMBAR_VERTEBRAE[index].label
+
 function scoliosisHint(
   anchor: number | null,
   range: readonly [number, number] | null,
@@ -111,8 +113,8 @@ function scoliosisHint(
 ): string {
   if (range !== null && apex !== null) {
     return (
-      `Уровень: ${VERTEBRAE[range[0]].label}–${VERTEBRAE[range[1]].label}, ` +
-      `вершина изгиба: ${VERTEBRAE[apex].label}`
+      `Уровень: ${vertebraLabel(range[0])}–${vertebraLabel(range[1])}, ` +
+      `вершина изгиба: ${vertebraLabel(apex)}`
     )
   }
   if (range !== null) return 'Выберите позвонок на вершине изгиба.'
@@ -191,9 +193,9 @@ export default function SpineScoliosisModal({
 
     const note = scoliosisDescription({
       direction,
-      first: VERTEBRAE[range[0]].label,
-      last: VERTEBRAE[range[1]].label,
-      apex: VERTEBRAE[apex].label,
+      first: vertebraLabel(range[0]),
+      last: vertebraLabel(range[1]),
+      apex: vertebraLabel(apex),
       cobbAngle: parseCobbAngle(cobbAngle),
       torsion
     })
@@ -208,7 +210,7 @@ export default function SpineScoliosisModal({
       aria-label="Сколиоз"
       className="fixed inset-0 z-[60] flex items-center justify-center bg-neutral-900/40 p-4"
     >
-      <div className="flex h-[48rem] max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
+      <div className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
         <header className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
           <button
             type="button"
@@ -285,7 +287,7 @@ export default function SpineScoliosisModal({
             )}
 
             <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-4">
-              {VERTEBRAE.map((vertebra, index) => {
+              {THORACOLUMBAR_VERTEBRAE.map((vertebra, index) => {
                 const state = vertebraState(index)
 
                 return (
