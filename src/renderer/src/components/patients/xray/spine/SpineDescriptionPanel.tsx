@@ -1,4 +1,9 @@
 import { useEffect, useState } from 'react'
+import {
+  LORDOSIS_DESCRIPTIONS,
+  LORDOSIS_VARIANTS,
+  type LordosisVariant
+} from './description/lordosis'
 import SpineColumnModal from './SpineColumnModal'
 import SpineScoliosisModal from './SpineScoliosisModal'
 
@@ -13,18 +18,27 @@ const buttonClassName =
   'text-sm font-medium text-neutral-700 outline-none transition-colors duration-100 ' +
   'hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-sky-300'
 
+// The four lordosis buttons share two narrow columns, so they get a tighter horizontal padding.
+const lordosisButtonClassName = `${buttonClassName} px-2`
+
 export default function SpineDescriptionPanel({
   onAddText,
   onStackedOpenChange
 }: SpineDescriptionPanelProps): React.JSX.Element {
   const [columnOpen, setColumnOpen] = useState(false)
   const [scoliosisOpen, setScoliosisOpen] = useState(false)
+  const [lordosisOpen, setLordosisOpen] = useState(false)
 
   const stackedOpen = columnOpen || scoliosisOpen
 
   useEffect(() => {
     onStackedOpenChange(stackedOpen)
   }, [stackedOpen, onStackedOpenChange])
+
+  const addLordosis = (variant: LordosisVariant): void => {
+    onAddText(LORDOSIS_DESCRIPTIONS[variant])
+    setLordosisOpen(false)
+  }
 
   return (
     <>
@@ -35,6 +49,39 @@ export default function SpineDescriptionPanel({
         <button type="button" onClick={() => setScoliosisOpen(true)} className={buttonClassName}>
           Сколиоз
         </button>
+
+        <div className="flex flex-col">
+          <button
+            type="button"
+            aria-expanded={lordosisOpen}
+            onClick={() => setLordosisOpen((open) => !open)}
+            className={buttonClassName}
+          >
+            Лордоз
+          </button>
+          <div
+            aria-hidden={!lordosisOpen}
+            inert={!lordosisOpen}
+            className={`grid transition-all duration-200 ease-[cubic-bezier(0.2,0,0.2,1)] motion-reduce:transition-none ${
+              lordosisOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+            }`}
+          >
+            <div className="overflow-hidden">
+              <div className="grid grid-cols-2 gap-2 pt-2">
+                {LORDOSIS_VARIANTS.map((variant) => (
+                  <button
+                    key={variant}
+                    type="button"
+                    onClick={() => addLordosis(variant)}
+                    className={lordosisButtonClassName}
+                  >
+                    {variant}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       {columnOpen && (
