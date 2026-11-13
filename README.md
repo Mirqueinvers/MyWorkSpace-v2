@@ -218,14 +218,21 @@ implementation that drifts from the contract does not compile. Channels are name
   narrows the head norm to the opposite joint («Сферичность головки правой бедренной кости не
   нарушена» after a left one); otherwise the phrase names both hip joints.
   The lumbar spine has a panel of its own — `spine/SpineDescriptionPanel.tsx`, mapped to
-  «Поясничный отдел позвоночника» in the same map — and for now it holds one plaque,
-  «Позвоночный столб», which opens a window of vertically stacked vertebra plaques: C1–C7 in light
+  «Поясничный отдел позвоночника» in the same map — and it holds two plaques that open a window.
+  «Позвоночный столб» stacks vertebra plaques: C1–C7 in light
   burgundy, Th1–Th12 in blue, L1–L5 in light yellow, S1 in light green
   (`spine/SpineColumnModal.tsx`). Two picked vertebrae bound the visualized level: the plaques
   between them keep their colour, the rest turn grey, and «Добавить» appends a two-line block
   (`spine/description/column.ts`) — «На представленных рентгенограммах пояснично-крестцового отдела
   позвоночника костно-травматических и костно-деструктивных изменений не выявлено.», followed by
   «Позвоночный столб визуализируется на уровне C3–Th7.» on a new line.
+  «Межпозвонковые диски» (`spine/SpineIntervertebralDiscsModal.tsx`) is a window of the study-detail
+  size: the severity buttons «Норма», «Умеренно», «Выраженно», «Резко» across the left two thirds and
+  the same plaques without the cervical ones (`THORACOLUMBOSACRAL_VERTEBRAE`) in the right third.
+  «Норма» is picked from the start and, like in the other windows, «Добавить» appends its phrase —
+  «Высота рентгеновских межпозвонковых пространств на всем протяжении сохранена.» on a new line
+  (`spine/description/discs.ts`); the remaining severities have no phrase yet and leave the button
+  disabled.
   The card over the pictures of a joint-surface window asks for the osteoporosis: «Остеопороз»
   (Справа / Двухсторонний / Слева) plus «Характер остеопороза» (Диффузный / Пятнистый) close the
   phrase with «Определяется диффузное снижение плотности костной ткани костей составляющих правый

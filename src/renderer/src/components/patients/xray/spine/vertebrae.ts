@@ -44,6 +44,11 @@ export const THORACOLUMBAR_VERTEBRAE: readonly Vertebra[] = buildVertebrae(
   VERTEBRA_GROUPS.slice(1, 3)
 )
 
+// The lumbar part of the spine is imaged without the cervical vertebrae.
+export const THORACOLUMBOSACRAL_VERTEBRAE: readonly Vertebra[] = buildVertebrae(
+  VERTEBRA_GROUPS.slice(1)
+)
+
 /** `normal` is the spine-section colour, `dimmed` a vertebra outside the described level. */
 export type VertebraState = 'normal' | 'picked' | 'apex' | 'dimmed'
 
@@ -57,9 +62,22 @@ const STATE_CLASS_NAMES: Record<Exclude<VertebraState, 'normal'>, string> = {
   dimmed: 'border-neutral-200 bg-neutral-100 text-neutral-300'
 }
 
+const vertebraLayoutClassName = (vertebra: Vertebra): string =>
+  `${VERTEBRA_CLASS_NAME} ${vertebra.startsGroup ? 'mt-2' : ''}`
+
 export function vertebraClassName(vertebra: Vertebra, state: VertebraState): string {
-  const layoutClassName = `${VERTEBRA_CLASS_NAME} ${vertebra.startsGroup ? 'mt-2' : ''}`
-  return `${layoutClassName} ${
+  return `${vertebraLayoutClassName(vertebra)} ${
     state === 'normal' ? vertebra.groupClassName : STATE_CLASS_NAMES[state]
+  }`
+}
+
+/** The same plaque look for a spine scheme that is shown but not picked. */
+export function vertebraDisplayClassName(
+  vertebra: Vertebra,
+  state: 'normal' | 'dimmed' = 'normal'
+): string {
+  // `text-center` stands in for the default centring of the button the plaques are usually made of.
+  return `${vertebraLayoutClassName(vertebra)} text-center ${
+    state === 'normal' ? vertebra.groupClassName : STATE_CLASS_NAMES.dimmed
   }`
 }

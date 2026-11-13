@@ -5,6 +5,7 @@ import {
   type LordosisVariant
 } from './description/lordosis'
 import SpineColumnModal from './SpineColumnModal'
+import SpineIntervertebralDiscsModal from './SpineIntervertebralDiscsModal'
 import SpineScoliosisModal from './SpineScoliosisModal'
 
 export interface SpineDescriptionPanelProps {
@@ -26,10 +27,11 @@ export default function SpineDescriptionPanel({
   onStackedOpenChange
 }: SpineDescriptionPanelProps): React.JSX.Element {
   const [columnOpen, setColumnOpen] = useState(false)
+  const [discsOpen, setDiscsOpen] = useState(false)
   const [scoliosisOpen, setScoliosisOpen] = useState(false)
   const [lordosisOpen, setLordosisOpen] = useState(false)
 
-  const stackedOpen = columnOpen || scoliosisOpen
+  const stackedOpen = columnOpen || discsOpen || scoliosisOpen
 
   useEffect(() => {
     onStackedOpenChange(stackedOpen)
@@ -45,6 +47,9 @@ export default function SpineDescriptionPanel({
       <div className="flex flex-col gap-2">
         <button type="button" onClick={() => setColumnOpen(true)} className={buttonClassName}>
           Позвоночный столб
+        </button>
+        <button type="button" onClick={() => setDiscsOpen(true)} className={buttonClassName}>
+          Межпозвонковые диски
         </button>
         <button type="button" onClick={() => setScoliosisOpen(true)} className={buttonClassName}>
           Сколиоз
@@ -86,6 +91,10 @@ export default function SpineDescriptionPanel({
 
       {columnOpen && (
         <SpineColumnModal onAddText={onAddText} onClose={() => setColumnOpen(false)} />
+      )}
+
+      {discsOpen && (
+        <SpineIntervertebralDiscsModal onAddText={onAddText} onClose={() => setDiscsOpen(false)} />
       )}
 
       {scoliosisOpen && (
