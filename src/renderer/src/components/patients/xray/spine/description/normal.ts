@@ -36,5 +36,5 @@ export const SPINE_NORMAL_DIAGNOSIS = normalDiagnosis('поясничного о
 export const THORACIC_SPINE_NORMAL_DIAGNOSIS = normalDiagnosis('грудного отдела позвоночника')
 
 export const THORACOLUMBAR_SPINE_NORMAL_DIAGNOSIS = normalDiagnosis(
-  'грудопоясничного отдела позвоночника'
+  'грудного и поясничного отделов позвоночника'
 )
