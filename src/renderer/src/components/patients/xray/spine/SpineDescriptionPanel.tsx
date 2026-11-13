@@ -7,6 +7,7 @@ import {
 import SpineColumnModal from './SpineColumnModal'
 import SpineEndplatesModal from './SpineEndplatesModal'
 import SpineIntervertebralDiscsModal from './SpineIntervertebralDiscsModal'
+import SpineOsteophytesModal from './SpineOsteophytesModal'
 import SpineScoliosisModal from './SpineScoliosisModal'
 
 export interface SpineDescriptionPanelProps {
@@ -30,10 +31,11 @@ export default function SpineDescriptionPanel({
   const [columnOpen, setColumnOpen] = useState(false)
   const [discsOpen, setDiscsOpen] = useState(false)
   const [endplatesOpen, setEndplatesOpen] = useState(false)
+  const [osteophytesOpen, setOsteophytesOpen] = useState(false)
   const [scoliosisOpen, setScoliosisOpen] = useState(false)
   const [lordosisOpen, setLordosisOpen] = useState(false)
 
-  const stackedOpen = columnOpen || discsOpen || endplatesOpen || scoliosisOpen
+  const stackedOpen = columnOpen || discsOpen || endplatesOpen || osteophytesOpen || scoliosisOpen
 
   useEffect(() => {
     onStackedOpenChange(stackedOpen)
@@ -92,6 +94,9 @@ export default function SpineDescriptionPanel({
         <button type="button" onClick={() => setEndplatesOpen(true)} className={buttonClassName}>
           Замыкательные пластинки
         </button>
+        <button type="button" onClick={() => setOsteophytesOpen(true)} className={buttonClassName}>
+          Остеофиты
+        </button>
       </div>
 
       {columnOpen && (
@@ -105,6 +110,8 @@ export default function SpineDescriptionPanel({
       {endplatesOpen && (
         <SpineEndplatesModal onAddText={onAddText} onClose={() => setEndplatesOpen(false)} />
       )}
+
+      {osteophytesOpen && <SpineOsteophytesModal onClose={() => setOsteophytesOpen(false)} />}
 
       {scoliosisOpen && (
         <SpineScoliosisModal onAddText={onAddText} onClose={() => setScoliosisOpen(false)} />
