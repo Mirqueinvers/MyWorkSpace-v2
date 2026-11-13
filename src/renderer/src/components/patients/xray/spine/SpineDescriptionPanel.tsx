@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import SpineColumnModal from './SpineColumnModal'
+import SpineScoliosisModal from './SpineScoliosisModal'
 
 export interface SpineDescriptionPanelProps {
   onAddText: (text: string) => void
@@ -17,10 +18,13 @@ export default function SpineDescriptionPanel({
   onStackedOpenChange
 }: SpineDescriptionPanelProps): React.JSX.Element {
   const [columnOpen, setColumnOpen] = useState(false)
+  const [scoliosisOpen, setScoliosisOpen] = useState(false)
+
+  const stackedOpen = columnOpen || scoliosisOpen
 
   useEffect(() => {
-    onStackedOpenChange(columnOpen)
-  }, [columnOpen, onStackedOpenChange])
+    onStackedOpenChange(stackedOpen)
+  }, [stackedOpen, onStackedOpenChange])
 
   return (
     <>
@@ -28,10 +32,17 @@ export default function SpineDescriptionPanel({
         <button type="button" onClick={() => setColumnOpen(true)} className={buttonClassName}>
           Позвоночный столб
         </button>
+        <button type="button" onClick={() => setScoliosisOpen(true)} className={buttonClassName}>
+          Сколиоз
+        </button>
       </div>
 
       {columnOpen && (
         <SpineColumnModal onAddText={onAddText} onClose={() => setColumnOpen(false)} />
+      )}
+
+      {scoliosisOpen && (
+        <SpineScoliosisModal onAddText={onAddText} onClose={() => setScoliosisOpen(false)} />
       )}
     </>
   )

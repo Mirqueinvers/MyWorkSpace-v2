@@ -1,0 +1,57 @@
+interface VertebraGroup {
+  labels: readonly string[]
+  className: string
+}
+
+const VERTEBRA_GROUPS: readonly VertebraGroup[] = [
+  {
+    labels: ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7'],
+    className: 'border-rose-200 bg-rose-100 text-rose-900'
+  },
+  {
+    labels: ['Th1', 'Th2', 'Th3', 'Th4', 'Th5', 'Th6', 'Th7', 'Th8', 'Th9', 'Th10', 'Th11', 'Th12'],
+    className: 'border-sky-200 bg-sky-100 text-sky-900'
+  },
+  {
+    labels: ['L1', 'L2', 'L3', 'L4', 'L5'],
+    className: 'border-amber-200 bg-amber-100 text-amber-900'
+  },
+  {
+    labels: ['S1'],
+    className: 'border-emerald-200 bg-emerald-100 text-emerald-900'
+  }
+]
+
+export interface Vertebra {
+  label: string
+  groupClassName: string
+  startsGroup: boolean
+}
+
+export const VERTEBRAE: readonly Vertebra[] = VERTEBRA_GROUPS.flatMap((group, groupIndex) =>
+  group.labels.map((label, labelIndex) => ({
+    label,
+    groupClassName: group.className,
+    startsGroup: groupIndex > 0 && labelIndex === 0
+  }))
+)
+
+/** `normal` is the spine-section colour, `dimmed` a vertebra outside the described level. */
+export type VertebraState = 'normal' | 'picked' | 'apex' | 'dimmed'
+
+const VERTEBRA_CLASS_NAME =
+  'rounded-md border py-1 text-sm font-medium outline-none transition-colors duration-100 ' +
+  'focus-visible:ring-2 focus-visible:ring-sky-300'
+
+const STATE_CLASS_NAMES: Record<Exclude<VertebraState, 'normal'>, string> = {
+  picked: 'border-sky-700 bg-sky-700 text-white',
+  apex: 'border-sky-700 bg-sky-200 text-sky-950',
+  dimmed: 'border-neutral-200 bg-neutral-100 text-neutral-300'
+}
+
+export function vertebraClassName(vertebra: Vertebra, state: VertebraState): string {
+  const layoutClassName = `${VERTEBRA_CLASS_NAME} ${vertebra.startsGroup ? 'mt-2' : ''}`
+  return `${layoutClassName} ${
+    state === 'normal' ? vertebra.groupClassName : STATE_CLASS_NAMES[state]
+  }`
+}
