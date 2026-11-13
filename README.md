@@ -221,7 +221,9 @@ implementation that drifts from the contract does not compile. Channels are name
   «Поясничный отдел позвоночника» in the same map — and for now it holds one plaque,
   «Позвоночный столб», which opens a window of vertically stacked vertebra plaques: C1–C7 in light
   burgundy, Th1–Th12 in blue, L1–L5 in light yellow, S1 in light green
-  (`spine/SpineColumnModal.tsx`). The plaques are presentational — they append no text yet.
+  (`spine/SpineColumnModal.tsx`). Two picked vertebrae bound the visualized level: the plaques
+  between them keep their colour, the rest turn grey, and «Добавить» appends «Позвоночный столб
+  визуализируется на уровне C3–Th7.» (`spine/description/column.ts`).
   The card over the pictures of a joint-surface window asks for the osteoporosis: «Остеопороз»
   (Справа / Двухсторонний / Слева) plus «Характер остеопороза» (Диффузный / Пятнистый) close the
   phrase with «Определяется диффузное снижение плотности костной ткани костей составляющих правый

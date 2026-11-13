@@ -13,6 +13,7 @@ const buttonClassName =
   'hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-sky-300'
 
 export default function SpineDescriptionPanel({
+  onAddText,
   onStackedOpenChange
 }: SpineDescriptionPanelProps): React.JSX.Element {
   const [columnOpen, setColumnOpen] = useState(false)
@@ -29,7 +30,9 @@ export default function SpineDescriptionPanel({
         </button>
       </div>
 
-      {columnOpen && <SpineColumnModal onClose={() => setColumnOpen(false)} />}
+      {columnOpen && (
+        <SpineColumnModal onAddText={onAddText} onClose={() => setColumnOpen(false)} />
+      )}
     </>
   )
 }
