@@ -219,7 +219,9 @@ implementation that drifts from the contract does not compile. Channels are name
   нарушена» after a left one); otherwise the phrase names both hip joints.
   The lumbar spine has a panel of its own — `spine/SpineDescriptionPanel.tsx`, mapped to
   «Поясничный отдел позвоночника» in the same map — and it holds a plaque per finding, most of them
-  opening a window.
+  opening a window. The last plaque, «Норма», appends the ready-made normal description — the norm
+  phrase of every finding the panel offers, one per line (`spine/description/normal.ts`) — and fills
+  the diagnosis line.
   «Позвоночный столб» stacks vertebra plaques: C1–C7 in light
   burgundy, Th1–Th12 in blue, L1–L5 in light yellow, S1 in light green
   (`spine/SpineColumnModal.tsx`). Two picked vertebrae bound the visualized level: the plaques

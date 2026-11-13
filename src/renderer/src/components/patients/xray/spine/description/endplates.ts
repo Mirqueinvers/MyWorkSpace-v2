@@ -20,7 +20,7 @@ export const SCHMORL_PLATES = ['Верхняя', 'Нижняя'] as const
 
 export type SchmorlPlate = (typeof SCHMORL_PLATES)[number]
 
-const ENDPLATE_NORMAL_DESCRIPTION =
+export const ENDPLATE_NORMAL_DESCRIPTION =
   'Замыкательные пластинки тел позвонков ровные, четкие, без признаков субхондрального склероза.'
 
 const SCLEROSIS_NOUN = 'субхондральный склероз смежных замыкательных пластинок тел '
