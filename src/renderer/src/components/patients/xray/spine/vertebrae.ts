@@ -49,6 +49,25 @@ export const THORACOLUMBOSACRAL_VERTEBRAE: readonly Vertebra[] = buildVertebrae(
   VERTEBRA_GROUPS.slice(1)
 )
 
+/** Neighbouring picked vertebrae read as one interval: `Th5–Th10`, then `L2`. */
+export function vertebraLevels(picked: readonly number[]): string[] {
+  const sorted = [...new Set(picked)].sort((left, right) => left - right)
+  const levels: string[] = []
+  let firstInInterval = 0
+
+  for (let index = 0; index < sorted.length; index += 1) {
+    const next = sorted[index + 1]
+    if (next !== undefined && next === sorted[index] + 1) continue
+
+    const firstLabel = THORACOLUMBOSACRAL_VERTEBRAE[sorted[firstInInterval]].label
+    const lastLabel = THORACOLUMBOSACRAL_VERTEBRAE[sorted[index]].label
+    levels.push(firstLabel === lastLabel ? firstLabel : `${firstLabel}–${lastLabel}`)
+    firstInInterval = index + 1
+  }
+
+  return levels
+}
+
 /**
  * `normal` is the spine-section colour, `dimmed` a vertebra outside the described level,
  * `linked` one that already belongs to another group of the same window.

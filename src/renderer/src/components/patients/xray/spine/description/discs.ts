@@ -1,4 +1,4 @@
-import { THORACOLUMBOSACRAL_VERTEBRAE } from '../vertebrae'
+import { vertebraLevels } from '../vertebrae'
 
 export const DISC_SPACES_SEVERITIES = ['Норма', 'Умеренно', 'Выраженно', 'Резко'] as const
 
@@ -44,27 +44,8 @@ export interface DiscSpacesNote {
   picked: readonly number[]
 }
 
-/** Neighbouring picked vertebrae read as one interval: `Th5–Th10`, then `L2`. */
-function levelsOf(picked: readonly number[]): string[] {
-  const sorted = [...new Set(picked)].sort((left, right) => left - right)
-  const levels: string[] = []
-  let firstInInterval = 0
-
-  for (let index = 0; index < sorted.length; index += 1) {
-    const next = sorted[index + 1]
-    if (next !== undefined && next === sorted[index] + 1) continue
-
-    const firstLabel = THORACOLUMBOSACRAL_VERTEBRAE[sorted[firstInInterval]].label
-    const lastLabel = THORACOLUMBOSACRAL_VERTEBRAE[sorted[index]].label
-    levels.push(firstLabel === lastLabel ? firstLabel : `${firstLabel}–${lastLabel}`)
-    firstInInterval = index + 1
-  }
-
-  return levels
-}
-
 function placeLabel(note: DiscSpacesNote): string {
-  const levels = levelsOf(note.picked)
+  const levels = vertebraLevels(note.picked)
   const segments = levels.length === 1 && !levels[0].includes('–') ? 'сегмента' : 'сегментов'
   const department = DIRECTION_DEPARTMENTS[note.direction]
 

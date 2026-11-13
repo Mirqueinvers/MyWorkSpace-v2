@@ -111,7 +111,9 @@ export default function SpineDescriptionPanel({
         <SpineEndplatesModal onAddText={onAddText} onClose={() => setEndplatesOpen(false)} />
       )}
 
-      {osteophytesOpen && <SpineOsteophytesModal onClose={() => setOsteophytesOpen(false)} />}
+      {osteophytesOpen && (
+        <SpineOsteophytesModal onAddText={onAddText} onClose={() => setOsteophytesOpen(false)} />
+      )}
 
       {scoliosisOpen && (
         <SpineScoliosisModal onAddText={onAddText} onClose={() => setScoliosisOpen(false)} />

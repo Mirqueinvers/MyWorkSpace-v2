@@ -218,7 +218,8 @@ implementation that drifts from the contract does not compile. Channels are name
   narrows the head norm to the opposite joint («Сферичность головки правой бедренной кости не
   нарушена» after a left one); otherwise the phrase names both hip joints.
   The lumbar spine has a panel of its own — `spine/SpineDescriptionPanel.tsx`, mapped to
-  «Поясничный отдел позвоночника» in the same map — and it holds two plaques that open a window.
+  «Поясничный отдел позвоночника» in the same map — and it holds a plaque per finding, most of them
+  opening a window.
   «Позвоночный столб» stacks vertebra plaques: C1–C7 in light
   burgundy, Th1–Th12 in blue, L1–L5 in light yellow, S1 in light green
   (`spine/SpineColumnModal.tsx`). Two picked vertebrae bound the visualized level: the plaques
@@ -238,6 +239,18 @@ implementation that drifts from the contract does not compile. Channels are name
   sentence, each severity with its own clause and neighbouring vertebrae collapsed into an interval —
   «Высота рентгеновских межпозвонковых пространств умеренно сужена в передних отделах Th5–Th10
   сегментов, выраженно сужена в правых отделах Th11–L3 сегментов.»
+  «Остеофиты» (`spine/SpineOsteophytesModal.tsx`) reuses the discs window and its right-third scheme.
+  The surface tabs «Передние», «Задние», «Боковые» and the size row «Мелкие (1-3 мм)», «Умеренные
+  (3-5 мм)», «Массивные (более 5 мм)», «Спондилез» give one group of picked vertebrae per combination,
+  picked by a click and painted by Shift plus hover;
+  «Спондилез» adds its own surface («Спереди», «Боковые поверхности», «Справа», «Слева») and closing
+  («Без смыкания», «Со смыканием») rows, so its groups are surface plus closing. «Добавить» builds one
+  sentence (`spine/description/osteophytes.ts`): a size names the first surface it covers and the rest
+  of them follow as «выраженные по …», then every spondylosis group becomes a clause — «Определяются
+  умеренные краевые костные разрастания по передним поверхностям тел L2–L4 позвонков, выраженные по
+  боковым поверхностям тел Th10–Th12 позвонков, определяется массивные клювовидные костные разрастания
+  огибающие межпозвонковые диски без их смыкания по боковым поверхностям тел Th12–L4 позвонков.» The
+  singular verb of the spondylosis clause is kept from the legacy description.
   The card over the pictures of a joint-surface window asks for the osteoporosis: «Остеопороз»
   (Справа / Двухсторонний / Слева) plus «Характер остеопороза» (Диффузный / Пятнистый) close the
   phrase with «Определяется диффузное снижение плотности костной ткани костей составляющих правый
