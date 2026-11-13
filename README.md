@@ -218,18 +218,19 @@ implementation that drifts from the contract does not compile. Channels are name
   narrows the head norm to the opposite joint («Сферичность головки правой бедренной кости не
   нарушена» after a left one); otherwise the phrase names both hip joints.
   The spine has a panel of its own — `spine/SpineDescriptionPanel.tsx`, mapped to
-  «Поясничный отдел позвоночника» and to «Грудной отдел позвоночника», where the same plaques swap
-  the lordosis one for «Кифоз» and take the thoracic levels (`spine/section.ts`). It holds a plaque
-  per finding, most of them opening a window. The last plaque, «Норма», appends the ready-made normal
-  description — the norm phrase of every finding the panel offers, one per line
-  (`spine/description/normal.ts`) — and fills the diagnosis line.
+  «Поясничный отдел позвоночника», «Грудной отдел позвоночника» and «Грудопоясничный отдел
+  позвоночника», where the lordosis plaque gives way to «Кифоз» or sits next to it, and the levels
+  come from the section (`spine/section.ts`). It holds a plaque per finding, most of them opening a
+  window. The last plaque, «Норма», appends the ready-made normal description — the norm phrase of
+  every finding the panel offers, one per line (`spine/description/normal.ts`) — and fills the
+  diagnosis line.
   «Позвоночный столб» stacks vertebra plaques: C1–C7 in light
   burgundy, Th1–Th12 in blue, L1–L5 in light yellow, S1 in light green
   (`spine/SpineColumnModal.tsx`). Two picked vertebrae bound the visualized level: the plaques
   between them keep their colour, the rest turn grey, and «Добавить» appends a two-line block
   (`spine/description/column.ts`) — «На представленных рентгенограммах пояснично-крестцового отдела
   позвоночника костно-травматических и костно-деструктивных изменений не выявлено.» (the intro
-  names the section — пояснично-крестцовый or грудной), followed by
+  names the section — пояснично-крестцовый, грудной or грудопоясничный), followed by
   «Позвоночный столб визуализируется на уровне C3–Th7.» on a new line.
   «Межпозвонковые диски» (`spine/SpineIntervertebralDiscsModal.tsx`) is a window of the study-detail
   size: the severity buttons «Норма», «Умеренно», «Выраженно», «Резко» across the left two thirds and

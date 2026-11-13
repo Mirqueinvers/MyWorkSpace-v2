@@ -1,7 +1,10 @@
 import type { ComponentType } from 'react'
 import HipDescriptionPanel from './hip/HipDescriptionPanel'
 import KneeDescriptionPanel from './knee/KneeDescriptionPanel'
-import SpineDescriptionPanel, { ThoracicSpineDescriptionPanel } from './spine/SpineDescriptionPanel'
+import SpineDescriptionPanel, {
+  ThoracicSpineDescriptionPanel,
+  ThoracolumbarSpineDescriptionPanel
+} from './spine/SpineDescriptionPanel'
 
 export interface JointDescriptionPanelProps {
   onAddText: (text: string) => void
@@ -15,5 +18,6 @@ export const JOINT_DESCRIPTION_PANELS: Readonly<
   'Коленных суставов': KneeDescriptionPanel,
   'Тазобедренных суставов': HipDescriptionPanel,
   'Поясничный отдел позвоночника': SpineDescriptionPanel,
-  'Грудной отдел позвоночника': ThoracicSpineDescriptionPanel
+  'Грудной отдел позвоночника': ThoracicSpineDescriptionPanel,
+  'Грудопоясничный отдел позвоночника': ThoracolumbarSpineDescriptionPanel
 }

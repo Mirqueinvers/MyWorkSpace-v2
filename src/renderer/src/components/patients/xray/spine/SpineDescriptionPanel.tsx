@@ -6,7 +6,9 @@ import {
   SPINE_NORMAL_DESCRIPTION,
   SPINE_NORMAL_DIAGNOSIS,
   THORACIC_SPINE_NORMAL_DESCRIPTION,
-  THORACIC_SPINE_NORMAL_DIAGNOSIS
+  THORACIC_SPINE_NORMAL_DIAGNOSIS,
+  THORACOLUMBAR_SPINE_NORMAL_DESCRIPTION,
+  THORACOLUMBAR_SPINE_NORMAL_DIAGNOSIS
 } from './description/normal'
 import {
   PARAVERTEBRAL_DESCRIPTIONS,
@@ -39,14 +41,24 @@ interface NormalBlock {
   diagnosis: string
 }
 
-// The lumbar section curves into a lordosis, the thoracic one into a kyphosis.
-const CURVATURE_PLAQUES: Record<SpineSection, CurvaturePlaque> = {
-  lumbar: { caption: 'Лордоз', variants: LORDOSIS_VARIANTS, descriptions: LORDOSIS_DESCRIPTIONS },
-  thoracic: {
-    caption: 'Кифоз',
-    variants: KYPHOSIS_VARIANTS,
-    descriptions: KYPHOSIS_DESCRIPTIONS
-  }
+const LORDOSIS_PLAQUE: CurvaturePlaque = {
+  caption: 'Лордоз',
+  variants: LORDOSIS_VARIANTS,
+  descriptions: LORDOSIS_DESCRIPTIONS
+}
+
+const KYPHOSIS_PLAQUE: CurvaturePlaque = {
+  caption: 'Кифоз',
+  variants: KYPHOSIS_VARIANTS,
+  descriptions: KYPHOSIS_DESCRIPTIONS
+}
+
+// The lumbar section curves into a lordosis, the thoracic one into a kyphosis, and the
+// thoracolumbar study covers both curves.
+const CURVATURE_PLAQUES: Record<SpineSection, readonly CurvaturePlaque[]> = {
+  lumbar: [LORDOSIS_PLAQUE],
+  thoracic: [KYPHOSIS_PLAQUE],
+  thoracolumbar: [KYPHOSIS_PLAQUE, LORDOSIS_PLAQUE]
 }
 
 const NORMAL_BLOCKS: Record<SpineSection, NormalBlock> = {
@@ -54,6 +66,10 @@ const NORMAL_BLOCKS: Record<SpineSection, NormalBlock> = {
   thoracic: {
     description: THORACIC_SPINE_NORMAL_DESCRIPTION,
     diagnosis: THORACIC_SPINE_NORMAL_DIAGNOSIS
+  },
+  thoracolumbar: {
+    description: THORACOLUMBAR_SPINE_NORMAL_DESCRIPTION,
+    diagnosis: THORACOLUMBAR_SPINE_NORMAL_DIAGNOSIS
   }
 }
 
@@ -76,7 +92,7 @@ export default function SpineDescriptionPanel({
   const [endplatesOpen, setEndplatesOpen] = useState(false)
   const [osteophytesOpen, setOsteophytesOpen] = useState(false)
   const [scoliosisOpen, setScoliosisOpen] = useState(false)
-  const [curvatureOpen, setCurvatureOpen] = useState(false)
+  const [openCurvature, setOpenCurvature] = useState<string | null>(null)
   const [listhesisOpen, setListhesisOpen] = useState(false)
   const [paravertebralOpen, setParavertebralOpen] = useState(false)
 
@@ -87,12 +103,12 @@ export default function SpineDescriptionPanel({
     onStackedOpenChange(stackedOpen)
   }, [stackedOpen, onStackedOpenChange])
 
-  const curvature = CURVATURE_PLAQUES[section]
+  const curvatures = CURVATURE_PLAQUES[section]
   const normal = NORMAL_BLOCKS[section]
 
-  const addCurvature = (variant: string): void => {
-    onAddText(curvature.descriptions[variant])
-    setCurvatureOpen(false)
+  const addCurvature = (plaque: CurvaturePlaque, variant: string): void => {
+    onAddText(plaque.descriptions[variant])
+    setOpenCurvature(null)
   }
 
   const addParavertebral = (variant: ParavertebralVariant): void => {
@@ -110,38 +126,45 @@ export default function SpineDescriptionPanel({
         <button type="button" onClick={() => setScoliosisOpen(true)} className={buttonClassName}>
           Сколиоз
         </button>
-        <div className="flex flex-col">
-          <button
-            type="button"
-            aria-expanded={curvatureOpen}
-            onClick={() => setCurvatureOpen((open) => !open)}
-            className={buttonClassName}
-          >
-            {curvature.caption}
-          </button>
-          <div
-            aria-hidden={!curvatureOpen}
-            inert={!curvatureOpen}
-            className={`grid transition-all duration-200 ease-[cubic-bezier(0.2,0,0.2,1)] motion-reduce:transition-none ${
-              curvatureOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-            }`}
-          >
-            <div className="overflow-hidden">
-              <div className="grid grid-cols-2 gap-2 pt-2">
-                {curvature.variants.map((variant) => (
-                  <button
-                    key={variant}
-                    type="button"
-                    onClick={() => addCurvature(variant)}
-                    className={narrowButtonClassName}
-                  >
-                    {variant}
-                  </button>
-                ))}
+        {curvatures.map((plaque) => {
+          const isOpen = openCurvature === plaque.caption
+
+          return (
+            <div key={plaque.caption} className="flex flex-col">
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() => setOpenCurvature(isOpen ? null : plaque.caption)}
+                className={buttonClassName}
+              >
+                {plaque.caption}
+              </button>
+              <div
+                aria-hidden={!isOpen}
+                inert={!isOpen}
+                className={`grid transition-all duration-200 ease-[cubic-bezier(0.2,0,0.2,1)] motion-reduce:transition-none ${
+                  isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                }`}
+              >
+                <div className="overflow-hidden">
+                  <div className="grid grid-cols-2 gap-2 pt-2">
+                    {plaque.variants.map((variant) => (
+                      <button
+                        key={variant}
+                        type="button"
+                        onClick={() => addCurvature(plaque, variant)}
+                        className={narrowButtonClassName}
+                      >
+                        {variant}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
+          )
+        })}
+
         <button type="button" onClick={() => setDiscsOpen(true)} className={buttonClassName}>
           Межпозвонковые диски
         </button>
@@ -250,4 +273,10 @@ export function ThoracicSpineDescriptionPanel(
   props: SpineDescriptionPanelProps
 ): React.JSX.Element {
   return <SpineDescriptionPanel {...props} section="thoracic" />
+}
+
+export function ThoracolumbarSpineDescriptionPanel(
+  props: SpineDescriptionPanelProps
+): React.JSX.Element {
+  return <SpineDescriptionPanel {...props} section="thoracolumbar" />
 }

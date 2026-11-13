@@ -6,7 +6,7 @@ import {
   type Vertebra
 } from './vertebrae'
 
-export type SpineSection = 'lumbar' | 'thoracic'
+export type SpineSection = 'lumbar' | 'thoracic' | 'thoracolumbar'
 
 interface SpineLevels {
   /** Levels listed by the «Позвоночный столб» plaque. */
@@ -29,5 +29,10 @@ export const SPINE_LEVELS: Record<SpineSection, SpineLevels> = {
     column: THORACIC_VERTEBRAE,
     scoliosis: THORACIC_VERTEBRAE,
     picked: THORACIC_VERTEBRAE
+  },
+  thoracolumbar: {
+    column: THORACOLUMBAR_VERTEBRAE,
+    scoliosis: THORACOLUMBAR_VERTEBRAE,
+    picked: THORACOLUMBAR_VERTEBRAE
   }
 }

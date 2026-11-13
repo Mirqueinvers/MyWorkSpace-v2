@@ -6,10 +6,10 @@ import { LORDOSIS_DESCRIPTIONS } from './lordosis'
 import { PARAVERTEBRAL_DESCRIPTIONS } from './paravertebral'
 import { SCOLIOSIS_NORMAL_DESCRIPTION } from './scoliosis'
 
-const normalDescription = (curvature: string): string =>
+const normalDescription = (curvatures: readonly string[]): string =>
   [
     SCOLIOSIS_NORMAL_DESCRIPTION,
-    curvature,
+    ...curvatures,
     DISC_SPACES_NORMAL_DESCRIPTION,
     ENDPLATE_NORMAL_DESCRIPTION,
     LISTHESIS_NORMAL_DESCRIPTION,
@@ -20,12 +20,21 @@ const normalDiagnosis = (department: string): string =>
   'Рентгенологических признаков костно-травматических, деструктивных и ' +
   `дегенеративно-дистрофических изменений ${department} не выявлено.`
 
-export const SPINE_NORMAL_DESCRIPTION = normalDescription(LORDOSIS_DESCRIPTIONS['Не изменен'])
+export const SPINE_NORMAL_DESCRIPTION = normalDescription([LORDOSIS_DESCRIPTIONS['Не изменен']])
 
-export const THORACIC_SPINE_NORMAL_DESCRIPTION = normalDescription(
+export const THORACIC_SPINE_NORMAL_DESCRIPTION = normalDescription([
   KYPHOSIS_DESCRIPTIONS['Не изменен']
-)
+])
+
+export const THORACOLUMBAR_SPINE_NORMAL_DESCRIPTION = normalDescription([
+  KYPHOSIS_DESCRIPTIONS['Не изменен'],
+  LORDOSIS_DESCRIPTIONS['Не изменен']
+])
 
 export const SPINE_NORMAL_DIAGNOSIS = normalDiagnosis('поясничного отдела позвоночника')
 
 export const THORACIC_SPINE_NORMAL_DIAGNOSIS = normalDiagnosis('грудного отдела позвоночника')
+
+export const THORACOLUMBAR_SPINE_NORMAL_DIAGNOSIS = normalDiagnosis(
+  'грудопоясничного отдела позвоночника'
+)
