@@ -45,3 +45,36 @@ export function scoliosisDescription(note: ScoliosisNote): string {
     `на уровне ${note.first}–${note.last} с высотой изгиба в ${note.apex}${deviation}${torsion}.`
   )
 }
+
+export interface ScoliosisArc {
+  direction: ScoliosisDirection
+  cobbAngle: number | null
+  torsion: ScoliosisTorsion | null
+}
+
+export interface SScoliosisNote {
+  first: string
+  last: string
+  upper: ScoliosisArc
+  lower: ScoliosisArc
+}
+
+function arcDescription(caption: string, arc: ScoliosisArc): string {
+  const deviation =
+    arc.cobbAngle === null
+      ? ''
+      : ` с углом отклонения ${formatCobbAngle(arc.cobbAngle)}° по методу Кобба`
+  const torsion =
+    arc.torsion === null
+      ? ''
+      : `, отмечается ${TORSION_ADJECTIVES[arc.torsion]} торсия позвонков на высоте изгиба`
+
+  return `${caption} дуга отклонена ${DIRECTION_ADVERBS[arc.direction]}${deviation}${torsion}`
+}
+
+export function sScoliosisDescription(note: SScoliosisNote): string {
+  return (
+    `Ось позвоночника S-образно искривлена на уровне ${note.first}–${note.last}; ` +
+    `${arcDescription('Верхняя', note.upper)}; ${arcDescription('Нижняя', note.lower)}.`
+  )
+}
