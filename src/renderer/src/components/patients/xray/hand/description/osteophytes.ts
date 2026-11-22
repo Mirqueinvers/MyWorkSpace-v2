@@ -10,9 +10,10 @@ import {
 } from './jointSpace'
 
 export const HAND_OSTEOPHYTE_OPTIONS = [
-  'Мелкие (0.5 мм)',
-  'Умеренные (1 мм)',
-  'Крупные (2-3 мм)'
+  'Мелкие (до 0.5 мм)',
+  'Умеренные (до 1-1.5 мм)',
+  'Крупные (до 2-2.5 мм)',
+  'Массивные, деформирующие (3 мм и более)'
 ] as const
 
 export type HandOsteophyteSize = (typeof HAND_OSTEOPHYTE_OPTIONS)[number]
@@ -21,9 +22,10 @@ export const HAND_OSTEOPHYTE_NORMAL_DESCRIPTION =
   'По краям суставных поверхностей остеофиты не определяются.'
 
 const SIZE_LABELS: Record<HandOsteophyteSize, string> = {
-  'Мелкие (0.5 мм)': 'мелкие (до 0,5 мм)',
-  'Умеренные (1 мм)': 'умеренные (до 1 мм)',
-  'Крупные (2-3 мм)': 'крупные (до 2–3 мм)'
+  'Мелкие (до 0.5 мм)': 'мелкие (до 0,5 мм)',
+  'Умеренные (до 1-1.5 мм)': 'умеренные (до 1–1,5 мм)',
+  'Крупные (до 2-2.5 мм)': 'крупные (до 2–2,5 мм)',
+  'Массивные, деформирующие (3 мм и более)': 'массивные, деформирующие (3 мм и более)'
 }
 
 export interface HandOsteophyteNote extends HandJointSpacePointPlace {

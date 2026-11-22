@@ -104,7 +104,8 @@ const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
   {
     point: 'leftThird',
     label: 'Дистальный межфаланговый сустав III пальца левой кисти',
-    position: 'top-[calc(50%_+_6.3cm)] left-[calc(75%_+_8mm)]'
+    position: 'top-[calc(50%_+_6.3cm)] left-[calc(75%_+_8mm)]',
+    align: 'end'
   },
   {
     point: 'leftFourth',

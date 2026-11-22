@@ -20,6 +20,8 @@ interface HandMarkerSection {
   /** A section without markers yet: its group shows a placeholder line instead of the grades. */
   mode: HandMarkerMode | null
   grades: readonly HandMarkerGrade[] | null
+  /** The section takes a whole row: its chips are too long for a half-width column. */
+  fullWidth?: boolean
 }
 
 const HAND_MARKER_SECTIONS: readonly HandMarkerSection[] = [
@@ -29,12 +31,17 @@ const HAND_MARKER_SECTIONS: readonly HandMarkerSection[] = [
     mode: 'Суставные поверхности',
     grades: HAND_JOINT_SURFACE_GRADE_OPTIONS
   },
-  { caption: 'Остеофиты', mode: 'Остеофиты', grades: HAND_OSTEOPHYTE_OPTIONS },
-  { caption: 'Кисты', mode: null, grades: null }
+  {
+    caption: 'Остеофиты',
+    mode: 'Остеофиты',
+    grades: HAND_OSTEOPHYTE_OPTIONS,
+    fullWidth: true
+  },
+  { caption: 'Кисты', mode: null, grades: null, fullWidth: true }
 ]
 
-// Wide enough for the two-column osteophyte chips such as «Умеренные (1 мм)».
-const PANEL_WIDTH = '16rem'
+/** Wide enough for the longest chip, «Массивные, деформирующие (3 мм и более)», on one line. */
+const PANEL_WIDTH = '18rem'
 
 // The panel's height is computed because it animates from the marker's circle to the whole grid,
 // and CSS cannot interpolate towards `auto`: these numbers are the classes below — the chips' `h-6`
@@ -49,7 +56,9 @@ const PANEL_CHROME = '0.125rem'
 
 const SECTION_BODY_HEIGHT = `calc(4 * ${CHIP_HEIGHT} + 3 * ${CHIP_GAP})`
 const SECTION_HEIGHT = `calc(${SECTION_TITLE_HEIGHT} + ${SECTION_TITLE_GAP} + ${SECTION_BODY_HEIGHT})`
-const PANEL_HEIGHT = `calc(2 * ${SECTION_HEIGHT} + ${SECTION_ROW_GAP} + 2 * ${PANEL_PADDING} + ${PANEL_CHROME})`
+const PLACEHOLDER_ROW_HEIGHT = `calc(${SECTION_TITLE_HEIGHT} + ${SECTION_TITLE_GAP} + ${CHIP_HEIGHT})`
+// Three rows: the joint-space and joint-surface pair, then «Остеофиты», then «Кисты».
+const PANEL_HEIGHT = `calc(2 * ${SECTION_HEIGHT} + ${PLACEHOLDER_ROW_HEIGHT} + 2 * ${SECTION_ROW_GAP} + 2 * ${PANEL_PADDING} + ${PANEL_CHROME})`
 
 const panelClassName = (open: boolean, align: 'start' | 'end'): string =>
   // `bottom-0`: every joint of the picture sits below its middle, so the panel can only unfold
@@ -122,11 +131,14 @@ export default function HandJointMarker({
             height: open ? PANEL_HEIGHT : MARKER_SIZE.default
           }}
         >
-          {HAND_MARKER_SECTIONS.map(({ caption, mode, grades }, index) => {
+          {HAND_MARKER_SECTIONS.map(({ caption, mode, grades, fullWidth = false }, index) => {
             const captionId = `${panelBaseId}-${index}`
 
             return (
-              <div key={caption} className="flex min-w-0 flex-col gap-1">
+              <div
+                key={caption}
+                className={`flex min-w-0 flex-col gap-1${fullWidth ? ' col-span-2' : ''}`}
+              >
                 <span
                   id={captionId}
                   className={
@@ -139,7 +151,7 @@ export default function HandJointMarker({
 
                 {mode === null || grades === null ? (
                   <span
-                    style={{ height: SECTION_BODY_HEIGHT }}
+                    style={{ height: fullWidth ? CHIP_HEIGHT : SECTION_BODY_HEIGHT }}
                     className="flex items-center justify-center text-center text-[0.62rem] leading-tight text-neutral-400"
                   >
                     В разработке
