@@ -13,9 +13,14 @@ export const HAND_OSTEOPOROSIS_OPTIONS = [
 
 export type HandOsteoporosisOption = (typeof HAND_OSTEOPOROSIS_OPTIONS)[number]
 
+export const HAND_SOFT_TISSUES_OPTIONS = ['Не изменены', 'Изменены'] as const
+
+export type HandSoftTissues = (typeof HAND_SOFT_TISSUES_OPTIONS)[number]
+
 export interface HandGeneralCharacteristics {
   boneDestruction: HandBoneDestruction
   osteoporosis: readonly HandOsteoporosisOption[]
+  softTissues: HandSoftTissues
 }
 
 /** «Диффузный» covers the whole hand, so it replaces the periarticular levels and vice versa. */
@@ -36,9 +41,15 @@ const BONE_DESTRUCTION_SENTENCES: Record<HandBoneDestruction, string> = {
 
 const OSTEOPOROSIS_DIFFUSE_SENTENCE = 'Определяется диффузный остеопороз костей кистей и запястья.'
 
+const SOFT_TISSUES_SENTENCES: Record<HandSoftTissues, string> = {
+  'Не изменены': 'Параартикулярные мягкие ткани не имеют рентген-позитивных признаков изменений.',
+  Изменены: 'Определяются изменения параартикулярных мягких тканей.'
+}
+
 export function handGeneralDescription({
   boneDestruction,
-  osteoporosis
+  osteoporosis,
+  softTissues
 }: HandGeneralCharacteristics): string[] {
   const levels = HAND_OSTEOPOROSIS_LEVELS.filter((level) => osteoporosis.includes(level))
 
@@ -50,6 +61,7 @@ export function handGeneralDescription({
 
   return [
     BONE_DESTRUCTION_SENTENCES[boneDestruction],
-    ...(osteoporosisSentence === null ? [] : [osteoporosisSentence])
+    ...(osteoporosisSentence === null ? [] : [osteoporosisSentence]),
+    SOFT_TISSUES_SENTENCES[softTissues]
   ]
 }

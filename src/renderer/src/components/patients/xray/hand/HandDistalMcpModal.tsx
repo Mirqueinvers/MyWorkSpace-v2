@@ -38,10 +38,12 @@ import {
 import {
   HAND_BONE_DESTRUCTION_OPTIONS,
   HAND_OSTEOPOROSIS_OPTIONS,
+  HAND_SOFT_TISSUES_OPTIONS,
   handGeneralDescription,
   toggleOsteoporosisOption,
   type HandBoneDestruction,
-  type HandOsteoporosisOption
+  type HandOsteoporosisOption,
+  type HandSoftTissues
 } from './description/general'
 import HandJointMarker, {
   type HandMarkerGrade,
@@ -161,6 +163,8 @@ const lateralisationMarkClassName =
 
 const DEFAULT_BONE_DESTRUCTION: HandBoneDestruction = 'Не выявлены'
 
+const DEFAULT_SOFT_TISSUES: HandSoftTissues = 'Не изменены'
+
 const choiceButtonClassName = (isPicked: boolean): string =>
   'min-w-0 flex-1 cursor-pointer rounded-md border px-2 py-1 text-xs leading-none whitespace-nowrap ' +
   'transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 ' +
@@ -214,6 +218,7 @@ export default function HandDistalMcpModal({
   const [boneDestruction, setBoneDestruction] =
     useState<HandBoneDestruction>(DEFAULT_BONE_DESTRUCTION)
   const [osteoporosis, setOsteoporosis] = useState<readonly HandOsteoporosisOption[]>([])
+  const [softTissues, setSoftTissues] = useState<HandSoftTissues>(DEFAULT_SOFT_TISSUES)
 
   const toggleOsteoporosis = (option: HandOsteoporosisOption): void => {
     setOsteoporosis((current) => toggleOsteoporosisOption(current, option))
@@ -306,7 +311,7 @@ export default function HandDistalMcpModal({
 
     onAddText(
       [
-        ...handGeneralDescription({ boneDestruction, osteoporosis }),
+        ...handGeneralDescription({ boneDestruction, osteoporosis, softTissues }),
         ...(sectionDescriptions.length > 0
           ? sectionDescriptions
           : [HAND_JOINT_SPACE_NORMAL_DESCRIPTION])
@@ -364,6 +369,12 @@ export default function HandDistalMcpModal({
               options={HAND_OSTEOPOROSIS_OPTIONS}
               isPicked={(option) => osteoporosis.includes(option)}
               onToggle={toggleOsteoporosis}
+            />
+            <ChoiceGroup
+              caption="Параартикулярные ткани"
+              options={HAND_SOFT_TISSUES_OPTIONS}
+              isPicked={(option) => option === softTissues}
+              onToggle={setSoftTissues}
             />
           </div>
 
