@@ -1,9 +1,16 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import {
+  HAND_JOINT_SPACE_POINT_IDS,
+  HAND_JOINT_SPACE_POINT_PLACES,
+  handJointSpaceDescription,
+  type HandJointSpacePointNote
+} from './description/jointSpace'
 import MarkerSelect from '../../../ui/MarkerSelect'
 import handImage from '../../../../assets/hand/hand.jpg'
 
 interface HandDistalMcpModalProps {
+  onAddText: (text: string) => void
   onClose: () => void
 }
 
@@ -111,6 +118,10 @@ const closeButtonClassName =
   'text-neutral-500 transition-colors duration-100 hover:bg-neutral-200 hover:text-neutral-900 ' +
   'focus-visible:bg-neutral-200 focus-visible:text-neutral-900 focus-visible:outline-none'
 
+const addButtonClassName =
+  'rounded-md bg-sky-700 px-3 py-1 text-sm font-medium text-white outline-none transition-colors ' +
+  'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300'
+
 const lateralisationMarkClassName =
   'pointer-events-none absolute top-3 z-10 flex h-12 w-12 items-center justify-center text-2xl ' +
   'leading-none font-semibold text-white'
@@ -124,6 +135,7 @@ const choiceButtonClassName = (isPicked: boolean): string =>
     : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400 hover:text-neutral-900')
 
 export default function HandDistalMcpModal({
+  onAddText,
   onClose
 }: HandDistalMcpModalProps): React.JSX.Element {
   const [mode, setMode] = useState<HandMode>(HAND_MODES[0])
@@ -143,6 +155,16 @@ export default function HandDistalMcpModal({
     setMarks((current) => ({ ...current, [target]: { ...current[target], [point]: grade } }))
   }
 
+  const addDescription = (): void => {
+    const notes = HAND_JOINT_SPACE_POINT_IDS.flatMap((point): HandJointSpacePointNote[] => {
+      const grade = marks['Суставные щели'][point]
+      return grade === null ? [] : [{ ...HAND_JOINT_SPACE_POINT_PLACES[point], grade }]
+    })
+
+    onAddText(handJointSpaceDescription(notes))
+    onClose()
+  }
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') onClose()
@@ -160,6 +182,16 @@ export default function HandDistalMcpModal({
     >
       <div className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
         <header className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
+          {mode === 'Суставные щели' && (
+            <button
+              type="button"
+              aria-label="Добавить описание суставной щели в текстовое поле"
+              onClick={addDescription}
+              className={addButtonClassName}
+            >
+              Добавить
+            </button>
+          )}
           <button
             type="button"
             aria-label="Закрыть"

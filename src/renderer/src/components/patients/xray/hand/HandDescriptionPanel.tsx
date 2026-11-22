@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import HandDistalMcpModal from './HandDistalMcpModal'
 
 interface HandDescriptionPanelProps {
+  onAddText: (text: string) => void
   onStackedOpenChange: (open: boolean) => void
 }
 
@@ -11,6 +12,7 @@ const buttonClassName =
   'hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-sky-300'
 
 export default function HandDescriptionPanel({
+  onAddText,
   onStackedOpenChange
 }: HandDescriptionPanelProps): React.JSX.Element {
   const [distalMcpOpen, setDistalMcpOpen] = useState(false)
@@ -27,7 +29,9 @@ export default function HandDescriptionPanel({
         </button>
       </div>
 
-      {distalMcpOpen && <HandDistalMcpModal onClose={() => setDistalMcpOpen(false)} />}
+      {distalMcpOpen && (
+        <HandDistalMcpModal onAddText={onAddText} onClose={() => setDistalMcpOpen(false)} />
+      )}
     </>
   )
 }
