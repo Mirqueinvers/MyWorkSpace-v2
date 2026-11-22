@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   HAND_JOINT_SPACE_GRADE_OPTIONS,
@@ -35,6 +35,14 @@ import {
   type HandDeviationDirection,
   type HandDeviationNote
 } from './description/deviations'
+import {
+  HAND_BONE_DESTRUCTION_OPTIONS,
+  HAND_OSTEOPOROSIS_OPTIONS,
+  handGeneralDescription,
+  toggleOsteoporosisOption,
+  type HandBoneDestruction,
+  type HandOsteoporosisOption
+} from './description/general'
 import HandJointMarker, {
   type HandMarkerGrade,
   type HandMarkerMode,
@@ -151,11 +159,65 @@ const lateralisationMarkClassName =
   'pointer-events-none absolute top-3 z-10 flex h-12 w-12 items-center justify-center text-2xl ' +
   'leading-none font-semibold text-white'
 
+const DEFAULT_BONE_DESTRUCTION: HandBoneDestruction = 'Не выявлены'
+
+const choiceButtonClassName = (isPicked: boolean): string =>
+  'min-w-0 flex-1 cursor-pointer rounded-md border px-2 py-1 text-xs leading-none whitespace-nowrap ' +
+  'transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 ' +
+  'focus-visible:ring-sky-300 ' +
+  (isPicked
+    ? 'border-transparent bg-sky-700 font-medium text-white'
+    : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400 hover:text-neutral-900')
+
+interface ChoiceGroupProps<T extends string> {
+  caption: string
+  options: readonly T[]
+  isPicked: (option: T) => boolean
+  onToggle: (option: T) => void
+}
+
+function ChoiceGroup<T extends string>({
+  caption,
+  options,
+  isPicked,
+  onToggle
+}: ChoiceGroupProps<T>): React.JSX.Element {
+  const captionId = useId()
+
+  return (
+    <div role="group" aria-labelledby={captionId} className="flex flex-col gap-1">
+      <span id={captionId} className="text-[0.62rem] leading-none text-neutral-500">
+        {caption}
+      </span>
+      <div className="flex gap-1">
+        {options.map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={isPicked(option)}
+            onClick={() => onToggle(option)}
+            className={choiceButtonClassName(isPicked(option))}
+          >
+            {option}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export default function HandDistalMcpModal({
   onAddText,
   onClose
 }: HandDistalMcpModalProps): React.JSX.Element {
   const [marks, setMarks] = useState<HandMarkerPointMarks>(EMPTY_HAND_MARKER_MARKS)
+  const [boneDestruction, setBoneDestruction] =
+    useState<HandBoneDestruction>(DEFAULT_BONE_DESTRUCTION)
+  const [osteoporosis, setOsteoporosis] = useState<readonly HandOsteoporosisOption[]>([])
+
+  const toggleOsteoporosis = (option: HandOsteoporosisOption): void => {
+    setOsteoporosis((current) => toggleOsteoporosisOption(current, option))
+  }
 
   const setMark = (
     section: HandMarkerMode,
@@ -232,9 +294,9 @@ export default function HandDistalMcpModal({
       ]
     })
 
-    // Only a marked section speaks for itself; with nothing marked the window still adds the
-    // normal joint-space phrase it has always added.
-    const descriptions = [
+    // A marked section speaks for itself; while no joint is marked the window still adds the normal
+    // joint-space phrase it has always added, right after the card's sentences.
+    const sectionDescriptions = [
       ...(jointSpaceNotes.length > 0 ? [handJointSpaceDescription(jointSpaceNotes)] : []),
       ...(jointSurfaceNotes.length > 0 ? [handJointSurfacesDescription(jointSurfaceNotes)] : []),
       ...(osteophyteNotes.length > 0 ? [handOsteophytesDescription(osteophyteNotes)] : []),
@@ -243,7 +305,12 @@ export default function HandDistalMcpModal({
     ]
 
     onAddText(
-      descriptions.length === 0 ? HAND_JOINT_SPACE_NORMAL_DESCRIPTION : descriptions.join(' ')
+      [
+        ...handGeneralDescription({ boneDestruction, osteoporosis }),
+        ...(sectionDescriptions.length > 0
+          ? sectionDescriptions
+          : [HAND_JOINT_SPACE_NORMAL_DESCRIPTION])
+      ].join(' ')
     )
     onClose()
   }
@@ -285,6 +352,21 @@ export default function HandDistalMcpModal({
         </header>
 
         <div className="relative flex min-h-0 flex-1">
+          <div className="absolute top-6 left-1/2 z-20 flex w-full max-w-sm -translate-x-1/2 flex-col gap-2.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-lg shadow-neutral-900/10">
+            <ChoiceGroup
+              caption="Костно-деструктивные изменения"
+              options={HAND_BONE_DESTRUCTION_OPTIONS}
+              isPicked={(option) => option === boneDestruction}
+              onToggle={setBoneDestruction}
+            />
+            <ChoiceGroup
+              caption="Остеопороз"
+              options={HAND_OSTEOPOROSIS_OPTIONS}
+              isPicked={(option) => osteoporosis.includes(option)}
+              onToggle={toggleOsteoporosis}
+            />
+          </div>
+
           <span aria-hidden="true" className={`${lateralisationMarkClassName} left-3`}>
             R
           </span>
