@@ -165,7 +165,7 @@ const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
     level: 'ПМФС',
     point: 'rightSecond',
     label: 'Проксимальный межфаланговый сустав II пальца правой кисти',
-    position: 'top-[calc(50%_+_3.5cm)] left-[calc(25%_+_1.8cm)]'
+    position: 'top-[calc(50%_+_3.8cm)] left-[calc(25%_+_1.5cm)]'
   },
   {
     level: 'ПМФС',
@@ -177,19 +177,19 @@ const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
     level: 'ПМФС',
     point: 'rightFourth',
     label: 'Проксимальный межфаланговый сустав IV пальца правой кисти',
-    position: 'top-[calc(50%_+_3.3cm)] left-[calc(25%_-_3.15cm)]'
+    position: 'top-[calc(50%_+_3.4cm)] left-[calc(25%_-_2.7cm)]'
   },
   {
     level: 'ПМФС',
     point: 'rightFifth',
     label: 'Проксимальный межфаланговый сустав V пальца правой кисти',
-    position: 'top-[calc(50%_+_1.3cm)] left-[calc(25%_-_4.95cm)]'
+    position: 'top-[calc(50%_+_2cm)] left-[calc(25%_-_4.35cm)]'
   },
   {
     level: 'ПМФС',
     point: 'leftSecond',
     label: 'Проксимальный межфаланговый сустав II пальца левой кисти',
-    position: 'top-[calc(50%_+_3.5cm)] left-[calc(75%_-_1.8cm)]',
+    position: 'top-[calc(50%_+_3.8cm)] left-[calc(75%_-_1.5cm)]',
     align: 'end'
   },
   {
@@ -203,14 +203,14 @@ const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
     level: 'ПМФС',
     point: 'leftFourth',
     label: 'Проксимальный межфаланговый сустав IV пальца левой кисти',
-    position: 'top-[calc(50%_+_3.3cm)] left-[calc(75%_+_3.15cm)]',
+    position: 'top-[calc(50%_+_3.4cm)] left-[calc(75%_+_2.7cm)]',
     align: 'end'
   },
   {
     level: 'ПМФС',
     point: 'leftFifth',
     label: 'Проксимальный межфаланговый сустав V пальца левой кисти',
-    position: 'top-[calc(50%_+_1.3cm)] left-[calc(75%_+_4.95cm)]',
+    position: 'top-[calc(50%_+_2cm)] left-[calc(75%_+_4.35cm)]',
     align: 'end'
   }
 ]
