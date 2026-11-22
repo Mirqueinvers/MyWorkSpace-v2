@@ -314,8 +314,8 @@ const sectionSentences = (
 ): string[] => [
   ...(jointSurfaces.length > 0 ? [handJointSurfacesDescription(jointSurfaces, level)] : []),
   ...(osteophytes.length > 0 ? [handOsteophytesDescription(osteophytes)] : []),
-  ...(cysts.length > 0 ? [handCystsDescription(cysts)] : []),
-  ...(deviations.length > 0 ? [handDeviationsDescription(deviations)] : [])
+  ...(cysts.length > 0 ? [handCystsDescription(cysts, level)] : []),
+  ...(deviations.length > 0 ? [handDeviationsDescription(deviations, level)] : [])
 ]
 
 const DEFAULT_BONE_DESTRUCTION: HandBoneDestruction = 'Не выявлены'

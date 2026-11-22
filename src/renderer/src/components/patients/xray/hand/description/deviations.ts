@@ -6,6 +6,7 @@ import {
   mergePlaces,
   placesGenitive,
   type HandFinger,
+  type HandJointLevel,
   type HandJointSpacePointPlace,
   type HandPlace,
   type HandSide
@@ -66,31 +67,44 @@ const groupByPair = (notes: readonly HandDeviationNote[]): DeviationGroup[] => {
   return groups
 }
 
-/** `дистальной фаланги V пальца`, `дистальных фаланг II–III пальцев`: the finger number decides. */
-const phalanxText = (fingers: readonly HandFinger[]): string =>
+/** The phalanx below the joint deviates: distal at ДМФС, middle at ПМФС, proximal at ПФС. */
+const LEVEL_PHALANX: Record<HandJointLevel, { singular: string; plural: string }> = {
+  ДМФС: { singular: 'дистальной фаланги', plural: 'дистальных фаланг' },
+  ПМФС: { singular: 'средней фаланги', plural: 'средних фаланг' },
+  ПФС: { singular: 'основной фаланги', plural: 'основных фаланг' }
+}
+
+/** `дистальной фаланги V пальца`, `основных фаланг II–III пальцев`: the finger number decides. */
+const phalanxText = (level: HandJointLevel, fingers: readonly HandFinger[]): string =>
   `${
-    fingers.length === 1 ? 'дистальной фаланги' : 'дистальных фаланг'
+    fingers.length === 1 ? LEVEL_PHALANX[level].singular : LEVEL_PHALANX[level].plural
   } ${fingerLevels(fingers)} ${fingers.length === 1 ? 'пальца' : 'пальцев'}`
 
 /** A deviation marked on symmetric joints names both hands instead of «обеих кистей». */
 const handsGenitive = (hands: readonly HandSide[]): string =>
   hands.length === HAND_SIDES.length ? 'правой и левой кистей' : `${HAND_GENITIVES[hands[0]]} кисти`
 
-const deviationPlacesText = (places: readonly HandPlace[]): string =>
+const deviationPlacesText = (level: HandJointLevel, places: readonly HandPlace[]): string =>
   places.length === 1
-    ? `${phalanxText(places[0].fingers)} ${handsGenitive(places[0].hands)}`
+    ? `${phalanxText(level, places[0].fingers)} ${handsGenitive(places[0].hands)}`
     : // Two places are always the multi-place branch: the shared formatter names each hand itself.
-      `дистальных фаланг ${placesGenitive(places, 'обеих кистей')}`
+      `${LEVEL_PHALANX[level].plural} ${placesGenitive(places, 'обеих кистей')}`
 
-const findingsText = (notes: readonly HandDeviationNote[]): string =>
+const findingsText = (level: HandJointLevel, notes: readonly HandDeviationNote[]): string =>
   joinParts(
     groupByPair(notes).map(
       ({ sample, notes: groupNotes }) =>
-        `${pairLabel(sample)} девиация ${phalanxText(groupNotes.map((note) => note.finger))}`
+        `${pairLabel(sample)} девиация ${phalanxText(
+          level,
+          groupNotes.map((note) => note.finger)
+        )}`
     )
   )
 
-export function handDeviationsDescription(notes: readonly HandDeviationNote[]): string {
+export function handDeviationsDescription(
+  notes: readonly HandDeviationNote[],
+  level: HandJointLevel
+): string {
   const picked = notes.filter((note) => note.degree !== null || note.direction !== null)
   if (picked.length === 0) return ''
 
@@ -99,12 +113,15 @@ export function handDeviationsDescription(notes: readonly HandDeviationNote[]): 
   if (groups.length === 1) {
     const places = mergePlaces(picked, pairKey, pairKey(groups[0].sample))
 
-    return `Определяется ${pairLabel(groups[0].sample)} девиация ${deviationPlacesText(places)}.`
+    return `Определяется ${pairLabel(groups[0].sample)} девиация ${deviationPlacesText(
+      level,
+      places
+    )}.`
   }
 
   const handParts = HAND_SIDES.flatMap((hand) => {
     const handNotes = picked.filter((note) => note.hand === hand)
-    return handNotes.length === 0 ? [] : [{ hand, text: findingsText(handNotes) }]
+    return handNotes.length === 0 ? [] : [{ hand, text: findingsText(level, handNotes) }]
   }).map(({ hand, text }, index) =>
     index === 0
       ? `на ${HAND_GENITIVES[hand]} кисти определяется ${text}`

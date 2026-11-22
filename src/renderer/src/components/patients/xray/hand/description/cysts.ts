@@ -2,6 +2,7 @@ import {
   mergePlaces,
   placesGenitive,
   placesPrepositional,
+  type HandJointLevel,
   type HandJointSpacePointPlace
 } from './jointSpace'
 
@@ -26,9 +27,20 @@ export interface HandCystNote extends HandJointSpacePointPlace {
   size: HandCystSize
 }
 
-export function handCystsDescription(notes: readonly HandCystNote[]): string {
+/** The cyst sits in the head of the bone below the joint, so it follows the joint level. */
+const LEVEL_BONE_HEADS: Record<HandJointLevel, string> = {
+  ДМФС: 'средних фаланг',
+  ПМФС: 'основных фаланг',
+  ПФС: 'пястных костей'
+}
+
+export function handCystsDescription(
+  notes: readonly HandCystNote[],
+  level: HandJointLevel
+): string {
   if (notes.length === 0) return HAND_CYST_NORMAL_DESCRIPTION
 
+  const boneHeads = LEVEL_BONE_HEADS[level]
   const sizes = HAND_CYST_OPTIONS.filter((size) => notes.some((note) => note.size === size))
 
   if (sizes.length === 1) {
@@ -36,7 +48,7 @@ export function handCystsDescription(notes: readonly HandCystNote[]): string {
 
     return (
       'Определяются субхондральные очаги кистовидной перестройки ' +
-      `в головках основных фаланг ${placesGenitive(places, 'обоих кистей')}.`
+      `в головках ${boneHeads} ${placesGenitive(places, 'обоих кистей')}.`
     )
   }
 
@@ -48,6 +60,6 @@ export function handCystsDescription(notes: readonly HandCystNote[]): string {
 
   return (
     'Определяются субхондральные очаги кистовидной перестройки различного размера ' +
-    `в головках основных фаланг: ${sizeParts.join('; ')}.`
+    `в головках ${boneHeads}: ${sizeParts.join('; ')}.`
   )
 }
