@@ -21,6 +21,12 @@ import {
   type HandOsteophyteNote,
   type HandOsteophyteSize
 } from './description/osteophytes'
+import {
+  HAND_CYST_OPTIONS,
+  handCystsDescription,
+  type HandCystNote,
+  type HandCystSize
+} from './description/cysts'
 import HandJointMarker, {
   type HandMarkerGrade,
   type HandMarkerMode,
@@ -48,7 +54,8 @@ type HandMarkerPointMarks = Record<HandMarkerPointId, HandMarkerSectionMarks>
 const EMPTY_SECTION_MARKS: HandMarkerSectionMarks = {
   'Суставные щели': null,
   'Суставные поверхности': null,
-  Остеофиты: null
+  Остеофиты: null,
+  Кисты: null
 }
 
 const EMPTY_HAND_MARKER_MARKS: HandMarkerPointMarks = {
@@ -159,6 +166,9 @@ export default function HandDistalMcpModal({
   const isOsteophyteSize = (grade: HandMarkerGrade): grade is HandOsteophyteSize =>
     HAND_OSTEOPHYTE_OPTIONS.some((option) => option === grade)
 
+  const isCystSize = (grade: HandMarkerGrade): grade is HandCystSize =>
+    HAND_CYST_OPTIONS.some((option) => option === grade)
+
   const addDescription = (): void => {
     const jointSpaceNotes = HAND_JOINT_SPACE_POINT_IDS.flatMap(
       (point): HandJointSpacePointNote[] => {
@@ -182,12 +192,19 @@ export default function HandDistalMcpModal({
       return [{ ...HAND_JOINT_SPACE_POINT_PLACES[point], size }]
     })
 
+    const cystNotes = HAND_JOINT_SPACE_POINT_IDS.flatMap((point): HandCystNote[] => {
+      const size = marks[point]['Кисты']
+      if (size === null || !isCystSize(size)) return []
+      return [{ ...HAND_JOINT_SPACE_POINT_PLACES[point], size }]
+    })
+
     // Only a marked section speaks for itself; with nothing marked the window still adds the
     // normal joint-space phrase it has always added.
     const descriptions = [
       ...(jointSpaceNotes.length > 0 ? [handJointSpaceDescription(jointSpaceNotes)] : []),
       ...(jointSurfaceNotes.length > 0 ? [handJointSurfacesDescription(jointSurfaceNotes)] : []),
-      ...(osteophyteNotes.length > 0 ? [handOsteophytesDescription(osteophyteNotes)] : [])
+      ...(osteophyteNotes.length > 0 ? [handOsteophytesDescription(osteophyteNotes)] : []),
+      ...(cystNotes.length > 0 ? [handCystsDescription(cystNotes)] : [])
     ]
 
     onAddText(

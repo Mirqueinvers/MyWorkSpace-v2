@@ -7,19 +7,20 @@ import {
   type HandJointSurfaceGrade
 } from './description/jointSurfaces'
 import { HAND_OSTEOPHYTE_OPTIONS, type HandOsteophyteSize } from './description/osteophytes'
+import { HAND_CYST_OPTIONS, type HandCystSize } from './description/cysts'
 
-export type HandMarkerMode = 'Суставные щели' | 'Суставные поверхности' | 'Остеофиты'
+export type HandMarkerMode = 'Суставные щели' | 'Суставные поверхности' | 'Остеофиты' | 'Кисты'
 
-export type HandMarkerGrade = HandJointSpaceGrade | HandJointSurfaceGrade | HandOsteophyteSize
+export type HandMarkerGrade =
+  HandJointSpaceGrade | HandJointSurfaceGrade | HandOsteophyteSize | HandCystSize
 
 /** What one joint holds: the picked grade of every section, or null while that section is unmarked. */
 export type HandMarkerSectionMarks = Record<HandMarkerMode, HandMarkerGrade | null>
 
 interface HandMarkerSection {
   caption: string
-  /** A section without markers yet: its group shows a placeholder line instead of the grades. */
-  mode: HandMarkerMode | null
-  grades: readonly HandMarkerGrade[] | null
+  mode: HandMarkerMode
+  grades: readonly HandMarkerGrade[]
   /** The section takes a whole row: its chips are too long for a half-width column. */
   fullWidth?: boolean
 }
@@ -37,7 +38,7 @@ const HAND_MARKER_SECTIONS: readonly HandMarkerSection[] = [
     grades: HAND_OSTEOPHYTE_OPTIONS,
     fullWidth: true
   },
-  { caption: 'Кисты', mode: null, grades: null, fullWidth: true }
+  { caption: 'Кисты', mode: 'Кисты', grades: HAND_CYST_OPTIONS, fullWidth: true }
 ]
 
 /** Wide enough for the longest chip, «Массивные, деформирующие (3 мм и более)», on one line. */
@@ -54,11 +55,18 @@ const SECTION_ROW_GAP = '0.5rem'
 const PANEL_PADDING = '0.5rem'
 const PANEL_CHROME = '0.125rem'
 
-const SECTION_BODY_HEIGHT = `calc(4 * ${CHIP_HEIGHT} + 3 * ${CHIP_GAP})`
-const SECTION_HEIGHT = `calc(${SECTION_TITLE_HEIGHT} + ${SECTION_TITLE_GAP} + ${SECTION_BODY_HEIGHT})`
-const PLACEHOLDER_ROW_HEIGHT = `calc(${SECTION_TITLE_HEIGHT} + ${SECTION_TITLE_GAP} + ${CHIP_HEIGHT})`
-// Three rows: the joint-space and joint-surface pair, then «Остеофиты», then «Кисты».
-const PANEL_HEIGHT = `calc(2 * ${SECTION_HEIGHT} + ${PLACEHOLDER_ROW_HEIGHT} + 2 * ${SECTION_ROW_GAP} + 2 * ${PANEL_PADDING} + ${PANEL_CHROME})`
+const chipsHeight = (count: number): string =>
+  `calc(${count} * ${CHIP_HEIGHT} + ${count - 1} * ${CHIP_GAP})`
+
+const sectionHeight = (chips: number): string =>
+  `calc(${SECTION_TITLE_HEIGHT} + ${SECTION_TITLE_GAP} + ${chipsHeight(chips)})`
+
+// Three rows: the four-grade joint-space and joint-surface pair, «Остеофиты», then «Кисты».
+const PANEL_HEIGHT =
+  `calc(${sectionHeight(HAND_JOINT_SPACE_GRADE_OPTIONS.length)} + ` +
+  `${sectionHeight(HAND_OSTEOPHYTE_OPTIONS.length)} + ` +
+  `${sectionHeight(HAND_CYST_OPTIONS.length)} + 2 * ${SECTION_ROW_GAP} + ` +
+  `2 * ${PANEL_PADDING} + ${PANEL_CHROME})`
 
 const panelClassName = (open: boolean, align: 'start' | 'end'): string =>
   // `bottom-0`: every joint of the picture sits below its middle, so the panel can only unfold
@@ -92,8 +100,7 @@ interface HandJointMarkerProps {
 /**
  * One marker over a joint that unfolds all four section groups at once, so the sections are picked
  * where the joint is instead of in a switcher above the picture: the captions «Суставные щели»,
- * «Суставные поверхности», «Остеофиты», «Кисты» head the groups, and a section whose markers do
- * not exist yet says so in place of its grades.
+ * «Суставные поверхности», «Остеофиты», «Кисты» head the groups.
  */
 export default function HandJointMarker({
   label,
@@ -105,12 +112,11 @@ export default function HandJointMarker({
   const panelBaseId = useId()
 
   const pickedSummary = HAND_MARKER_SECTIONS.flatMap(({ caption, mode }) => {
-    if (mode === null) return []
     const grade = marks[mode]
     return grade === null ? [] : [`${caption}: ${grade}`]
   }).join('; ')
 
-  const isPicked = HAND_MARKER_SECTIONS.some(({ mode }) => mode !== null && marks[mode] !== null)
+  const isPicked = HAND_MARKER_SECTIONS.some(({ mode }) => marks[mode] !== null)
 
   return (
     <MarkerFrame
@@ -149,34 +155,25 @@ export default function HandJointMarker({
                   {caption}
                 </span>
 
-                {mode === null || grades === null ? (
-                  <span
-                    style={{ height: fullWidth ? CHIP_HEIGHT : SECTION_BODY_HEIGHT }}
-                    className="flex items-center justify-center text-center text-[0.62rem] leading-tight text-neutral-400"
-                  >
-                    В разработке
-                  </span>
-                ) : (
-                  <div role="listbox" aria-labelledby={captionId} className="flex flex-col gap-1">
-                    {grades.map((grade) => {
-                      const isGradePicked = marks[mode] === grade
+                <div role="listbox" aria-labelledby={captionId} className="flex flex-col gap-1">
+                  {grades.map((grade) => {
+                    const isGradePicked = marks[mode] === grade
 
-                      return (
-                        <button
-                          key={grade}
-                          type="button"
-                          role="option"
-                          aria-selected={isGradePicked}
-                          // A pick is a toggle, as in the other markers: the picked chip clears the mark.
-                          onClick={() => onChange(mode, isGradePicked ? null : grade)}
-                          className={chipClassName(isGradePicked)}
-                        >
-                          {grade}
-                        </button>
-                      )
-                    })}
-                  </div>
-                )}
+                    return (
+                      <button
+                        key={grade}
+                        type="button"
+                        role="option"
+                        aria-selected={isGradePicked}
+                        // A pick is a toggle, as in the other markers: the picked chip clears the mark.
+                        onClick={() => onChange(mode, isGradePicked ? null : grade)}
+                        className={chipClassName(isGradePicked)}
+                      >
+                        {grade}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             )
           })}
