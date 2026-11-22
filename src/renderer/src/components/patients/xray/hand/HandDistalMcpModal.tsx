@@ -27,6 +27,14 @@ import {
   type HandCystNote,
   type HandCystSize
 } from './description/cysts'
+import {
+  HAND_DEVIATION_DEGREES,
+  HAND_DEVIATION_DIRECTIONS,
+  handDeviationsDescription,
+  type HandDeviationDegree,
+  type HandDeviationDirection,
+  type HandDeviationNote
+} from './description/deviations'
 import HandJointMarker, {
   type HandMarkerGrade,
   type HandMarkerMode,
@@ -55,7 +63,9 @@ const EMPTY_SECTION_MARKS: HandMarkerSectionMarks = {
   'Суставные щели': null,
   'Суставные поверхности': null,
   Остеофиты: null,
-  Кисты: null
+  Кисты: null,
+  Девиация: null,
+  'Степень девиации': null
 }
 
 const EMPTY_HAND_MARKER_MARKS: HandMarkerPointMarks = {
@@ -169,6 +179,12 @@ export default function HandDistalMcpModal({
   const isCystSize = (grade: HandMarkerGrade): grade is HandCystSize =>
     HAND_CYST_OPTIONS.some((option) => option === grade)
 
+  const isDeviationDirection = (grade: HandMarkerGrade): grade is HandDeviationDirection =>
+    HAND_DEVIATION_DIRECTIONS.some((option) => option === grade)
+
+  const isDeviationDegree = (grade: HandMarkerGrade): grade is HandDeviationDegree =>
+    HAND_DEVIATION_DEGREES.some((option) => option === grade)
+
   const addDescription = (): void => {
     const jointSpaceNotes = HAND_JOINT_SPACE_POINT_IDS.flatMap(
       (point): HandJointSpacePointNote[] => {
@@ -198,13 +214,32 @@ export default function HandDistalMcpModal({
       return [{ ...HAND_JOINT_SPACE_POINT_PLACES[point], size }]
     })
 
+    const deviationNotes = HAND_JOINT_SPACE_POINT_IDS.flatMap((point): HandDeviationNote[] => {
+      const direction = marks[point]['Девиация']
+      const degree = marks[point]['Степень девиации']
+      const pickedDirection =
+        direction !== null && isDeviationDirection(direction) ? direction : null
+      const pickedDegree = degree !== null && isDeviationDegree(degree) ? degree : null
+
+      if (pickedDirection === null && pickedDegree === null) return []
+
+      return [
+        {
+          ...HAND_JOINT_SPACE_POINT_PLACES[point],
+          direction: pickedDirection,
+          degree: pickedDegree
+        }
+      ]
+    })
+
     // Only a marked section speaks for itself; with nothing marked the window still adds the
     // normal joint-space phrase it has always added.
     const descriptions = [
       ...(jointSpaceNotes.length > 0 ? [handJointSpaceDescription(jointSpaceNotes)] : []),
       ...(jointSurfaceNotes.length > 0 ? [handJointSurfacesDescription(jointSurfaceNotes)] : []),
       ...(osteophyteNotes.length > 0 ? [handOsteophytesDescription(osteophyteNotes)] : []),
-      ...(cystNotes.length > 0 ? [handCystsDescription(cystNotes)] : [])
+      ...(cystNotes.length > 0 ? [handCystsDescription(cystNotes)] : []),
+      ...(deviationNotes.length > 0 ? [handDeviationsDescription(deviationNotes)] : [])
     ]
 
     onAddText(

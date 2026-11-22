@@ -8,11 +8,28 @@ import {
 } from './description/jointSurfaces'
 import { HAND_OSTEOPHYTE_OPTIONS, type HandOsteophyteSize } from './description/osteophytes'
 import { HAND_CYST_OPTIONS, type HandCystSize } from './description/cysts'
+import {
+  HAND_DEVIATION_DEGREES,
+  HAND_DEVIATION_DIRECTIONS,
+  type HandDeviationDegree,
+  type HandDeviationDirection
+} from './description/deviations'
 
-export type HandMarkerMode = 'Суставные щели' | 'Суставные поверхности' | 'Остеофиты' | 'Кисты'
+export type HandMarkerMode =
+  | 'Суставные щели'
+  | 'Суставные поверхности'
+  | 'Остеофиты'
+  | 'Кисты'
+  | 'Девиация'
+  | 'Степень девиации'
 
 export type HandMarkerGrade =
-  HandJointSpaceGrade | HandJointSurfaceGrade | HandOsteophyteSize | HandCystSize
+  | HandJointSpaceGrade
+  | HandJointSurfaceGrade
+  | HandOsteophyteSize
+  | HandCystSize
+  | HandDeviationDirection
+  | HandDeviationDegree
 
 /** What one joint holds: the picked grade of every section, or null while that section is unmarked. */
 export type HandMarkerSectionMarks = Record<HandMarkerMode, HandMarkerGrade | null>
@@ -38,7 +55,13 @@ const HAND_MARKER_SECTIONS: readonly HandMarkerSection[] = [
     grades: HAND_OSTEOPHYTE_OPTIONS,
     fullWidth: true
   },
-  { caption: 'Кисты', mode: 'Кисты', grades: HAND_CYST_OPTIONS, fullWidth: true }
+  { caption: 'Кисты', mode: 'Кисты', grades: HAND_CYST_OPTIONS, fullWidth: true },
+  { caption: 'Девиация', mode: 'Девиация', grades: HAND_DEVIATION_DIRECTIONS },
+  {
+    caption: 'Степень девиации',
+    mode: 'Степень девиации',
+    grades: HAND_DEVIATION_DEGREES
+  }
 ]
 
 /** Wide enough for the longest chip, «Массивные, деформирующие (3 мм и более)», on one line. */
@@ -61,11 +84,13 @@ const chipsHeight = (count: number): string =>
 const sectionHeight = (chips: number): string =>
   `calc(${SECTION_TITLE_HEIGHT} + ${SECTION_TITLE_GAP} + ${chipsHeight(chips)})`
 
-// Three rows: the four-grade joint-space and joint-surface pair, «Остеофиты», then «Кисты».
+// Four rows: the four-grade joint-space and joint-surface pair, «Остеофиты», «Кисты», then
+// «Девиация» beside «Степень девиации» — a row is as tall as its taller section, three chips.
 const PANEL_HEIGHT =
   `calc(${sectionHeight(HAND_JOINT_SPACE_GRADE_OPTIONS.length)} + ` +
   `${sectionHeight(HAND_OSTEOPHYTE_OPTIONS.length)} + ` +
-  `${sectionHeight(HAND_CYST_OPTIONS.length)} + 2 * ${SECTION_ROW_GAP} + ` +
+  `${sectionHeight(HAND_CYST_OPTIONS.length)} + ` +
+  `${sectionHeight(HAND_DEVIATION_DEGREES.length)} + 3 * ${SECTION_ROW_GAP} + ` +
   `2 * ${PANEL_PADDING} + ${PANEL_CHROME})`
 
 const panelClassName = (open: boolean, align: 'start' | 'end'): string =>
@@ -98,9 +123,9 @@ interface HandJointMarkerProps {
 }
 
 /**
- * One marker over a joint that unfolds all four section groups at once, so the sections are picked
+ * One marker over a joint that unfolds all six section groups at once, so the sections are picked
  * where the joint is instead of in a switcher above the picture: the captions «Суставные щели»,
- * «Суставные поверхности», «Остеофиты», «Кисты» head the groups.
+ * «Суставные поверхности», «Остеофиты», «Кисты», «Девиация», «Степень девиации» head the groups.
  */
 export default function HandJointMarker({
   label,
