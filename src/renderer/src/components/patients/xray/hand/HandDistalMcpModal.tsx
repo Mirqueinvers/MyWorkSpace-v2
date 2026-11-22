@@ -4,6 +4,7 @@ import {
   HAND_JOINT_SPACE_POINT_IDS,
   HAND_JOINT_SPACE_POINT_PLACES,
   handJointSpaceDescription,
+  type HandJointSpaceGrade,
   type HandJointSpacePointNote
 } from './description/jointSpace'
 import MarkerSelect from '../../../ui/MarkerSelect'
@@ -22,6 +23,13 @@ const MARKER_GRADES = ['Незначительно', 'Умеренно', 'Выр
 
 type MarkerGrade = (typeof MARKER_GRADES)[number]
 
+const JOINT_SURFACE_MARKER_GRADES = ['Незначительно', 'Умеренно', 'Выраженно', 'Эрозии'] as const
+
+type JointSurfaceMarkerGrade = (typeof JOINT_SURFACE_MARKER_GRADES)[number]
+
+/** One union for the marks of all tabs: «Эрозии» is offered on joint surfaces only. */
+type HandMarkerGrade = MarkerGrade | JointSurfaceMarkerGrade
+
 /** The modes that carry markers over the picture; the cyst tab has none yet. */
 type HandMarkerMode = Exclude<HandMode, 'Кисты'>
 
@@ -35,7 +43,7 @@ type HandMarkerPointId =
   | 'leftFourth'
   | 'leftFifth'
 
-type HandMarkerMarks = Record<HandMarkerPointId, MarkerGrade | null>
+type HandMarkerMarks = Record<HandMarkerPointId, HandMarkerGrade | null>
 
 const EMPTY_HAND_MARKER_MARKS: HandMarkerMarks = {
   rightSecond: null,
@@ -60,6 +68,12 @@ const HAND_MARKER_LABEL_PREFIX: Record<HandMarkerMode, string> = {
   'Суставные щели': 'Суставная щель',
   'Суставные поверхности': 'Суставная поверхность',
   Остеофиты: 'Остеофит'
+}
+
+const HAND_MARKER_GRADES: Record<HandMarkerMode, readonly HandMarkerGrade[]> = {
+  'Суставные щели': MARKER_GRADES,
+  'Суставные поверхности': JOINT_SURFACE_MARKER_GRADES,
+  Остеофиты: MARKER_GRADES
 }
 
 // Anchors are offsets from the middle of each half of the picture, one per joint: the II distal
@@ -150,15 +164,20 @@ export default function HandDistalMcpModal({
   const setMark = (
     target: HandMarkerMode,
     point: HandMarkerPointId,
-    grade: MarkerGrade | null
+    grade: HandMarkerGrade | null
   ): void => {
     setMarks((current) => ({ ...current, [target]: { ...current[target], [point]: grade } }))
   }
 
+  /** The joint-space tab never offers «Эрозии», so its marks are always a narrowing grade. */
+  const isJointSpaceGrade = (grade: HandMarkerGrade): grade is HandJointSpaceGrade =>
+    grade !== 'Эрозии'
+
   const addDescription = (): void => {
     const notes = HAND_JOINT_SPACE_POINT_IDS.flatMap((point): HandJointSpacePointNote[] => {
       const grade = marks['Суставные щели'][point]
-      return grade === null ? [] : [{ ...HAND_JOINT_SPACE_POINT_PLACES[point], grade }]
+      if (grade === null || !isJointSpaceGrade(grade)) return []
+      return [{ ...HAND_JOINT_SPACE_POINT_PLACES[point], grade }]
     })
 
     onAddText(handJointSpaceDescription(notes))
@@ -255,7 +274,7 @@ export default function HandDistalMcpModal({
               <MarkerSelect
                 key={`${markerMode}-${point}`}
                 label={`${HAND_MARKER_LABEL_PREFIX[markerMode]} ${joint}`}
-                options={MARKER_GRADES}
+                options={HAND_MARKER_GRADES[markerMode]}
                 value={marks[markerMode][point]}
                 onChange={(grade) => setMark(markerMode, point, grade)}
                 className={position}
