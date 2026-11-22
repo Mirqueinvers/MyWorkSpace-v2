@@ -1,11 +1,8 @@
 import {
-  HAND_GENITIVES,
-  fingerLevels,
-  handPlaceText,
-  joinParts,
   mergePlaces,
-  type HandJointSpacePointPlace,
-  type HandPlace
+  placesGenitive,
+  placesPrepositional,
+  type HandJointSpacePointPlace
 } from './jointSpace'
 
 export const HAND_CYST_OPTIONS = [
@@ -29,31 +26,28 @@ export interface HandCystNote extends HandJointSpacePointPlace {
   size: HandCystSize
 }
 
-/** `в II–V пальцах обеих кистей`, `в II–III пальцах правой и IV–V пальцах левой кистей` */
-const placesPrepositional = (places: readonly HandPlace[]): string =>
-  places.length === 1
-    ? handPlaceText(places[0], 0, 'обеих кистей')
-    : `в ${joinParts(
-        places.map(
-          (place) => `${fingerLevels(place.fingers)} пальцах ${HAND_GENITIVES[place.hands[0]]}`
-        )
-      )} кистей`
-
 export function handCystsDescription(notes: readonly HandCystNote[]): string {
   if (notes.length === 0) return HAND_CYST_NORMAL_DESCRIPTION
 
   const sizes = HAND_CYST_OPTIONS.filter((size) => notes.some((note) => note.size === size))
 
+  if (sizes.length === 1) {
+    const places = mergePlaces(notes, (note) => note.size, sizes[0])
+
+    return (
+      'Определяются субхондральные очаги кистовидной перестройки ' +
+      `в головках основных фаланг ${placesGenitive(places, 'обоих кистей')}.`
+    )
+  }
+
   const sizeParts = sizes.map((size) => {
     const places = mergePlaces(notes, (note) => note.size, size)
 
-    return `${SIZE_LABELS[size]} — ${placesPrepositional(places)}`
+    return `${SIZE_LABELS[size]} — ${placesPrepositional(places, 'обоих кистей')}`
   })
 
-  const stem =
-    sizes.length === 1
-      ? 'Определяются субхондральные очаги кистовидной перестройки'
-      : 'Определяются субхондральные очаги кистовидной перестройки различной величины'
-
-  return `${stem}: ${sizeParts.join('; ')}.`
+  return (
+    'Определяются субхондральные очаги кистовидной перестройки различного размера ' +
+    `в головках основных фаланг: ${sizeParts.join('; ')}.`
+  )
 }

@@ -78,8 +78,8 @@ export const joinParts = (parts: readonly string[]): string =>
     ? `${parts.slice(0, -1).join(', ')} и ${parts[parts.length - 1]}`
     : parts.join(' и ')
 
-/** Neighbouring fingers read as one interval: `II–IV`, then `V`. */
-export const fingerLevels = (fingers: readonly HandFinger[]): string => {
+/** Neighbouring fingers read as one interval: `II–IV`, then `V`; `separator` replaces the «и». */
+export const fingerLevels = (fingers: readonly HandFinger[], separator?: string): string => {
   const levels: string[] = []
   let firstInInterval = 0
 
@@ -93,7 +93,7 @@ export const fingerLevels = (fingers: readonly HandFinger[]): string => {
     firstInInterval = index + 1
   }
 
-  return joinParts(levels)
+  return separator === undefined ? joinParts(levels) : levels.join(separator)
 }
 
 export interface HandPlace {
@@ -105,17 +105,58 @@ export interface HandPlace {
 const handsGenitive = (hands: readonly HandSide[], bothHands: string): string =>
   hands.length === HAND_SIDES.length ? bothHands : `${HAND_GENITIVES[hands[0]]} кисти`
 
-const fingersPrepositional = (fingers: readonly HandFinger[]): string =>
-  fingers.length === 1 ? 'пальце' : 'пальцах'
+const fingersGenitive = (place: HandPlace): string =>
+  place.fingers.length === 1 && place.hands.length === 1 ? 'пальца' : 'пальцев'
+
+const fingersPrepositional = (place: HandPlace): string =>
+  place.fingers.length === 1 && place.hands.length === 1 ? 'пальце' : 'пальцах'
 
 /** `в III–V пальцах правой кисти`; `bothHands` lets the caller word the two-hand case. */
 export const handPlaceText = (
   place: HandPlace,
   index: number,
-  bothHands = 'обоих кистей'
+  bothHands = 'обоих кистей',
+  fingerSeparator?: string
 ): string =>
-  `${index === 0 ? 'в ' : ''}${fingerLevels(place.fingers)} ` +
-  `${fingersPrepositional(place.fingers)} ${handsGenitive(place.hands, bothHands)}`
+  `${index === 0 ? 'в ' : ''}${fingerLevels(place.fingers, fingerSeparator)} ` +
+  `${fingersPrepositional(place)} ${handsGenitive(place.hands, bothHands)}`
+
+/**
+ * A whole place list of one grade or size: `в II–V пальцах правой кисти`; two places read
+ * `в II–III пальцах правой и II, V пальцах левой кисти`, commas inside a place keeping the
+ * single «и» for the places themselves.
+ */
+export const placesText = (places: readonly HandPlace[], bothHands = 'обоих кистей'): string =>
+  joinParts(
+    places.map((place, index) =>
+      handPlaceText(place, index, bothHands, places.length > 1 ? ', ' : undefined)
+    )
+  )
+
+/** `II–V пальцев обеих кистей`, `II–III пальцев правой и IV–V пальцев левой кистей` */
+export const placesGenitive = (places: readonly HandPlace[], bothHands: string): string =>
+  places.length > 1
+    ? `${joinParts(
+        places.map(
+          (place) =>
+            `${fingerLevels(place.fingers, ', ')} ${fingersGenitive(place)} ` +
+            `${HAND_GENITIVES[place.hands[0]]}`
+        )
+      )} кистей`
+    : `${fingerLevels(places[0].fingers)} ${fingersGenitive(places[0])} ` +
+      `${handsGenitive(places[0].hands, bothHands)}`
+
+/** `в II–V пальцах обоих кистей`, `в II–III пальцах правой и IV–V пальцах левой кистей` */
+export const placesPrepositional = (places: readonly HandPlace[], bothHands: string): string =>
+  places.length === 1
+    ? handPlaceText(places[0], 0, bothHands)
+    : `в ${joinParts(
+        places.map(
+          (place) =>
+            `${fingerLevels(place.fingers, ', ')} ${fingersPrepositional(place)} ` +
+            `${HAND_GENITIVES[place.hands[0]]}`
+        )
+      )} кистей`
 
 /**
  * Reads the notes that carry `value` as places, both hands with the same fingers being one place
@@ -169,9 +210,7 @@ export function handJointSpaceDescription(notes: readonly HandJointSpacePointNot
   const gradeParts = grades.map((grade) => {
     const places = mergePlaces(notes, (note) => note.grade, grade)
 
-    return `${GRADE_ADVERBS[grade]} ${joinParts(
-      places.map((place, index) => handPlaceText(place, index))
-    )}`
+    return `${GRADE_ADVERBS[grade]} ${placesText(places)}`
   })
 
   const sentence =

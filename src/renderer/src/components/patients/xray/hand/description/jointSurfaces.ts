@@ -1,9 +1,8 @@
 import {
   HAND_FINGERS,
   HAND_SIDES,
-  handPlaceText,
-  joinParts,
   mergePlaces,
+  placesText,
   type HandJointSpacePointPlace,
   type HandPlace
 } from './jointSpace'
@@ -36,9 +35,6 @@ const placesOfGrade = (
   notes: readonly HandJointSurfaceNote[]
 ): HandPlace[] => mergePlaces(notes, (note) => note.grade, grade)
 
-const placesText = (places: readonly HandPlace[]): string =>
-  joinParts(places.map((place, index) => handPlaceText(place, index, 'обеих кистей')))
-
 export function handJointSurfacesDescription(notes: readonly HandJointSurfaceNote[]): string {
   if (notes.length === 0) return HAND_JOINT_SURFACE_NORMAL_DESCRIPTION
 
@@ -51,13 +47,14 @@ export function handJointSurfacesDescription(notes: readonly HandJointSurfaceNot
   if (grades.length === 1) {
     return (
       `Определяется ${GRADE_ADJECTIVES[grades[0]]} субхондральный склероз ` +
-      `замыкательных пластинок ${placesText(placesOfGrade(grades[0], notes))}` +
+      `замыкательных пластинок ${placesText(placesOfGrade(grades[0], notes), 'обеих кистей')}` +
       (marksEverySite ? '.' : untouchedTail)
     )
   }
 
   const gradeParts = grades.map(
-    (grade) => `${GRADE_ADJECTIVES[grade]} ${placesText(placesOfGrade(grade, notes))}`
+    (grade) =>
+      `${GRADE_ADJECTIVES[grade]} ${placesText(placesOfGrade(grade, notes), 'обеих кистей')}`
   )
 
   return (
