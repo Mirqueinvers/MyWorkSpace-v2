@@ -6,10 +6,11 @@ import {
   HAND_JOINT_SURFACE_GRADE_OPTIONS,
   type HandJointSurfaceGrade
 } from './description/jointSurfaces'
+import { HAND_OSTEOPHYTE_OPTIONS, type HandOsteophyteSize } from './description/osteophytes'
 
 export type HandMarkerMode = 'Суставные щели' | 'Суставные поверхности' | 'Остеофиты'
 
-export type HandMarkerGrade = HandJointSpaceGrade | HandJointSurfaceGrade
+export type HandMarkerGrade = HandJointSpaceGrade | HandJointSurfaceGrade | HandOsteophyteSize
 
 /** What one joint holds: the picked grade of every section, or null while that section is unmarked. */
 export type HandMarkerSectionMarks = Record<HandMarkerMode, HandMarkerGrade | null>
@@ -28,11 +29,12 @@ const HAND_MARKER_SECTIONS: readonly HandMarkerSection[] = [
     mode: 'Суставные поверхности',
     grades: HAND_JOINT_SURFACE_GRADE_OPTIONS
   },
-  { caption: 'Остеофиты', mode: null, grades: null },
+  { caption: 'Остеофиты', mode: 'Остеофиты', grades: HAND_OSTEOPHYTE_OPTIONS },
   { caption: 'Кисты', mode: null, grades: null }
 ]
 
-const PANEL_WIDTH = '14rem'
+// Wide enough for the two-column osteophyte chips such as «Умеренные (1 мм)».
+const PANEL_WIDTH = '16rem'
 
 // The panel's height is computed because it animates from the marker's circle to the whole grid,
 // and CSS cannot interpolate towards `auto`: these numbers are the classes below — the chips' `h-6`

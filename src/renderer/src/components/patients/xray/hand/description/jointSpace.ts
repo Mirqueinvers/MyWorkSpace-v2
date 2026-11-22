@@ -27,7 +27,7 @@ export const HAND_FINGERS: readonly HandFinger[] = [2, 3, 4, 5]
 
 const FINGER_NUMERALS: Record<HandFinger, string> = { 2: 'II', 3: 'III', 4: 'IV', 5: 'V' }
 
-const HAND_GENITIVES: Record<HandSide, string> = { right: 'правой', left: 'левой' }
+export const HAND_GENITIVES: Record<HandSide, string> = { right: 'правой', left: 'левой' }
 
 export interface HandJointSpacePointPlace {
   hand: HandSide
@@ -79,7 +79,7 @@ export const joinParts = (parts: readonly string[]): string =>
     : parts.join(' и ')
 
 /** Neighbouring fingers read as one interval: `II–IV`, then `V`. */
-const fingerLevels = (fingers: readonly HandFinger[]): string => {
+export const fingerLevels = (fingers: readonly HandFinger[]): string => {
   const levels: string[] = []
   let firstInInterval = 0
 
@@ -117,6 +117,40 @@ export const handPlaceText = (
   `${index === 0 ? 'в ' : ''}${fingerLevels(place.fingers)} ` +
   `${fingersPrepositional(place.fingers)} ${handsGenitive(place.hands, bothHands)}`
 
+/**
+ * Reads the notes that carry `value` as places, both hands with the same fingers being one place
+ * (`в IV пальцах обеих кистей`).
+ */
+export const mergePlaces = <Note extends HandJointSpacePointPlace, Value>(
+  notes: readonly Note[],
+  valueOf: (note: Note) => Value,
+  value: Value
+): HandPlace[] => {
+  const places: HandPlace[] = []
+
+  for (const hand of HAND_SIDES) {
+    const fingers = HAND_FINGERS.filter((finger) =>
+      notes.some((note) => note.hand === hand && note.finger === finger && valueOf(note) === value)
+    )
+    if (fingers.length === 0) continue
+
+    const sameFingers = places.find(
+      (place) =>
+        place.hands.length === 1 &&
+        place.fingers.length === fingers.length &&
+        place.fingers.every((finger, index) => finger === fingers[index])
+    )
+
+    if (sameFingers === undefined) {
+      places.push({ hands: [hand], fingers })
+    } else {
+      sameFingers.hands.push(hand)
+    }
+  }
+
+  return places
+}
+
 export function handJointSpaceDescription(notes: readonly HandJointSpacePointNote[]): string {
   if (notes.length === 0) return HAND_JOINT_SPACE_NORMAL_DESCRIPTION
 
@@ -133,27 +167,7 @@ export function handJointSpaceDescription(notes: readonly HandJointSpacePointNot
   const notesHands = HAND_SIDES.filter((hand) => notes.some((note) => note.hand === hand))
 
   const gradeParts = grades.map((grade) => {
-    const places: HandPlace[] = []
-
-    for (const hand of HAND_SIDES) {
-      const fingers = HAND_FINGERS.filter((finger) =>
-        notes.some((note) => note.hand === hand && note.finger === finger && note.grade === grade)
-      )
-      if (fingers.length === 0) continue
-
-      const sameFingers = places.find(
-        (place) =>
-          place.hands.length === 1 &&
-          place.fingers.length === fingers.length &&
-          place.fingers.every((finger, index) => finger === fingers[index])
-      )
-
-      if (sameFingers === undefined) {
-        places.push({ hands: [hand], fingers })
-      } else {
-        sameFingers.hands.push(hand)
-      }
-    }
+    const places = mergePlaces(notes, (note) => note.grade, grade)
 
     return `${GRADE_ADVERBS[grade]} ${joinParts(
       places.map((place, index) => handPlaceText(place, index))

@@ -3,6 +3,7 @@ import {
   HAND_SIDES,
   handPlaceText,
   joinParts,
+  mergePlaces,
   type HandJointSpacePointPlace,
   type HandPlace
 } from './jointSpace'
@@ -33,31 +34,7 @@ export interface HandJointSurfaceNote extends HandJointSpacePointPlace {
 const placesOfGrade = (
   grade: HandJointSurfaceGrade,
   notes: readonly HandJointSurfaceNote[]
-): HandPlace[] => {
-  const places: HandPlace[] = []
-
-  for (const hand of HAND_SIDES) {
-    const fingers = HAND_FINGERS.filter((finger) =>
-      notes.some((note) => note.hand === hand && note.finger === finger && note.grade === grade)
-    )
-    if (fingers.length === 0) continue
-
-    const sameFingers = places.find(
-      (place) =>
-        place.hands.length === 1 &&
-        place.fingers.length === fingers.length &&
-        place.fingers.every((finger, index) => finger === fingers[index])
-    )
-
-    if (sameFingers === undefined) {
-      places.push({ hands: [hand], fingers })
-    } else {
-      sameFingers.hands.push(hand)
-    }
-  }
-
-  return places
-}
+): HandPlace[] => mergePlaces(notes, (note) => note.grade, grade)
 
 const placesText = (places: readonly HandPlace[]): string =>
   joinParts(places.map((place, index) => handPlaceText(place, index, 'обеих кистей')))

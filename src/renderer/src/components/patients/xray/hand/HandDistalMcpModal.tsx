@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  HAND_JOINT_SPACE_GRADE_OPTIONS,
   HAND_JOINT_SPACE_NORMAL_DESCRIPTION,
   HAND_JOINT_SPACE_POINT_IDS,
   HAND_JOINT_SPACE_POINT_PLACES,
@@ -9,10 +10,17 @@ import {
   type HandJointSpacePointNote
 } from './description/jointSpace'
 import {
+  HAND_JOINT_SURFACE_GRADE_OPTIONS,
   handJointSurfacesDescription,
   type HandJointSurfaceGrade,
   type HandJointSurfaceNote
 } from './description/jointSurfaces'
+import {
+  HAND_OSTEOPHYTE_OPTIONS,
+  handOsteophytesDescription,
+  type HandOsteophyteNote,
+  type HandOsteophyteSize
+} from './description/osteophytes'
 import HandJointMarker, {
   type HandMarkerGrade,
   type HandMarkerMode,
@@ -139,13 +147,16 @@ export default function HandDistalMcpModal({
     setMarks((current) => ({ ...current, [point]: { ...current[point], [section]: grade } }))
   }
 
-  /** The joint-space section offers no «Эрозии», so its marks are always a narrowing grade. */
+  // A joint holds one mark per section in the same slot, so each section reads back only its own
+  // grades.
   const isJointSpaceGrade = (grade: HandMarkerGrade): grade is HandJointSpaceGrade =>
-    grade !== 'Эрозии'
+    HAND_JOINT_SPACE_GRADE_OPTIONS.some((option) => option === grade)
 
-  /** The joint-surface section offers no «Резко»: its marks are the sclerosis degrees. */
   const isJointSurfaceGrade = (grade: HandMarkerGrade): grade is HandJointSurfaceGrade =>
-    grade !== 'Резко'
+    HAND_JOINT_SURFACE_GRADE_OPTIONS.some((option) => option === grade)
+
+  const isOsteophyteSize = (grade: HandMarkerGrade): grade is HandOsteophyteSize =>
+    HAND_OSTEOPHYTE_OPTIONS.some((option) => option === grade)
 
   const addDescription = (): void => {
     const jointSpaceNotes = HAND_JOINT_SPACE_POINT_IDS.flatMap(
@@ -164,11 +175,18 @@ export default function HandDistalMcpModal({
       }
     )
 
+    const osteophyteNotes = HAND_JOINT_SPACE_POINT_IDS.flatMap((point): HandOsteophyteNote[] => {
+      const size = marks[point]['Остеофиты']
+      if (size === null || !isOsteophyteSize(size)) return []
+      return [{ ...HAND_JOINT_SPACE_POINT_PLACES[point], size }]
+    })
+
     // Only a marked section speaks for itself; with nothing marked the window still adds the
     // normal joint-space phrase it has always added.
     const descriptions = [
       ...(jointSpaceNotes.length > 0 ? [handJointSpaceDescription(jointSpaceNotes)] : []),
-      ...(jointSurfaceNotes.length > 0 ? [handJointSurfacesDescription(jointSurfaceNotes)] : [])
+      ...(jointSurfaceNotes.length > 0 ? [handJointSurfacesDescription(jointSurfaceNotes)] : []),
+      ...(osteophyteNotes.length > 0 ? [handOsteophytesDescription(osteophyteNotes)] : [])
     ]
 
     onAddText(
