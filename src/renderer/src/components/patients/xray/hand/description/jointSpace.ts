@@ -1,7 +1,7 @@
 export type HandJointSpaceGrade = 'Незначительно' | 'Умеренно' | 'Выраженно' | 'Резко'
 
 export const HAND_JOINT_SPACE_NORMAL_DESCRIPTION =
-  'Суставные щели ДМФС II–V пальцев обеих кистей не сужены.'
+  'ДМФС: суставные щели II–V пальцев обеих кистей не сужены.'
 
 const GRADE_ADVERBS: Record<HandJointSpaceGrade, string> = {
   Незначительно: 'незначительно',
@@ -89,72 +89,68 @@ const fingerLevels = (fingers: readonly HandFinger[]): string => {
   return joinParts(levels)
 }
 
-interface NarrowedGroup {
+interface NarrowedPlace {
   hands: HandSide[]
   fingers: HandFinger[]
-  grade: HandJointSpaceGrade
 }
 
-// The wording of the examples dictates two different genitives: «пальцев обоих кистей» and
-// «ДМФС обеих кистей».
+// «Оба» agrees with the following noun: «пальцев обоих кистей», but «щелей обеих кистей».
 const handsGenitive = (hands: readonly HandSide[], bothHands: string): string =>
   hands.length === HANDS.length ? bothHands : `${HAND_GENITIVES[hands[0]]} кисти`
 
-const fingersGenitive = (fingers: readonly HandFinger[]): string =>
-  fingers.length === 1 ? 'пальца' : 'пальцев'
+const fingersPrepositional = (fingers: readonly HandFinger[]): string =>
+  fingers.length === 1 ? 'пальце' : 'пальцах'
+
+const placeText = (place: NarrowedPlace, index: number): string =>
+  `${index === 0 ? 'в ' : ''}${fingerLevels(place.fingers)} ` +
+  `${fingersPrepositional(place.fingers)} ${handsGenitive(place.hands, 'обоих кистей')}`
 
 export function handJointSpaceDescription(notes: readonly HandJointSpacePointNote[]): string {
   if (notes.length === 0) return HAND_JOINT_SPACE_NORMAL_DESCRIPTION
 
-  const gradeOf = (hand: HandSide, finger: HandFinger): HandJointSpaceGrade | null =>
-    notes.find((note) => note.hand === hand && note.finger === finger)?.grade ?? null
-
   const grades = [...new Set(notes.map((note) => note.grade))]
+  const marksEverySite = notes.length === HANDS.length * FINGERS.length
 
-  if (grades.length === 1 && notes.length === HANDS.length * FINGERS.length) {
+  if (grades.length === 1 && marksEverySite) {
     return (
-      'Суставные щели ДМФС II–V пальцев обоих кистей ' +
+      'ДМФС: суставные щели II–V пальцев обоих кистей ' +
       `${GRADE_ADVERBS[grades[0]]} неравномерно сужены.`
     )
   }
 
-  const groups: NarrowedGroup[] = []
-
-  for (const hand of HANDS) {
-    for (const grade of grades) {
-      const fingers = FINGERS.filter((finger) => gradeOf(hand, finger) === grade)
-      if (fingers.length === 0) continue
-
-      const sameGroup = groups.find(
-        (group) =>
-          group.grade === grade &&
-          group.fingers.length === fingers.length &&
-          group.fingers.every((finger, index) => finger === fingers[index])
-      )
-
-      if (sameGroup === undefined) {
-        groups.push({ hands: [hand], fingers, grade })
-      } else if (!sameGroup.hands.includes(hand)) {
-        sameGroup.hands.push(hand)
-      }
-    }
-  }
-
   const notesHands = HANDS.filter((hand) => notes.some((note) => note.hand === hand))
 
-  const narrowed = groups
-    .map(
-      (group) =>
-        `в ДМФС ${fingerLevels(group.fingers)} ${fingersGenitive(group.fingers)} ` +
-        `${handsGenitive(group.hands, 'обоих кистей')} — ${GRADE_ADVERBS[group.grade]}`
-    )
-    .join(', ')
+  const gradeParts = grades.map((grade) => {
+    const places: NarrowedPlace[] = []
+
+    for (const hand of HANDS) {
+      const fingers = FINGERS.filter((finger) =>
+        notes.some((note) => note.hand === hand && note.finger === finger && note.grade === grade)
+      )
+      if (fingers.length === 0) continue
+
+      const sameFingers = places.find(
+        (place) =>
+          place.hands.length === 1 &&
+          place.fingers.length === fingers.length &&
+          place.fingers.every((finger, index) => finger === fingers[index])
+      )
+
+      if (sameFingers === undefined) {
+        places.push({ hands: [hand], fingers })
+      } else {
+        sameFingers.hands.push(hand)
+      }
+    }
+
+    return `${GRADE_ADVERBS[grade]} ${joinParts(places.map(placeText))}`
+  })
 
   const sentence =
-    `Суставные щели ДМФС ${handsGenitive(notesHands, 'обеих кистей')} ` +
-    `неравномерно сужены: ${narrowed}`
+    `ДМФС: суставные щели ${handsGenitive(notesHands, 'обеих кистей')} ` +
+    `неравномерно сужены — ${gradeParts.join(', ')}`
 
-  return notes.length === HANDS.length * FINGERS.length
+  return marksEverySite
     ? `${sentence}.`
-    : `${sentence}; в остальных ДМФС высота суставных щелей сохранена.`
+    : `${sentence}; в остальных суставах высота суставных щелей сохранена.`
 }
