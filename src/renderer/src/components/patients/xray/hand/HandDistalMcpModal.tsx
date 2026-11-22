@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import MarkerSelect from '../../../ui/MarkerSelect'
 import handImage from '../../../../assets/hand/hand.jpg'
 
 interface HandDistalMcpModalProps {
@@ -9,6 +10,90 @@ interface HandDistalMcpModalProps {
 const HAND_MODES = ['Суставные щели', 'Суставные поверхности', 'Остеофиты', 'Кисты'] as const
 
 type HandMode = (typeof HAND_MODES)[number]
+
+const JOINT_SPACE_GRADES = ['Незначительно', 'Умеренно', 'Выраженно', 'Резко'] as const
+
+type JointSpaceGrade = (typeof JOINT_SPACE_GRADES)[number]
+
+type JointSpacePointId =
+  | 'rightSecond'
+  | 'rightThird'
+  | 'rightFourth'
+  | 'rightFifth'
+  | 'leftSecond'
+  | 'leftThird'
+  | 'leftFourth'
+  | 'leftFifth'
+
+type JointSpaceMarks = Record<JointSpacePointId, JointSpaceGrade | null>
+
+const EMPTY_JOINT_SPACE_MARKS: JointSpaceMarks = {
+  rightSecond: null,
+  rightThird: null,
+  rightFourth: null,
+  rightFifth: null,
+  leftSecond: null,
+  leftThird: null,
+  leftFourth: null,
+  leftFifth: null
+}
+
+interface JointSpacePoint {
+  point: JointSpacePointId
+  label: string
+  position: string
+  align?: 'start' | 'end'
+}
+
+// Anchors are offsets from the middle of each half of the picture, one per joint: the II distal
+// interphalangeal joint sits 5.5 cm down and 2.2 cm inward, the III 6.3 cm down and 8 mm outward, the IV
+// 5.3 cm down and 3.15 cm outward, the V 3.3 cm down and 4.95 cm outward. Literal classes on purpose:
+// Tailwind cannot resolve a class name built at runtime.
+const JOINT_SPACE_POINTS: readonly JointSpacePoint[] = [
+  {
+    point: 'rightSecond',
+    label: 'Суставная щель II дистального межфалангового сустава правой кисти',
+    position: 'top-[calc(50%_+_5.5cm)] left-[calc(25%_+_1.8cm)]'
+  },
+  {
+    point: 'rightThird',
+    label: 'Суставная щель III дистального межфалангового сустава правой кисти',
+    position: 'top-[calc(50%_+_6.3cm)] left-[calc(25%_-_8mm)]'
+  },
+  {
+    point: 'rightFourth',
+    label: 'Суставная щель IV дистального межфалангового сустава правой кисти',
+    position: 'top-[calc(50%_+_5.3cm)] left-[calc(25%_-_3.15cm)]'
+  },
+  {
+    point: 'rightFifth',
+    label: 'Суставная щель V дистального межфалангового сустава правой кисти',
+    position: 'top-[calc(50%_+_3.3cm)] left-[calc(25%_-_4.95cm)]'
+  },
+  {
+    point: 'leftSecond',
+    label: 'Суставная щель II дистального межфалангового сустава левой кисти',
+    position: 'top-[calc(50%_+_5.5cm)] left-[calc(75%_-_1.8cm)]',
+    align: 'end'
+  },
+  {
+    point: 'leftThird',
+    label: 'Суставная щель III дистального межфалангового сустава левой кисти',
+    position: 'top-[calc(50%_+_6.3cm)] left-[calc(75%_+_8mm)]'
+  },
+  {
+    point: 'leftFourth',
+    label: 'Суставная щель IV дистального межфалангового сустава левой кисти',
+    position: 'top-[calc(50%_+_5.3cm)] left-[calc(75%_+_3.15cm)]',
+    align: 'end'
+  },
+  {
+    point: 'leftFifth',
+    label: 'Суставная щель V дистального межфалангового сустава левой кисти',
+    position: 'top-[calc(50%_+_3.3cm)] left-[calc(75%_+_4.95cm)]',
+    align: 'end'
+  }
+]
 
 const closeButtonClassName =
   'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-sm leading-none ' +
@@ -31,6 +116,11 @@ export default function HandDistalMcpModal({
   onClose
 }: HandDistalMcpModalProps): React.JSX.Element {
   const [mode, setMode] = useState<HandMode>(HAND_MODES[0])
+  const [jointSpaceMarks, setJointSpaceMarks] = useState<JointSpaceMarks>(EMPTY_JOINT_SPACE_MARKS)
+
+  const setJointSpaceMark = (point: JointSpacePointId, grade: JointSpaceGrade | null): void => {
+    setJointSpaceMarks((current) => ({ ...current, [point]: grade }))
+  }
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -106,6 +196,19 @@ export default function HandDistalMcpModal({
               style={{ backgroundImage: `url(${handImage})` }}
             />
           </div>
+
+          {mode === 'Суставные щели' &&
+            JOINT_SPACE_POINTS.map(({ point, label, position, align = 'start' }) => (
+              <MarkerSelect
+                key={point}
+                label={label}
+                options={JOINT_SPACE_GRADES}
+                value={jointSpaceMarks[point]}
+                onChange={(grade) => setJointSpaceMark(point, grade)}
+                className={position}
+                align={align}
+              />
+            ))}
         </div>
       </div>
     </div>,
