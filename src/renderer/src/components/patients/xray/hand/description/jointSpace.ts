@@ -7,12 +7,21 @@ export const HAND_JOINT_SPACE_GRADE_OPTIONS = [
 
 export type HandJointSpaceGrade = (typeof HAND_JOINT_SPACE_GRADE_OPTIONS)[number]
 
-export type HandJointLevel = 'ДМФС' | 'ПМФС'
+export type HandJointLevel = 'ДМФС' | 'ПМФС' | 'ПФС'
 
-const NORMAL_JOINT_SPACE_SENTENCE = 'суставные щели II–V пальцев обеих кистей не сужены.'
+/** The interphalangeal joints start at the II finger; only the ПФС also covers the I finger. */
+const LEVEL_FINGERS: Record<HandJointLevel, readonly HandFinger[]> = {
+  ДМФС: [2, 3, 4, 5],
+  ПМФС: [2, 3, 4, 5],
+  ПФС: [1, 2, 3, 4, 5]
+}
+
+/** `II–V` for ДМФС and ПМФС, `I–V` for ПФС: the fingers a level covers. */
+export const handLevelFingersText = (level: HandJointLevel): string =>
+  fingerLevels(LEVEL_FINGERS[level])
 
 export const handJointSpaceNormalDescription = (level: HandJointLevel): string =>
-  `${level}: ${NORMAL_JOINT_SPACE_SENTENCE}`
+  `${level}: суставные щели ${handLevelFingersText(level)} пальцев обеих кистей не сужены.`
 
 const GRADE_ADVERBS: Record<HandJointSpaceGrade, string> = {
   Незначительно: 'незначительно',
@@ -23,13 +32,23 @@ const GRADE_ADVERBS: Record<HandJointSpaceGrade, string> = {
 
 export type HandSide = 'right' | 'left'
 
-export type HandFinger = 2 | 3 | 4 | 5
+export type HandFinger = 1 | 2 | 3 | 4 | 5
 
 export const HAND_SIDES: readonly HandSide[] = ['right', 'left']
 
-export const HAND_FINGERS: readonly HandFinger[] = [2, 3, 4, 5]
+export const HAND_FINGERS: readonly HandFinger[] = [1, 2, 3, 4, 5]
 
-const FINGER_NUMERALS: Record<HandFinger, string> = { 2: 'II', 3: 'III', 4: 'IV', 5: 'V' }
+/** 8 joints on ДМФС and ПМФС, 10 on ПФС: notes that mark every joint of the level. */
+export const handLevelSiteCount = (level: HandJointLevel): number =>
+  HAND_SIDES.length * LEVEL_FINGERS[level].length
+
+const FINGER_NUMERALS: Record<HandFinger, string> = {
+  1: 'I',
+  2: 'II',
+  3: 'III',
+  4: 'IV',
+  5: 'V'
+}
 
 export const HAND_GENITIVES: Record<HandSide, string> = { right: 'правой', left: 'левой' }
 
@@ -43,10 +62,12 @@ export interface HandJointSpacePointNote extends HandJointSpacePointPlace {
 }
 
 export type HandJointSpacePointId =
+  | 'rightFirst'
   | 'rightSecond'
   | 'rightThird'
   | 'rightFourth'
   | 'rightFifth'
+  | 'leftFirst'
   | 'leftSecond'
   | 'leftThird'
   | 'leftFourth'
@@ -56,10 +77,12 @@ export const HAND_JOINT_SPACE_POINT_PLACES: Record<
   HandJointSpacePointId,
   HandJointSpacePointPlace
 > = {
+  rightFirst: { hand: 'right', finger: 1 },
   rightSecond: { hand: 'right', finger: 2 },
   rightThird: { hand: 'right', finger: 3 },
   rightFourth: { hand: 'right', finger: 4 },
   rightFifth: { hand: 'right', finger: 5 },
+  leftFirst: { hand: 'left', finger: 1 },
   leftSecond: { hand: 'left', finger: 2 },
   leftThird: { hand: 'left', finger: 3 },
   leftFourth: { hand: 'left', finger: 4 },
@@ -67,10 +90,12 @@ export const HAND_JOINT_SPACE_POINT_PLACES: Record<
 }
 
 export const HAND_JOINT_SPACE_POINT_IDS: readonly HandJointSpacePointId[] = [
+  'rightFirst',
   'rightSecond',
   'rightThird',
   'rightFourth',
   'rightFifth',
+  'leftFirst',
   'leftSecond',
   'leftThird',
   'leftFourth',
@@ -203,11 +228,11 @@ export function handJointSpaceDescription(
   if (notes.length === 0) return handJointSpaceNormalDescription(level)
 
   const grades = [...new Set(notes.map((note) => note.grade))]
-  const marksEverySite = notes.length === HAND_SIDES.length * HAND_FINGERS.length
+  const marksEverySite = notes.length === handLevelSiteCount(level)
 
   if (grades.length === 1 && marksEverySite) {
     return (
-      `${level}: суставные щели II–V пальцев обоих кистей ` +
+      `${level}: суставные щели ${handLevelFingersText(level)} пальцев обоих кистей ` +
       `${GRADE_ADVERBS[grades[0]]} неравномерно сужены.`
     )
   }

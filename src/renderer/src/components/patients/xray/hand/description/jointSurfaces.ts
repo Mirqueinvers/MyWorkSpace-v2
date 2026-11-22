@@ -1,8 +1,9 @@
 import {
-  HAND_FINGERS,
-  HAND_SIDES,
+  handLevelFingersText,
+  handLevelSiteCount,
   mergePlaces,
   placesText,
+  type HandJointLevel,
   type HandJointSpacePointPlace,
   type HandPlace
 } from './jointSpace'
@@ -16,8 +17,8 @@ export const HAND_JOINT_SURFACE_GRADE_OPTIONS = [
 
 export type HandJointSurfaceGrade = (typeof HAND_JOINT_SURFACE_GRADE_OPTIONS)[number]
 
-export const HAND_JOINT_SURFACE_NORMAL_DESCRIPTION =
-  'Замыкательные пластинки II–V пальцев обеих кистей не изменены.'
+export const handJointSurfacesNormalDescription = (level: HandJointLevel): string =>
+  `Замыкательные пластинки ${handLevelFingersText(level)} пальцев обеих кистей не изменены.`
 
 const GRADE_ADJECTIVES: Record<HandJointSurfaceGrade, string> = {
   Незначительно: 'незначительный',
@@ -35,13 +36,16 @@ const placesOfGrade = (
   notes: readonly HandJointSurfaceNote[]
 ): HandPlace[] => mergePlaces(notes, (note) => note.grade, grade)
 
-export function handJointSurfacesDescription(notes: readonly HandJointSurfaceNote[]): string {
-  if (notes.length === 0) return HAND_JOINT_SURFACE_NORMAL_DESCRIPTION
+export function handJointSurfacesDescription(
+  notes: readonly HandJointSurfaceNote[],
+  level: HandJointLevel
+): string {
+  if (notes.length === 0) return handJointSurfacesNormalDescription(level)
 
   const grades = HAND_JOINT_SURFACE_GRADE_OPTIONS.filter((grade) =>
     notes.some((note) => note.grade === grade)
   )
-  const marksEverySite = notes.length === HAND_SIDES.length * HAND_FINGERS.length
+  const marksEverySite = notes.length === handLevelSiteCount(level)
   const untouchedTail = '; в остальных суставах замыкательные пластинки не изменены.'
 
   if (grades.length === 1) {
