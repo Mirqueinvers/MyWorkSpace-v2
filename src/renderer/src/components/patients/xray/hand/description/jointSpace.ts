@@ -1,4 +1,11 @@
-export type HandJointSpaceGrade = 'Незначительно' | 'Умеренно' | 'Выраженно' | 'Резко'
+export const HAND_JOINT_SPACE_GRADE_OPTIONS = [
+  'Незначительно',
+  'Умеренно',
+  'Выраженно',
+  'Резко'
+] as const
+
+export type HandJointSpaceGrade = (typeof HAND_JOINT_SPACE_GRADE_OPTIONS)[number]
 
 export const HAND_JOINT_SPACE_NORMAL_DESCRIPTION =
   'ДМФС: суставные щели II–V пальцев обеих кистей не сужены.'
@@ -14,9 +21,9 @@ export type HandSide = 'right' | 'left'
 
 export type HandFinger = 2 | 3 | 4 | 5
 
-const HANDS: readonly HandSide[] = ['right', 'left']
+export const HAND_SIDES: readonly HandSide[] = ['right', 'left']
 
-const FINGERS: readonly HandFinger[] = [2, 3, 4, 5]
+export const HAND_FINGERS: readonly HandFinger[] = [2, 3, 4, 5]
 
 const FINGER_NUMERALS: Record<HandFinger, string> = { 2: 'II', 3: 'III', 4: 'IV', 5: 'V' }
 
@@ -66,7 +73,7 @@ export const HAND_JOINT_SPACE_POINT_IDS: readonly HandJointSpacePointId[] = [
   'leftFifth'
 ]
 
-const joinParts = (parts: readonly string[]): string =>
+export const joinParts = (parts: readonly string[]): string =>
   parts.length > 2
     ? `${parts.slice(0, -1).join(', ')} и ${parts[parts.length - 1]}`
     : parts.join(' и ')
@@ -89,27 +96,32 @@ const fingerLevels = (fingers: readonly HandFinger[]): string => {
   return joinParts(levels)
 }
 
-interface NarrowedPlace {
+export interface HandPlace {
   hands: HandSide[]
   fingers: HandFinger[]
 }
 
 // «Оба» agrees with the following noun: «пальцев обоих кистей», but «щелей обеих кистей».
 const handsGenitive = (hands: readonly HandSide[], bothHands: string): string =>
-  hands.length === HANDS.length ? bothHands : `${HAND_GENITIVES[hands[0]]} кисти`
+  hands.length === HAND_SIDES.length ? bothHands : `${HAND_GENITIVES[hands[0]]} кисти`
 
 const fingersPrepositional = (fingers: readonly HandFinger[]): string =>
   fingers.length === 1 ? 'пальце' : 'пальцах'
 
-const placeText = (place: NarrowedPlace, index: number): string =>
+/** `в III–V пальцах правой кисти`; `bothHands` lets the caller word the two-hand case. */
+export const handPlaceText = (
+  place: HandPlace,
+  index: number,
+  bothHands = 'обоих кистей'
+): string =>
   `${index === 0 ? 'в ' : ''}${fingerLevels(place.fingers)} ` +
-  `${fingersPrepositional(place.fingers)} ${handsGenitive(place.hands, 'обоих кистей')}`
+  `${fingersPrepositional(place.fingers)} ${handsGenitive(place.hands, bothHands)}`
 
 export function handJointSpaceDescription(notes: readonly HandJointSpacePointNote[]): string {
   if (notes.length === 0) return HAND_JOINT_SPACE_NORMAL_DESCRIPTION
 
   const grades = [...new Set(notes.map((note) => note.grade))]
-  const marksEverySite = notes.length === HANDS.length * FINGERS.length
+  const marksEverySite = notes.length === HAND_SIDES.length * HAND_FINGERS.length
 
   if (grades.length === 1 && marksEverySite) {
     return (
@@ -118,13 +130,13 @@ export function handJointSpaceDescription(notes: readonly HandJointSpacePointNot
     )
   }
 
-  const notesHands = HANDS.filter((hand) => notes.some((note) => note.hand === hand))
+  const notesHands = HAND_SIDES.filter((hand) => notes.some((note) => note.hand === hand))
 
   const gradeParts = grades.map((grade) => {
-    const places: NarrowedPlace[] = []
+    const places: HandPlace[] = []
 
-    for (const hand of HANDS) {
-      const fingers = FINGERS.filter((finger) =>
+    for (const hand of HAND_SIDES) {
+      const fingers = HAND_FINGERS.filter((finger) =>
         notes.some((note) => note.hand === hand && note.finger === finger && note.grade === grade)
       )
       if (fingers.length === 0) continue
@@ -143,7 +155,9 @@ export function handJointSpaceDescription(notes: readonly HandJointSpacePointNot
       }
     }
 
-    return `${GRADE_ADVERBS[grade]} ${joinParts(places.map(placeText))}`
+    return `${GRADE_ADVERBS[grade]} ${joinParts(
+      places.map((place, index) => handPlaceText(place, index))
+    )}`
   })
 
   const sentence =

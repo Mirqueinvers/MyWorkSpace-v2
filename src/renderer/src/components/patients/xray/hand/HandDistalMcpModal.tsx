@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  HAND_JOINT_SPACE_NORMAL_DESCRIPTION,
   HAND_JOINT_SPACE_POINT_IDS,
   HAND_JOINT_SPACE_POINT_PLACES,
   handJointSpaceDescription,
   type HandJointSpaceGrade,
   type HandJointSpacePointNote
 } from './description/jointSpace'
+import {
+  handJointSurfacesDescription,
+  type HandJointSurfaceGrade,
+  type HandJointSurfaceNote
+} from './description/jointSurfaces'
 import HandJointMarker, {
   type HandMarkerGrade,
   type HandMarkerMode,
@@ -137,14 +143,37 @@ export default function HandDistalMcpModal({
   const isJointSpaceGrade = (grade: HandMarkerGrade): grade is HandJointSpaceGrade =>
     grade !== 'Эрозии'
 
-  const addDescription = (): void => {
-    const notes = HAND_JOINT_SPACE_POINT_IDS.flatMap((point): HandJointSpacePointNote[] => {
-      const grade = marks[point]['Суставные щели']
-      if (grade === null || !isJointSpaceGrade(grade)) return []
-      return [{ ...HAND_JOINT_SPACE_POINT_PLACES[point], grade }]
-    })
+  /** The joint-surface section offers no «Резко»: its marks are the sclerosis degrees. */
+  const isJointSurfaceGrade = (grade: HandMarkerGrade): grade is HandJointSurfaceGrade =>
+    grade !== 'Резко'
 
-    onAddText(handJointSpaceDescription(notes))
+  const addDescription = (): void => {
+    const jointSpaceNotes = HAND_JOINT_SPACE_POINT_IDS.flatMap(
+      (point): HandJointSpacePointNote[] => {
+        const grade = marks[point]['Суставные щели']
+        if (grade === null || !isJointSpaceGrade(grade)) return []
+        return [{ ...HAND_JOINT_SPACE_POINT_PLACES[point], grade }]
+      }
+    )
+
+    const jointSurfaceNotes = HAND_JOINT_SPACE_POINT_IDS.flatMap(
+      (point): HandJointSurfaceNote[] => {
+        const grade = marks[point]['Суставные поверхности']
+        if (grade === null || !isJointSurfaceGrade(grade)) return []
+        return [{ ...HAND_JOINT_SPACE_POINT_PLACES[point], grade }]
+      }
+    )
+
+    // Only a marked section speaks for itself; with nothing marked the window still adds the
+    // normal joint-space phrase it has always added.
+    const descriptions = [
+      ...(jointSpaceNotes.length > 0 ? [handJointSpaceDescription(jointSpaceNotes)] : []),
+      ...(jointSurfaceNotes.length > 0 ? [handJointSurfacesDescription(jointSurfaceNotes)] : [])
+    ]
+
+    onAddText(
+      descriptions.length === 0 ? HAND_JOINT_SPACE_NORMAL_DESCRIPTION : descriptions.join(' ')
+    )
     onClose()
   }
 
@@ -167,7 +196,7 @@ export default function HandDistalMcpModal({
         <header className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
           <button
             type="button"
-            aria-label="Добавить описание суставной щели в текстовое поле"
+            aria-label="Добавить описание в текстовое поле"
             onClick={addDescription}
             className={addButtonClassName}
           >

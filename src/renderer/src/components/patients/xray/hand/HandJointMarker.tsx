@@ -1,14 +1,15 @@
 import { useId } from 'react'
 import { MarkerFrame } from '../../../ui/MarkerSelect'
 import { MARKER_SIZE, closedRadiusClassName } from '../../../ui/markerGeometry'
+import { HAND_JOINT_SPACE_GRADE_OPTIONS, type HandJointSpaceGrade } from './description/jointSpace'
+import {
+  HAND_JOINT_SURFACE_GRADE_OPTIONS,
+  type HandJointSurfaceGrade
+} from './description/jointSurfaces'
 
 export type HandMarkerMode = 'Суставные щели' | 'Суставные поверхности' | 'Остеофиты'
 
-const NARROWING_GRADES = ['Незначительно', 'Умеренно', 'Выраженно', 'Резко'] as const
-const JOINT_SURFACE_GRADES = ['Незначительно', 'Умеренно', 'Выраженно', 'Эрозии'] as const
-
-export type HandMarkerGrade =
-  (typeof NARROWING_GRADES)[number] | (typeof JOINT_SURFACE_GRADES)[number]
+export type HandMarkerGrade = HandJointSpaceGrade | HandJointSurfaceGrade
 
 /** What one joint holds: the picked grade of every section, or null while that section is unmarked. */
 export type HandMarkerSectionMarks = Record<HandMarkerMode, HandMarkerGrade | null>
@@ -21,11 +22,11 @@ interface HandMarkerSection {
 }
 
 const HAND_MARKER_SECTIONS: readonly HandMarkerSection[] = [
-  { caption: 'Суставные щели', mode: 'Суставные щели', grades: NARROWING_GRADES },
+  { caption: 'Суставные щели', mode: 'Суставные щели', grades: HAND_JOINT_SPACE_GRADE_OPTIONS },
   {
     caption: 'Суставные поверхности',
     mode: 'Суставные поверхности',
-    grades: JOINT_SURFACE_GRADES
+    grades: HAND_JOINT_SURFACE_GRADE_OPTIONS
   },
   { caption: 'Остеофиты', mode: null, grades: null },
   { caption: 'Кисты', mode: null, grades: null }
