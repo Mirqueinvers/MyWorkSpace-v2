@@ -1,0 +1,18 @@
+/**
+ * Diameter of the marker — and therefore the closed size of the panel, because the panel starts as
+ * the marker's own circle. A physical centimetre rather than a share of the picture: that is how the
+ * eye compares the marker to what lies underneath, and it does not drift when the window is resized.
+ * `small` is for a secondary marker, which is half the size of the point it belongs to.
+ */
+export const MARKER_SIZE = { default: '1cm', small: '0.5cm' } as const
+
+export type MarkerSize = keyof typeof MARKER_SIZE
+
+/**
+ * Radius of the closed panel: half of the marker, i.e. exactly its circle, and deliberately not
+ * `rounded-full` — a huge radius is clamped to half of the shorter side for as long as it stays
+ * large, so the shape would keep an oval cap through the whole morph and snap to a rectangle in the
+ * last frames. A radius that is *equal* to the circle's own interpolates evenly with the growing box.
+ */
+export const closedRadiusClassName = (size: MarkerSize): string =>
+  size === 'small' ? 'rounded-[0.25cm]' : 'rounded-[0.5cm]'
