@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
 import NormalDescriptionButton from '../common/NormalDescriptionButton'
 import { KYPHOSIS_DESCRIPTIONS, KYPHOSIS_VARIANTS } from './description/kyphosis'
+import { KIMMERLE_DESCRIPTIONS, KIMMERLE_VARIANTS } from './description/kimmerle'
 import { LORDOSIS_DESCRIPTIONS, LORDOSIS_VARIANTS } from './description/lordosis'
 import {
+  CERVICAL_SPINE_NORMAL_DESCRIPTION,
+  CERVICAL_SPINE_NORMAL_DIAGNOSIS,
   SPINE_NORMAL_DESCRIPTION,
   SPINE_NORMAL_DIAGNOSIS,
   THORACIC_SPINE_NORMAL_DESCRIPTION,
@@ -30,7 +33,8 @@ export interface SpineDescriptionPanelProps {
   onStackedOpenChange: (open: boolean) => void
 }
 
-interface CurvaturePlaque {
+/** A plaque that unfolds into a short row of variants instead of opening a window. */
+interface InlinePlaque {
   caption: string
   variants: readonly string[]
   descriptions: Readonly<Record<string, string>>
@@ -41,27 +45,39 @@ interface NormalBlock {
   diagnosis: string
 }
 
-const LORDOSIS_PLAQUE: CurvaturePlaque = {
+const LORDOSIS_PLAQUE: InlinePlaque = {
   caption: 'Лордоз',
   variants: LORDOSIS_VARIANTS,
   descriptions: LORDOSIS_DESCRIPTIONS
 }
 
-const KYPHOSIS_PLAQUE: CurvaturePlaque = {
+const KYPHOSIS_PLAQUE: InlinePlaque = {
   caption: 'Кифоз',
   variants: KYPHOSIS_VARIANTS,
   descriptions: KYPHOSIS_DESCRIPTIONS
 }
 
+const KIMMERLE_PLAQUE: InlinePlaque = {
+  caption: 'Аномалия Киммерле',
+  variants: KIMMERLE_VARIANTS,
+  descriptions: KIMMERLE_DESCRIPTIONS
+}
+
 // The lumbar section curves into a lordosis, the thoracic one into a kyphosis, and the
-// thoracolumbar study covers both curves.
-const CURVATURE_PLAQUES: Record<SpineSection, readonly CurvaturePlaque[]> = {
+// thoracolumbar study covers both curves. The cervical study has no curve of its own to offer and
+// takes the Kimmerle anomaly plaque instead.
+const INLINE_PLAQUES: Record<SpineSection, readonly InlinePlaque[]> = {
+  cervical: [KIMMERLE_PLAQUE],
   lumbar: [LORDOSIS_PLAQUE],
   thoracic: [KYPHOSIS_PLAQUE],
   thoracolumbar: [KYPHOSIS_PLAQUE, LORDOSIS_PLAQUE]
 }
 
 const NORMAL_BLOCKS: Record<SpineSection, NormalBlock> = {
+  cervical: {
+    description: CERVICAL_SPINE_NORMAL_DESCRIPTION,
+    diagnosis: CERVICAL_SPINE_NORMAL_DIAGNOSIS
+  },
   lumbar: { description: SPINE_NORMAL_DESCRIPTION, diagnosis: SPINE_NORMAL_DIAGNOSIS },
   thoracic: {
     description: THORACIC_SPINE_NORMAL_DESCRIPTION,
@@ -92,7 +108,7 @@ export default function SpineDescriptionPanel({
   const [endplatesOpen, setEndplatesOpen] = useState(false)
   const [osteophytesOpen, setOsteophytesOpen] = useState(false)
   const [scoliosisOpen, setScoliosisOpen] = useState(false)
-  const [openCurvature, setOpenCurvature] = useState<string | null>(null)
+  const [openInline, setOpenInline] = useState<string | null>(null)
   const [listhesisOpen, setListhesisOpen] = useState(false)
   const [paravertebralOpen, setParavertebralOpen] = useState(false)
 
@@ -103,12 +119,14 @@ export default function SpineDescriptionPanel({
     onStackedOpenChange(stackedOpen)
   }, [stackedOpen, onStackedOpenChange])
 
-  const curvatures = CURVATURE_PLAQUES[section]
+  const inlinePlaques = INLINE_PLAQUES[section]
   const normal = NORMAL_BLOCKS[section]
+  // The cervical study leaves the scoliosis window out — the Kimmerle plaque takes its place.
+  const showsScoliosis = section !== 'cervical'
 
-  const addCurvature = (plaque: CurvaturePlaque, variant: string): void => {
+  const addInlinePlaque = (plaque: InlinePlaque, variant: string): void => {
     onAddText(plaque.descriptions[variant])
-    setOpenCurvature(null)
+    setOpenInline(null)
   }
 
   const addParavertebral = (variant: ParavertebralVariant): void => {
@@ -123,18 +141,20 @@ export default function SpineDescriptionPanel({
           Позвоночный столб
         </button>
 
-        <button type="button" onClick={() => setScoliosisOpen(true)} className={buttonClassName}>
-          Сколиоз
-        </button>
-        {curvatures.map((plaque) => {
-          const isOpen = openCurvature === plaque.caption
+        {showsScoliosis && (
+          <button type="button" onClick={() => setScoliosisOpen(true)} className={buttonClassName}>
+            Сколиоз
+          </button>
+        )}
+        {inlinePlaques.map((plaque) => {
+          const isOpen = openInline === plaque.caption
 
           return (
             <div key={plaque.caption} className="flex flex-col">
               <button
                 type="button"
                 aria-expanded={isOpen}
-                onClick={() => setOpenCurvature(isOpen ? null : plaque.caption)}
+                onClick={() => setOpenInline(isOpen ? null : plaque.caption)}
                 className={buttonClassName}
               >
                 {plaque.caption}
@@ -152,7 +172,7 @@ export default function SpineDescriptionPanel({
                       <button
                         key={variant}
                         type="button"
-                        onClick={() => addCurvature(plaque, variant)}
+                        onClick={() => addInlinePlaque(plaque, variant)}
                         className={narrowButtonClassName}
                       >
                         {variant}
@@ -247,6 +267,12 @@ export default function SpineDescriptionPanel({
       )}
     </>
   )
+}
+
+export function CervicalSpineDescriptionPanel(
+  props: SpineDescriptionPanelProps
+): React.JSX.Element {
+  return <SpineDescriptionPanel {...props} section="cervical" />
 }
 
 export function ThoracicSpineDescriptionPanel(

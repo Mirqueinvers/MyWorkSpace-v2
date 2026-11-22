@@ -1,1 +1,1 @@
-export type SpineSection = 'lumbar' | 'thoracic' | 'thoracolumbar'
+export type SpineSection = 'cervical' | 'lumbar' | 'thoracic' | 'thoracolumbar'

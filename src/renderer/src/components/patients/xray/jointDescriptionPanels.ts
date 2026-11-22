@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import HipDescriptionPanel from './hip/HipDescriptionPanel'
 import KneeDescriptionPanel from './knee/KneeDescriptionPanel'
 import SpineDescriptionPanel, {
+  CervicalSpineDescriptionPanel,
   ThoracicSpineDescriptionPanel,
   ThoracolumbarSpineDescriptionPanel
 } from './spine/SpineDescriptionPanel'
@@ -19,5 +20,6 @@ export const JOINT_DESCRIPTION_PANELS: Readonly<
   'Тазобедренных суставов': HipDescriptionPanel,
   'Поясничный отдел позвоночника': SpineDescriptionPanel,
   'Грудной отдел позвоночника': ThoracicSpineDescriptionPanel,
-  'Грудопоясничный отдел позвоночника': ThoracolumbarSpineDescriptionPanel
+  'Грудопоясничный отдел позвоночника': ThoracolumbarSpineDescriptionPanel,
+  'Шейный отдел позвоночника': CervicalSpineDescriptionPanel
 }
