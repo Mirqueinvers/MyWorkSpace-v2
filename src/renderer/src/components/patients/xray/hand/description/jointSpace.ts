@@ -155,7 +155,7 @@ export const handPlaceText = (
  * `в II–III пальцах правой и II, V пальцах левой кисти`, commas inside a place keeping the
  * single «и» for the places themselves.
  */
-export const placesText = (places: readonly HandPlace[], bothHands = 'обоих кистей'): string =>
+export const placesText = (places: readonly HandPlace[], bothHands = 'обеих кистей'): string =>
   joinParts(
     places.map((place, index) =>
       handPlaceText(place, index, bothHands, places.length > 1 ? ', ' : undefined)
@@ -232,7 +232,7 @@ export function handJointSpaceDescription(
 
   if (grades.length === 1 && marksEverySite) {
     return (
-      `${level}: суставные щели ${handLevelFingersText(level)} пальцев обоих кистей ` +
+      `${level}: суставные щели ${handLevelFingersText(level)} пальцев обеих кистей ` +
       `${GRADE_ADVERBS[grades[0]]} неравномерно сужены.`
     )
   }
