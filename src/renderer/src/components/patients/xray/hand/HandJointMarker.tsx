@@ -51,12 +51,14 @@ const PANEL_HEIGHT = `calc(2 * ${SECTION_HEIGHT} + ${SECTION_ROW_GAP} + 2 * ${PA
 const panelClassName = (open: boolean, align: 'start' | 'end'): string =>
   // `bottom-0`: every joint of the picture sits below its middle, so the panel can only unfold
   // upwards without running out of the window.
-  'absolute bottom-0 z-10 grid grid-cols-2 gap-x-2 gap-y-2 overflow-hidden border p-2 ' +
+  'absolute bottom-0 z-10 grid grid-cols-2 gap-x-2 gap-y-2 overflow-hidden border ' +
   'transition-all duration-200 ease-[cubic-bezier(0.2,0,0.2,1)] motion-reduce:transition-none ' +
   (align === 'start' ? 'left-0 ' : 'right-0 ') +
+  // Closed, the panel is the marker's own circle, so its padding and content have to go with it:
+  // otherwise the clipped chips are painted inside that circle as white fragments.
   (open
-    ? 'rounded-md border-neutral-200 bg-white shadow-lg shadow-neutral-900/5'
-    : `pointer-events-none ${closedRadiusClassName('default')} border-transparent bg-transparent shadow-none`)
+    ? 'rounded-md border-neutral-200 bg-white p-2 opacity-100 shadow-lg shadow-neutral-900/5'
+    : `pointer-events-none p-0 opacity-0 ${closedRadiusClassName('default')} border-transparent bg-transparent shadow-none`)
 
 const chipClassName = (isPicked: boolean): string =>
   'flex h-6 w-full min-w-0 items-center justify-center rounded border px-1 text-xs leading-none ' +
