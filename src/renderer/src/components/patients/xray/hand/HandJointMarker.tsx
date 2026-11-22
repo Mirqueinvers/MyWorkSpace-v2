@@ -158,8 +158,8 @@ export default function HandJointMarker({
           inert={!open}
           className={panelClassName(open, align)}
           style={{
-            width: open ? PANEL_WIDTH : MARKER_SIZE.default,
-            height: open ? PANEL_HEIGHT : MARKER_SIZE.default
+            width: open ? PANEL_WIDTH : MARKER_SIZE.default.width,
+            height: open ? PANEL_HEIGHT : MARKER_SIZE.default.height
           }}
         >
           {HAND_MARKER_SECTIONS.map(({ caption, mode, grades, fullWidth = false }, index) => {

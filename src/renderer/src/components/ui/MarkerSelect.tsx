@@ -68,6 +68,11 @@ interface MarkerFrameProps {
   /** Whether anything is picked: the circle is filled then. */
   isPicked: boolean
   size: MarkerSize
+  /**
+   * What is drawn inside the closed marker. Only the `general` capsule has room for a caption — a
+   * circle is a centimetre wide and carries none.
+   */
+  caption?: ReactNode
   /** Where the marker sits: the frame adds its own size and the translation centring it on the anchor. */
   className: string
   /** The panel that stretches out of the circle; it is told its id and whether it is open. */
@@ -85,6 +90,7 @@ export function MarkerFrame({
   pickedSummary,
   isPicked,
   size,
+  caption,
   className,
   children
 }: MarkerFrameProps): React.JSX.Element {
@@ -103,10 +109,10 @@ export function MarkerFrame({
       // later in the markup would paint over the open panel.
       className={`absolute ${className}`}
       style={{
-        width: MARKER_SIZE[size],
-        height: MARKER_SIZE[size],
-        marginLeft: `calc(${MARKER_SIZE[size]} * -0.5)`,
-        marginTop: `calc(${MARKER_SIZE[size]} * -0.5)`
+        width: MARKER_SIZE[size].width,
+        height: MARKER_SIZE[size].height,
+        marginLeft: `calc(${MARKER_SIZE[size].width} * -0.5)`,
+        marginTop: `calc(${MARKER_SIZE[size].height} * -0.5)`
       }}
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
@@ -129,8 +135,10 @@ export function MarkerFrame({
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen(true)}
-        className={markerButtonClassName(isPicked)}
-      />
+        className={`${markerButtonClassName(isPicked)} flex items-center justify-center`}
+      >
+        {caption}
+      </button>
 
       {children({ open, panelId })}
     </div>
@@ -219,8 +227,8 @@ export default function MarkerSelect<T extends string>({
           inert={!open}
           className={panelClassName(open, align, 'default')}
           style={{
-            width: open ? undefined : MARKER_SIZE.default,
-            height: open ? panelHeight(options.length) : MARKER_SIZE.default
+            width: open ? undefined : MARKER_SIZE.default.width,
+            height: open ? panelHeight(options.length) : MARKER_SIZE.default.height
           }}
         >
           {options.map((option) => {
@@ -410,8 +418,8 @@ export function MarkerRangeSelect<T extends string | number>({
           inert={!open}
           className={rangePanelClassName(open, align)}
           style={{
-            width: open ? rangePanelWidth : MARKER_SIZE.small,
-            height: open ? rangePanelHeight(options.length) : MARKER_SIZE.small
+            width: open ? rangePanelWidth : MARKER_SIZE.small.width,
+            height: open ? rangePanelHeight(options.length) : MARKER_SIZE.small.height
           }}
         >
           {options.map((option) => (
