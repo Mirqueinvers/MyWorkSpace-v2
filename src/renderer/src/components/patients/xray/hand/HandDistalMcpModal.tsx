@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   HAND_JOINT_SPACE_GRADE_OPTIONS,
-  HAND_JOINT_SPACE_NORMAL_DESCRIPTION,
   HAND_JOINT_SPACE_POINT_IDS,
   HAND_JOINT_SPACE_POINT_PLACES,
   handJointSpaceDescription,
+  handJointSpaceNormalDescription,
+  type HandJointLevel,
   type HandJointSpaceGrade,
   type HandJointSpacePointNote
 } from './description/jointSpace'
@@ -87,7 +88,15 @@ const EMPTY_HAND_MARKER_MARKS: HandMarkerPointMarks = {
   leftFifth: EMPTY_SECTION_MARKS
 }
 
+type HandLevelMarkerMarks = Record<HandJointLevel, HandMarkerPointMarks>
+
+const EMPTY_LEVEL_MARKER_MARKS: HandLevelMarkerMarks = {
+  ДМФС: EMPTY_HAND_MARKER_MARKS,
+  ПМФС: EMPTY_HAND_MARKER_MARKS
+}
+
 interface HandMarkerPoint {
+  level: HandJointLevel
   point: HandMarkerPointId
   label: string
   position: string
@@ -95,53 +104,113 @@ interface HandMarkerPoint {
 }
 
 // Anchors are offsets from the middle of each half of the picture, one per joint: the II distal
-// interphalangeal joint sits 5.5 cm down and 2.2 cm inward, the III 6.3 cm down and 8 mm outward, the IV
-// 5.3 cm down and 3.15 cm outward, the V 3.3 cm down and 4.95 cm outward. One marker carries every
-// section of its joint. Literal classes on purpose: Tailwind cannot resolve a class name built at
-// runtime.
+// interphalangeal joint sits 5.5 cm down and 1.8 cm inward, the III 6.3 cm down and 8 mm outward, the
+// IV 5.3 cm down and 3.15 cm outward, the V 3.3 cm down and 4.95 cm outward; every proximal joint lies
+// 2 cm above the distal one of the same finger. One marker carries every section of its joint. Literal
+// classes on purpose: Tailwind cannot resolve a class name built at runtime.
 const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
   {
+    level: 'ДМФС',
     point: 'rightSecond',
     label: 'Дистальный межфаланговый сустав II пальца правой кисти',
     position: 'top-[calc(50%_+_5.5cm)] left-[calc(25%_+_1.8cm)]'
   },
   {
+    level: 'ДМФС',
     point: 'rightThird',
     label: 'Дистальный межфаланговый сустав III пальца правой кисти',
     position: 'top-[calc(50%_+_6.3cm)] left-[calc(25%_-_8mm)]'
   },
   {
+    level: 'ДМФС',
     point: 'rightFourth',
     label: 'Дистальный межфаланговый сустав IV пальца правой кисти',
     position: 'top-[calc(50%_+_5.3cm)] left-[calc(25%_-_3.15cm)]'
   },
   {
+    level: 'ДМФС',
     point: 'rightFifth',
     label: 'Дистальный межфаланговый сустав V пальца правой кисти',
     position: 'top-[calc(50%_+_3.3cm)] left-[calc(25%_-_4.95cm)]'
   },
   {
+    level: 'ДМФС',
     point: 'leftSecond',
     label: 'Дистальный межфаланговый сустав II пальца левой кисти',
     position: 'top-[calc(50%_+_5.5cm)] left-[calc(75%_-_1.8cm)]',
     align: 'end'
   },
   {
+    level: 'ДМФС',
     point: 'leftThird',
     label: 'Дистальный межфаланговый сустав III пальца левой кисти',
     position: 'top-[calc(50%_+_6.3cm)] left-[calc(75%_+_8mm)]',
     align: 'end'
   },
   {
+    level: 'ДМФС',
     point: 'leftFourth',
     label: 'Дистальный межфаланговый сустав IV пальца левой кисти',
     position: 'top-[calc(50%_+_5.3cm)] left-[calc(75%_+_3.15cm)]',
     align: 'end'
   },
   {
+    level: 'ДМФС',
     point: 'leftFifth',
     label: 'Дистальный межфаланговый сустав V пальца левой кисти',
     position: 'top-[calc(50%_+_3.3cm)] left-[calc(75%_+_4.95cm)]',
+    align: 'end'
+  },
+  {
+    level: 'ПМФС',
+    point: 'rightSecond',
+    label: 'Проксимальный межфаланговый сустав II пальца правой кисти',
+    position: 'top-[calc(50%_+_3.5cm)] left-[calc(25%_+_1.8cm)]'
+  },
+  {
+    level: 'ПМФС',
+    point: 'rightThird',
+    label: 'Проксимальный межфаланговый сустав III пальца правой кисти',
+    position: 'top-[calc(50%_+_4.3cm)] left-[calc(25%_-_8mm)]'
+  },
+  {
+    level: 'ПМФС',
+    point: 'rightFourth',
+    label: 'Проксимальный межфаланговый сустав IV пальца правой кисти',
+    position: 'top-[calc(50%_+_3.3cm)] left-[calc(25%_-_3.15cm)]'
+  },
+  {
+    level: 'ПМФС',
+    point: 'rightFifth',
+    label: 'Проксимальный межфаланговый сустав V пальца правой кисти',
+    position: 'top-[calc(50%_+_1.3cm)] left-[calc(25%_-_4.95cm)]'
+  },
+  {
+    level: 'ПМФС',
+    point: 'leftSecond',
+    label: 'Проксимальный межфаланговый сустав II пальца левой кисти',
+    position: 'top-[calc(50%_+_3.5cm)] left-[calc(75%_-_1.8cm)]',
+    align: 'end'
+  },
+  {
+    level: 'ПМФС',
+    point: 'leftThird',
+    label: 'Проксимальный межфаланговый сустав III пальца левой кисти',
+    position: 'top-[calc(50%_+_4.3cm)] left-[calc(75%_+_8mm)]',
+    align: 'end'
+  },
+  {
+    level: 'ПМФС',
+    point: 'leftFourth',
+    label: 'Проксимальный межфаланговый сустав IV пальца левой кисти',
+    position: 'top-[calc(50%_+_3.3cm)] left-[calc(75%_+_3.15cm)]',
+    align: 'end'
+  },
+  {
+    level: 'ПМФС',
+    point: 'leftFifth',
+    label: 'Проксимальный межфаланговый сустав V пальца левой кисти',
+    position: 'top-[calc(50%_+_1.3cm)] left-[calc(75%_+_4.95cm)]',
     align: 'end'
   }
 ]
@@ -159,6 +228,27 @@ const lateralisationMarkClassName =
   'pointer-events-none absolute top-3 z-10 flex h-12 w-12 items-center justify-center text-2xl ' +
   'leading-none font-semibold text-white'
 
+interface HandSectionNotes {
+  jointSpace: HandJointSpacePointNote[]
+  jointSurfaces: HandJointSurfaceNote[]
+  osteophytes: HandOsteophyteNote[]
+  cysts: HandCystNote[]
+  deviations: HandDeviationNote[]
+}
+
+/** Everything but the joint space: its sentence carries the level and opens the block. */
+const sectionSentences = ({
+  jointSurfaces,
+  osteophytes,
+  cysts,
+  deviations
+}: HandSectionNotes): string[] => [
+  ...(jointSurfaces.length > 0 ? [handJointSurfacesDescription(jointSurfaces)] : []),
+  ...(osteophytes.length > 0 ? [handOsteophytesDescription(osteophytes)] : []),
+  ...(cysts.length > 0 ? [handCystsDescription(cysts)] : []),
+  ...(deviations.length > 0 ? [handDeviationsDescription(deviations)] : [])
+]
+
 const DEFAULT_BONE_DESTRUCTION: HandBoneDestruction = 'Не выявлены'
 
 const DEFAULT_SOFT_TISSUES: HandSoftTissues = 'Не изменены'
@@ -167,7 +257,7 @@ export default function HandDistalMcpModal({
   onAddText,
   onClose
 }: HandDistalMcpModalProps): React.JSX.Element {
-  const [marks, setMarks] = useState<HandMarkerPointMarks>(EMPTY_HAND_MARKER_MARKS)
+  const [marks, setMarks] = useState<HandLevelMarkerMarks>(EMPTY_LEVEL_MARKER_MARKS)
   const [boneDestruction, setBoneDestruction] =
     useState<HandBoneDestruction>(DEFAULT_BONE_DESTRUCTION)
   const [osteoporosis, setOsteoporosis] = useState<readonly HandOsteoporosisOption[]>([])
@@ -178,11 +268,15 @@ export default function HandDistalMcpModal({
   }
 
   const setMark = (
-    section: HandMarkerMode,
+    level: HandJointLevel,
     point: HandMarkerPointId,
+    section: HandMarkerMode,
     grade: HandMarkerGrade | null
   ): void => {
-    setMarks((current) => ({ ...current, [point]: { ...current[point], [section]: grade } }))
+    setMarks((current) => ({
+      ...current,
+      [level]: { ...current[level], [point]: { ...current[level][point], [section]: grade } }
+    }))
   }
 
   // A joint holds one mark per section in the same slot, so each section reads back only its own
@@ -205,38 +299,36 @@ export default function HandDistalMcpModal({
   const isDeviationDegree = (grade: HandMarkerGrade): grade is HandDeviationDegree =>
     HAND_DEVIATION_DEGREES.some((option) => option === grade)
 
-  const addDescription = (): void => {
-    const jointSpaceNotes = HAND_JOINT_SPACE_POINT_IDS.flatMap(
-      (point): HandJointSpacePointNote[] => {
-        const grade = marks[point]['Суставные щели']
-        if (grade === null || !isJointSpaceGrade(grade)) return []
-        return [{ ...HAND_JOINT_SPACE_POINT_PLACES[point], grade }]
-      }
-    )
+  const levelNotes = (level: HandJointLevel): HandSectionNotes => {
+    const levelMarks = marks[level]
 
-    const jointSurfaceNotes = HAND_JOINT_SPACE_POINT_IDS.flatMap(
-      (point): HandJointSurfaceNote[] => {
-        const grade = marks[point]['Суставные поверхности']
-        if (grade === null || !isJointSurfaceGrade(grade)) return []
-        return [{ ...HAND_JOINT_SPACE_POINT_PLACES[point], grade }]
-      }
-    )
+    const jointSpace = HAND_JOINT_SPACE_POINT_IDS.flatMap((point): HandJointSpacePointNote[] => {
+      const grade = levelMarks[point]['Суставные щели']
+      if (grade === null || !isJointSpaceGrade(grade)) return []
+      return [{ ...HAND_JOINT_SPACE_POINT_PLACES[point], grade }]
+    })
 
-    const osteophyteNotes = HAND_JOINT_SPACE_POINT_IDS.flatMap((point): HandOsteophyteNote[] => {
-      const size = marks[point]['Остеофиты']
+    const jointSurfaces = HAND_JOINT_SPACE_POINT_IDS.flatMap((point): HandJointSurfaceNote[] => {
+      const grade = levelMarks[point]['Суставные поверхности']
+      if (grade === null || !isJointSurfaceGrade(grade)) return []
+      return [{ ...HAND_JOINT_SPACE_POINT_PLACES[point], grade }]
+    })
+
+    const osteophytes = HAND_JOINT_SPACE_POINT_IDS.flatMap((point): HandOsteophyteNote[] => {
+      const size = levelMarks[point]['Остеофиты']
       if (size === null || !isOsteophyteSize(size)) return []
       return [{ ...HAND_JOINT_SPACE_POINT_PLACES[point], size }]
     })
 
-    const cystNotes = HAND_JOINT_SPACE_POINT_IDS.flatMap((point): HandCystNote[] => {
-      const size = marks[point]['Кисты']
+    const cysts = HAND_JOINT_SPACE_POINT_IDS.flatMap((point): HandCystNote[] => {
+      const size = levelMarks[point]['Кисты']
       if (size === null || !isCystSize(size)) return []
       return [{ ...HAND_JOINT_SPACE_POINT_PLACES[point], size }]
     })
 
-    const deviationNotes = HAND_JOINT_SPACE_POINT_IDS.flatMap((point): HandDeviationNote[] => {
-      const direction = marks[point]['Девиация']
-      const degree = marks[point]['Степень девиации']
+    const deviations = HAND_JOINT_SPACE_POINT_IDS.flatMap((point): HandDeviationNote[] => {
+      const direction = levelMarks[point]['Девиация']
+      const degree = levelMarks[point]['Степень девиации']
       const pickedDirection =
         direction !== null && isDeviationDirection(direction) ? direction : null
       const pickedDegree = degree !== null && isDeviationDegree(degree) ? degree : null
@@ -252,23 +344,38 @@ export default function HandDistalMcpModal({
       ]
     })
 
-    // A marked section speaks for itself; while no joint is marked the window still adds the normal
-    // joint-space phrase it has always added, right after the card's sentences.
-    const sectionDescriptions = [
-      ...(jointSpaceNotes.length > 0 ? [handJointSpaceDescription(jointSpaceNotes)] : []),
-      ...(jointSurfaceNotes.length > 0 ? [handJointSurfacesDescription(jointSurfaceNotes)] : []),
-      ...(osteophyteNotes.length > 0 ? [handOsteophytesDescription(osteophyteNotes)] : []),
-      ...(cystNotes.length > 0 ? [handCystsDescription(cystNotes)] : []),
-      ...(deviationNotes.length > 0 ? [handDeviationsDescription(deviationNotes)] : [])
+    return { jointSpace, jointSurfaces, osteophytes, cysts, deviations }
+  }
+
+  const addDescription = (): void => {
+    const distal = levelNotes('ДМФС')
+    const proximal = levelNotes('ПМФС')
+
+    const distalSentences = [
+      ...(distal.jointSpace.length > 0
+        ? [handJointSpaceDescription(distal.jointSpace, 'ДМФС')]
+        : []),
+      ...sectionSentences(distal)
     ]
 
+    // The proximal joints repeat the sections under their own «ПМФС: …» sentence, and only once one of
+    // them is marked, so a window left on the distal joints alone keeps the text it has always added.
+    const proximalSentences = sectionSentences(proximal)
+    const proximalLine =
+      proximal.jointSpace.length > 0 || proximalSentences.length > 0
+        ? [handJointSpaceDescription(proximal.jointSpace, 'ПМФС'), ...proximalSentences].join(' ')
+        : null
+
+    // The window opens a new part of the protocol, so the general findings start one blank line below
+    // the existing text and each joint level takes a line of its own.
     onAddText(
       [
-        ...handGeneralDescription({ boneDestruction, osteoporosis, softTissues }),
-        ...(sectionDescriptions.length > 0
-          ? sectionDescriptions
-          : [HAND_JOINT_SPACE_NORMAL_DESCRIPTION])
-      ].join(' ')
+        `\n${handGeneralDescription({ boneDestruction, osteoporosis, softTissues }).join(' ')}`,
+        distalSentences.length > 0
+          ? distalSentences.join(' ')
+          : handJointSpaceNormalDescription('ДМФС'),
+        ...(proximalLine === null ? [] : [proximalLine])
+      ].join('\n')
     )
     onClose()
   }
@@ -345,12 +452,12 @@ export default function HandDistalMcpModal({
             />
           </div>
 
-          {HAND_MARKER_POINTS.map(({ point, label, position, align = 'start' }) => (
+          {HAND_MARKER_POINTS.map(({ level, point, label, position, align = 'start' }) => (
             <HandJointMarker
-              key={point}
+              key={`${level}-${point}`}
               label={label}
-              marks={marks[point]}
-              onChange={(section, grade) => setMark(section, point, grade)}
+              marks={marks[level][point]}
+              onChange={(section, grade) => setMark(level, point, section, grade)}
               className={position}
               align={align}
             />

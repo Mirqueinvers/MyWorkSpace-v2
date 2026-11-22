@@ -7,8 +7,12 @@ export const HAND_JOINT_SPACE_GRADE_OPTIONS = [
 
 export type HandJointSpaceGrade = (typeof HAND_JOINT_SPACE_GRADE_OPTIONS)[number]
 
-export const HAND_JOINT_SPACE_NORMAL_DESCRIPTION =
-  'ДМФС: суставные щели II–V пальцев обеих кистей не сужены.'
+export type HandJointLevel = 'ДМФС' | 'ПМФС'
+
+const NORMAL_JOINT_SPACE_SENTENCE = 'суставные щели II–V пальцев обеих кистей не сужены.'
+
+export const handJointSpaceNormalDescription = (level: HandJointLevel): string =>
+  `${level}: ${NORMAL_JOINT_SPACE_SENTENCE}`
 
 const GRADE_ADVERBS: Record<HandJointSpaceGrade, string> = {
   Незначительно: 'незначительно',
@@ -192,15 +196,18 @@ export const mergePlaces = <Note extends HandJointSpacePointPlace, Value>(
   return places
 }
 
-export function handJointSpaceDescription(notes: readonly HandJointSpacePointNote[]): string {
-  if (notes.length === 0) return HAND_JOINT_SPACE_NORMAL_DESCRIPTION
+export function handJointSpaceDescription(
+  notes: readonly HandJointSpacePointNote[],
+  level: HandJointLevel
+): string {
+  if (notes.length === 0) return handJointSpaceNormalDescription(level)
 
   const grades = [...new Set(notes.map((note) => note.grade))]
   const marksEverySite = notes.length === HAND_SIDES.length * HAND_FINGERS.length
 
   if (grades.length === 1 && marksEverySite) {
     return (
-      'ДМФС: суставные щели II–V пальцев обоих кистей ' +
+      `${level}: суставные щели II–V пальцев обоих кистей ` +
       `${GRADE_ADVERBS[grades[0]]} неравномерно сужены.`
     )
   }
@@ -214,7 +221,7 @@ export function handJointSpaceDescription(notes: readonly HandJointSpacePointNot
   })
 
   const sentence =
-    `ДМФС: суставные щели ${handsGenitive(notesHands, 'обеих кистей')} ` +
+    `${level}: суставные щели ${handsGenitive(notesHands, 'обеих кистей')} ` +
     `неравномерно сужены — ${gradeParts.join(', ')}`
 
   return marksEverySite
