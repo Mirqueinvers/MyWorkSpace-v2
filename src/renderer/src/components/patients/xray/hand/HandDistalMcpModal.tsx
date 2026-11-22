@@ -11,11 +11,14 @@ const HAND_MODES = ['Суставные щели', 'Суставные пове�
 
 type HandMode = (typeof HAND_MODES)[number]
 
-const JOINT_SPACE_GRADES = ['Незначительно', 'Умеренно', 'Выраженно', 'Резко'] as const
+const MARKER_GRADES = ['Незначительно', 'Умеренно', 'Выраженно', 'Резко'] as const
 
-type JointSpaceGrade = (typeof JOINT_SPACE_GRADES)[number]
+type MarkerGrade = (typeof MARKER_GRADES)[number]
 
-type JointSpacePointId =
+/** The modes that carry markers over the picture; the cyst tab has none yet. */
+type HandMarkerMode = Exclude<HandMode, 'Кисты'>
+
+type HandMarkerPointId =
   | 'rightSecond'
   | 'rightThird'
   | 'rightFourth'
@@ -25,9 +28,9 @@ type JointSpacePointId =
   | 'leftFourth'
   | 'leftFifth'
 
-type JointSpaceMarks = Record<JointSpacePointId, JointSpaceGrade | null>
+type HandMarkerMarks = Record<HandMarkerPointId, MarkerGrade | null>
 
-const EMPTY_JOINT_SPACE_MARKS: JointSpaceMarks = {
+const EMPTY_HAND_MARKER_MARKS: HandMarkerMarks = {
   rightSecond: null,
   rightThird: null,
   rightFourth: null,
@@ -38,58 +41,66 @@ const EMPTY_JOINT_SPACE_MARKS: JointSpaceMarks = {
   leftFifth: null
 }
 
-interface JointSpacePoint {
-  point: JointSpacePointId
-  label: string
+interface HandMarkerPoint {
+  point: HandMarkerPointId
+  /** Joint name in the genitive case: each mode prefixes it with its own noun. */
+  joint: string
   position: string
   align?: 'start' | 'end'
 }
 
+const HAND_MARKER_LABEL_PREFIX: Record<HandMarkerMode, string> = {
+  'Суставные щели': 'Суставная щель',
+  'Суставные поверхности': 'Суставная поверхность',
+  Остеофиты: 'Остеофит'
+}
+
 // Anchors are offsets from the middle of each half of the picture, one per joint: the II distal
 // interphalangeal joint sits 5.5 cm down and 2.2 cm inward, the III 6.3 cm down and 8 mm outward, the IV
-// 5.3 cm down and 3.15 cm outward, the V 3.3 cm down and 4.95 cm outward. Literal classes on purpose:
+// 5.3 cm down and 3.15 cm outward, the V 3.3 cm down and 4.95 cm outward. Every marker mode reuses the
+// same anchors, so a joint stays in one place whichever tab is open. Literal classes on purpose:
 // Tailwind cannot resolve a class name built at runtime.
-const JOINT_SPACE_POINTS: readonly JointSpacePoint[] = [
+const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
   {
     point: 'rightSecond',
-    label: 'Суставная щель II дистального межфалангового сустава правой кисти',
+    joint: 'II дистального межфалангового сустава правой кисти',
     position: 'top-[calc(50%_+_5.5cm)] left-[calc(25%_+_1.8cm)]'
   },
   {
     point: 'rightThird',
-    label: 'Суставная щель III дистального межфалангового сустава правой кисти',
+    joint: 'III дистального межфалангового сустава правой кисти',
     position: 'top-[calc(50%_+_6.3cm)] left-[calc(25%_-_8mm)]'
   },
   {
     point: 'rightFourth',
-    label: 'Суставная щель IV дистального межфалангового сустава правой кисти',
+    joint: 'IV дистального межфалангового сустава правой кисти',
     position: 'top-[calc(50%_+_5.3cm)] left-[calc(25%_-_3.15cm)]'
   },
   {
     point: 'rightFifth',
-    label: 'Суставная щель V дистального межфалангового сустава правой кисти',
+    joint: 'V дистального межфалангового сустава правой кисти',
     position: 'top-[calc(50%_+_3.3cm)] left-[calc(25%_-_4.95cm)]'
   },
   {
     point: 'leftSecond',
-    label: 'Суставная щель II дистального межфалангового сустава левой кисти',
+    joint: 'II дистального межфалангового сустава левой кисти',
     position: 'top-[calc(50%_+_5.5cm)] left-[calc(75%_-_1.8cm)]',
     align: 'end'
   },
   {
     point: 'leftThird',
-    label: 'Суставная щель III дистального межфалангового сустава левой кисти',
+    joint: 'III дистального межфалангового сустава левой кисти',
     position: 'top-[calc(50%_+_6.3cm)] left-[calc(75%_+_8mm)]'
   },
   {
     point: 'leftFourth',
-    label: 'Суставная щель IV дистального межфалангового сустава левой кисти',
+    joint: 'IV дистального межфалангового сустава левой кисти',
     position: 'top-[calc(50%_+_5.3cm)] left-[calc(75%_+_3.15cm)]',
     align: 'end'
   },
   {
     point: 'leftFifth',
-    label: 'Суставная щель V дистального межфалангового сустава левой кисти',
+    joint: 'V дистального межфалангового сустава левой кисти',
     position: 'top-[calc(50%_+_3.3cm)] left-[calc(75%_+_4.95cm)]',
     align: 'end'
   }
@@ -116,10 +127,20 @@ export default function HandDistalMcpModal({
   onClose
 }: HandDistalMcpModalProps): React.JSX.Element {
   const [mode, setMode] = useState<HandMode>(HAND_MODES[0])
-  const [jointSpaceMarks, setJointSpaceMarks] = useState<JointSpaceMarks>(EMPTY_JOINT_SPACE_MARKS)
+  const [marks, setMarks] = useState<Record<HandMarkerMode, HandMarkerMarks>>({
+    'Суставные щели': EMPTY_HAND_MARKER_MARKS,
+    'Суставные поверхности': EMPTY_HAND_MARKER_MARKS,
+    Остеофиты: EMPTY_HAND_MARKER_MARKS
+  })
 
-  const setJointSpaceMark = (point: JointSpacePointId, grade: JointSpaceGrade | null): void => {
-    setJointSpaceMarks((current) => ({ ...current, [point]: grade }))
+  const markerMode: HandMarkerMode | null = mode === 'Кисты' ? null : mode
+
+  const setMark = (
+    target: HandMarkerMode,
+    point: HandMarkerPointId,
+    grade: MarkerGrade | null
+  ): void => {
+    setMarks((current) => ({ ...current, [target]: { ...current[target], [point]: grade } }))
   }
 
   useEffect(() => {
@@ -197,14 +218,14 @@ export default function HandDistalMcpModal({
             />
           </div>
 
-          {mode === 'Суставные щели' &&
-            JOINT_SPACE_POINTS.map(({ point, label, position, align = 'start' }) => (
+          {markerMode !== null &&
+            HAND_MARKER_POINTS.map(({ point, joint, position, align = 'start' }) => (
               <MarkerSelect
-                key={point}
-                label={label}
-                options={JOINT_SPACE_GRADES}
-                value={jointSpaceMarks[point]}
-                onChange={(grade) => setJointSpaceMark(point, grade)}
+                key={`${markerMode}-${point}`}
+                label={`${HAND_MARKER_LABEL_PREFIX[markerMode]} ${joint}`}
+                options={MARKER_GRADES}
+                value={marks[markerMode][point]}
+                onChange={(grade) => setMark(markerMode, point, grade)}
                 className={position}
                 align={align}
               />
