@@ -12,11 +12,11 @@ interface FootJointPoint {
   position: string
 }
 
-// Anchors are offsets from the middle of each half of the picture. The metatarsophalangeal line runs
-// 3.5–4.2 cm down from it — the big toe's joint 4.4 cm inwards (its side is the medial one), the
-// others towards the lateral edge and a little higher, the big toe's interphalangeal joint 2.9 cm
-// below its own; the tarsometatarsal joints follow 6–7 cm further up, sloping towards the lateral
-// edge because the midfoot is narrower there. The mirrored half repeats them on the other side.
+// Anchors are offsets from the middle of each half of the picture: metatarsophalangeal joints 3.5–4.2 cm
+// down from it with the big toe's 4.4 cm inwards, its interphalangeal joint 2.9 cm below; the
+// tarsometatarsal ones 6–7 cm further up, sloping towards the lateral edge as the midfoot narrows; over
+// them the Chopart pair — talonavicular 3 cm above the third joint, calcaneocuboid 2 cm above the fifth
+// and half a centimetre inwards. The mirrored half repeats them on the other side.
 // Literal classes on purpose: Tailwind cannot resolve a class name built at runtime.
 const FOOT_JOINT_POINTS: readonly FootJointPoint[] = [
   {
@@ -64,6 +64,14 @@ const FOOT_JOINT_POINTS: readonly FootJointPoint[] = [
     position: 'top-[calc(50%_-_4.6cm)] left-[calc(25%_-_3.2cm)]'
   },
   {
+    label: 'Таранно-ладьевидный сустав правой стопы',
+    position: 'top-[calc(50%_-_5.7cm)] left-[calc(25%_+_0.2cm)]'
+  },
+  {
+    label: 'Пяточно-кубовидный сустав правой стопы',
+    position: 'top-[calc(50%_-_6.6cm)] left-[calc(25%_-_2.4cm)]'
+  },
+  {
     label: 'Плюсне-фаланговый сустав I пальца левой стопы',
     position: 'top-[calc(50%_+_3.5cm)] left-[calc(75%_-_4.4cm)]'
   },
@@ -106,6 +114,14 @@ const FOOT_JOINT_POINTS: readonly FootJointPoint[] = [
   {
     label: 'Предплюсне-плюсневый сустав V пальца левой стопы',
     position: 'top-[calc(50%_-_4.6cm)] left-[calc(75%_+_3.2cm)]'
+  },
+  {
+    label: 'Таранно-ладьевидный сустав левой стопы',
+    position: 'top-[calc(50%_-_5.7cm)] left-[calc(75%_-_0.2cm)]'
+  },
+  {
+    label: 'Пяточно-кубовидный сустав левой стопы',
+    position: 'top-[calc(50%_-_6.6cm)] left-[calc(75%_+_2.4cm)]'
   }
 ]
 
