@@ -1,5 +1,4 @@
 import {
-  handLevelFingersPrefix,
   mergePlaces,
   placesText,
   type HandJointSpacePointPlace,
@@ -16,10 +15,7 @@ export const HAND_JOINT_SURFACE_GRADE_OPTIONS = [
 
 export type HandJointSurfaceGrade = (typeof HAND_JOINT_SURFACE_GRADE_OPTIONS)[number]
 
-export const handJointSurfacesNormalDescription = (level: HandMarkedLevel): string =>
-  level === 'ЛЗС'
-    ? 'Замыкательные пластинки не изменены.'
-    : `Замыкательные пластинки ${handLevelFingersPrefix(level)}обеих кистей не изменены.`
+export const HAND_JOINT_SURFACES_NORMAL_DESCRIPTION = 'Замыкательные пластинки не изменены.'
 
 const SCLEROSIS_ADJECTIVES: Record<Exclude<HandJointSurfaceGrade, 'Эрозии'>, string> = {
   Незначительно: 'незначительный',
@@ -62,7 +58,7 @@ export function handJointSurfacesDescription(
   notes: readonly HandJointSurfaceNote[],
   level: HandMarkedLevel
 ): string {
-  if (notes.length === 0) return handJointSurfacesNormalDescription(level)
+  if (notes.length === 0) return HAND_JOINT_SURFACES_NORMAL_DESCRIPTION
 
   const grades = sclerosisGrades(notes)
   // The radiocarpal pair names no place, so its sentences end on the finding itself.

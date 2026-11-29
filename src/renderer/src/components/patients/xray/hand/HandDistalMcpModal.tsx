@@ -43,7 +43,7 @@ import {
   type HandOsteoporosisOption,
   type HandSoftTissues
 } from './description/general'
-import { HAND_DISTAL_MCP_NORMAL_DESCRIPTION } from './description/normal'
+import { handLevelNormalDescription } from './description/normal'
 import HandGeneralMarker from './HandGeneralMarker'
 import HandJointMarker, {
   type HandMarkerGrade,
@@ -480,53 +480,37 @@ export default function HandDistalMcpModal({
   }
 
   const addDescription = (): void => {
-    const distal = levelNotes('ДМФС')
-
-    const distalSentences = [
-      ...(distal.jointSpace.length > 0
-        ? [handJointSpaceDescription(distal.jointSpace, 'ДМФС')]
-        : []),
-      ...sectionSentences(distal, 'ДМФС')
-    ]
-
-    // The proximal levels and the thumb's own groups repeat the sections under their own «level: …»
-    // sentence, and only once one of their joints is marked, so a window left on the distal joints
-    // alone still gets its own block.
-    const levelLine = (level: HandJointLevel): string | null => {
+    // Every level takes a line of the block, a level left without a mark reading as the norm.
+    const levelLine = (level: HandJointLevel): string => {
       const notes = levelNotes(level)
       const sentences = sectionSentences(notes, level)
 
-      return notes.jointSpace.length === 0 && sentences.length === 0
-        ? null
-        : [handJointSpaceDescription(notes.jointSpace, level), ...sentences].join(' ')
-    }
-    const proximalLine = levelLine('ПМФС')
-    const metacarpalLine = levelLine('ПФС')
-    const thumbLine = levelLine('МФС I')
-    const carpalLine = levelLine('ЗПС I')
+      const block =
+        notes.jointSpace.length === 0 && notes.jointSurfaces.length === 0
+          ? handLevelNormalDescription(level)
+          : handJointSpaceDescription(notes.jointSpace, level)
 
-    // The radiocarpal pair always reports both of its sections, so a marked joint space never leaves
-    // the closing plates unmentioned.
+      return [block, ...sentences].join(' ')
+    }
+
+    // The radiocarpal pair always reports both of its sections.
     const wrist = levelNotes('ЛЗС')
-    const wristLine =
-      wrist.jointSpace.length === 0 && wrist.jointSurfaces.length === 0
-        ? null
-        : [
-            handJointSpaceDescription(wrist.jointSpace, 'ЛЗС'),
-            handJointSurfacesDescription(wrist.jointSurfaces, 'ЛЗС')
-          ].join(' ')
+    const wristLine = [
+      handJointSpaceDescription(wrist.jointSpace, 'ЛЗС'),
+      handJointSurfacesDescription(wrist.jointSurfaces, 'ЛЗС')
+    ].join(' ')
 
     // The window opens a new part of the protocol, so the general findings start one blank line below
     // the existing text and each joint level takes a line of its own.
     onAddText(
       [
         `\n${handGeneralDescription({ boneDestruction, osteoporosis, softTissues }).join(' ')}`,
-        distalSentences.length > 0 ? distalSentences.join(' ') : HAND_DISTAL_MCP_NORMAL_DESCRIPTION,
-        ...(proximalLine === null ? [] : [proximalLine]),
-        ...(metacarpalLine === null ? [] : [metacarpalLine]),
-        ...(thumbLine === null ? [] : [thumbLine]),
-        ...(carpalLine === null ? [] : [carpalLine]),
-        ...(wristLine === null ? [] : [wristLine])
+        levelLine('ДМФС'),
+        levelLine('ПМФС'),
+        levelLine('ПФС'),
+        levelLine('МФС I'),
+        levelLine('ЗПС I'),
+        wristLine
       ].join('\n')
     )
     onClose()

@@ -52,11 +52,18 @@ export const handLevelFingersText = (level: HandMarkedLevel): string =>
 export const handLevelFingersPrefix = (level: HandMarkedLevel): string =>
   LEVEL_FINGERS[level].length > 1 ? `${handLevelFingersText(level)} пальцев ` : ''
 
+/** The level's full name: the norm names the joints themselves, with no finger list to lean on. */
+const LEVEL_NAMES: Record<HandMarkedLevel, string> = {
+  ДМФС: 'Дистальные межфаланговые суставы',
+  ПМФС: 'Проксимальные межфаланговые суставы',
+  ПФС: 'Пястно-фаланговые суставы',
+  'МФС I': 'Межфаланговые суставы первых пальцев',
+  'ЗПС I': 'Запястно-пястные суставы первых пальцев',
+  ЛЗС: 'Луче-запястные суставы'
+}
+
 export const handJointSpaceNormalDescription = (level: HandMarkedLevel): string =>
-  level === 'ЛЗС'
-    ? `${handJointLevelLabel(level)}: суставные щели равномерной высоты.`
-    : `${handJointLevelLabel(level)}: суставные щели ${handLevelFingersPrefix(level)}` +
-      'обеих кистей не сужены.'
+  `${LEVEL_NAMES[level]}: суставные щели равномерной высоты, не сужены.`
 
 const GRADE_ADVERBS: Record<HandJointSpaceGrade, string> = {
   Незначительно: 'незначительно',
