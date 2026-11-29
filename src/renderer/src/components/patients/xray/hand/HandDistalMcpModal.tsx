@@ -334,7 +334,7 @@ const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
     level: 'ЛЗС',
     point: 'rightFirst',
     label: 'Луче-запястный сустав правой кисти',
-    position: 'top-[calc(50%_-_5.6cm)] left-[calc(25%_-_0.9cm)]',
+    position: 'top-[calc(50%_-_5.8cm)] left-[calc(25%_-_0.9cm)]',
     placement: 'down',
     sections: HAND_WRIST_SECTIONS
   },
@@ -342,7 +342,7 @@ const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
     level: 'ЛЗС',
     point: 'leftFirst',
     label: 'Луче-запястный сустав левой кисти',
-    position: 'top-[calc(50%_-_5.6cm)] left-[calc(75%_+_0.9cm)]',
+    position: 'top-[calc(50%_-_5.8cm)] left-[calc(75%_+_0.9cm)]',
     align: 'end',
     placement: 'down',
     sections: HAND_WRIST_SECTIONS
