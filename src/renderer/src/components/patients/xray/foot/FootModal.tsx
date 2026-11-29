@@ -12,18 +12,59 @@ interface FootJointPoint {
   position: string
 }
 
-// Anchors are offsets from the middle of each half of the picture: the first metatarsophalangeal
-// joint sits 5 cm down and 4 cm towards the middle of the window, its big toe being medial, so the
-// mirrored half carries the left foot's own one at the same distance on the other side.
-// Literal classes on purpose: Tailwind cannot resolve a class name built at runtime.
+// Anchors are offsets from the middle of each half of the picture: the metatarsophalangeal line runs
+// 3.5–3.7 cm down from it, the big toe's joint 4.4 cm inwards (its side is the medial one) and the
+// others 1.5–1.6 cm apart towards the lateral edge, the outer pairs a little higher, while the big
+// toe's interphalangeal joint lies 2.9 cm further down. The mirrored half repeats them on the other
+// side. Literal classes on purpose: Tailwind cannot resolve a class name built at runtime.
 const FOOT_JOINT_POINTS: readonly FootJointPoint[] = [
   {
     label: 'Плюсне-фаланговый сустав I пальца правой стопы',
     position: 'top-[calc(50%_+_3.5cm)] left-[calc(25%_+_4.4cm)]'
   },
   {
+    label: 'Плюсне-фаланговый сустав II пальца правой стопы',
+    position: 'top-[calc(50%_+_4.1cm)] left-[calc(25%_+_2cm)]'
+  },
+  {
+    label: 'Плюсне-фаланговый сустав III пальца правой стопы',
+    position: 'top-[calc(50%_+_4.2cm)] left-[calc(25%_+_0.4cm)]'
+  },
+  {
+    label: 'Плюсне-фаланговый сустав IV пальца правой стопы',
+    position: 'top-[calc(50%_+_3.6cm)] left-[calc(25%_-_1.15cm)]'
+  },
+  {
+    label: 'Плюсне-фаланговый сустав V пальца правой стопы',
+    position: 'top-[calc(50%_+_2.4cm)] left-[calc(25%_-_3.2cm)]'
+  },
+  {
+    label: 'Межфаланговый сустав I пальца правой стопы',
+    position: 'top-[calc(50%_+_6.4cm)] left-[calc(25%_+_5cm)]'
+  },
+  {
     label: 'Плюсне-фаланговый сустав I пальца левой стопы',
     position: 'top-[calc(50%_+_3.5cm)] left-[calc(75%_-_4.4cm)]'
+  },
+  {
+    label: 'Плюсне-фаланговый сустав II пальца левой стопы',
+    position: 'top-[calc(50%_+_4.1cm)] left-[calc(75%_-_2cm)]'
+  },
+  {
+    label: 'Плюсне-фаланговый сустав III пальца левой стопы',
+    position: 'top-[calc(50%_+_4.2cm)] left-[calc(75%_-_0.4cm)]'
+  },
+  {
+    label: 'Плюсне-фаланговый сустав IV пальца левой стопы',
+    position: 'top-[calc(50%_+_3.6cm)] left-[calc(75%_+_1.15cm)]'
+  },
+  {
+    label: 'Плюсне-фаланговый сустав V пальца левой стопы',
+    position: 'top-[calc(50%_+_2.4cm)] left-[calc(75%_+_3.2cm)]'
+  },
+  {
+    label: 'Межфаланговый сустав I пальца левой стопы',
+    position: 'top-[calc(50%_+_6.4cm)] left-[calc(75%_-_5cm)]'
   }
 ]
 
