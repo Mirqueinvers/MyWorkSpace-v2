@@ -4,6 +4,7 @@ import {
   footGeneralDescription,
   toggleOsteoporosisOption,
   type FootBoneDestruction,
+  type FootHalluxValgus,
   type FootOsteoporosisOption,
   type FootSoftTissues
 } from './description/general'
@@ -149,12 +150,15 @@ const lateralisationMarkClassName =
 
 const DEFAULT_BONE_DESTRUCTION: FootBoneDestruction = 'Не выявлены'
 
+const DEFAULT_HALLUX_VALGUS: FootHalluxValgus = 'Норма'
+
 const DEFAULT_SOFT_TISSUES: FootSoftTissues = 'Не изменены'
 
 export default function FootModal({ onAddText, onClose }: FootModalProps): React.JSX.Element {
   const [boneDestruction, setBoneDestruction] =
     useState<FootBoneDestruction>(DEFAULT_BONE_DESTRUCTION)
   const [osteoporosis, setOsteoporosis] = useState<readonly FootOsteoporosisOption[]>([])
+  const [halluxValgus, setHalluxValgus] = useState<FootHalluxValgus>(DEFAULT_HALLUX_VALGUS)
   const [softTissues, setSoftTissues] = useState<FootSoftTissues>(DEFAULT_SOFT_TISSUES)
 
   const toggleOsteoporosis = (option: FootOsteoporosisOption): void => {
@@ -164,7 +168,12 @@ export default function FootModal({ onAddText, onClose }: FootModalProps): React
   const addDescription = (): void => {
     // The window opens a new part of the protocol, so the block starts one blank line below the text.
     onAddText(
-      `\n${footGeneralDescription({ boneDestruction, osteoporosis, softTissues }).join(' ')}`
+      `\n${footGeneralDescription({
+        boneDestruction,
+        osteoporosis,
+        halluxValgus,
+        softTissues
+      }).join(' ')}`
     )
     onClose()
   }
@@ -211,6 +220,8 @@ export default function FootModal({ onAddText, onClose }: FootModalProps): React
             onBoneDestructionChange={setBoneDestruction}
             osteoporosis={osteoporosis}
             onOsteoporosisToggle={toggleOsteoporosis}
+            halluxValgus={halluxValgus}
+            onHalluxValgusChange={setHalluxValgus}
             softTissues={softTissues}
             onSoftTissuesChange={setSoftTissues}
             className="top-[calc(1.5rem_+_0.5cm)] left-1/2 z-20"

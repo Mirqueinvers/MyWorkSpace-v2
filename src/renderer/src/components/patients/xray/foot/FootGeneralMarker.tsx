@@ -3,9 +3,11 @@ import { MarkerFrame } from '../../../ui/MarkerSelect'
 import { MARKER_SIZE, closedRadiusClassName } from '../../../ui/markerGeometry'
 import {
   FOOT_BONE_DESTRUCTION_OPTIONS,
+  FOOT_HALLUX_VALGUS_OPTIONS,
   FOOT_OSTEOPOROSIS_OPTIONS,
   FOOT_SOFT_TISSUES_OPTIONS,
   type FootBoneDestruction,
+  type FootHalluxValgus,
   type FootOsteoporosisOption,
   type FootSoftTissues
 } from './description/general'
@@ -15,6 +17,8 @@ interface FootGeneralMarkerProps {
   onBoneDestructionChange: (value: FootBoneDestruction) => void
   osteoporosis: readonly FootOsteoporosisOption[]
   onOsteoporosisToggle: (option: FootOsteoporosisOption) => void
+  halluxValgus: FootHalluxValgus
+  onHalluxValgusChange: (value: FootHalluxValgus) => void
   softTissues: FootSoftTissues
   onSoftTissuesChange: (value: FootSoftTissues) => void
   className?: string
@@ -30,7 +34,7 @@ const PANEL_WIDTH = '26rem'
 // The panel's height is computed because it animates from the marker's capsule to the whole card,
 // and CSS cannot interpolate towards `auto`: these numbers are the classes below — the caption's
 // `0.62rem` line, the group's `gap-1`, the chips' `py-1` with `text-xs` and their two 1 px borders,
-// the `gap-2.5` between the three groups and the panel's `p-3` with its own borders. A mismatch clips.
+// the `gap-2.5` between the four groups and the panel's `p-3` with its own borders. A mismatch clips.
 const GROUP_CAPTION_HEIGHT = '0.62rem'
 const GROUP_CAPTION_GAP = '0.25rem'
 const CHIP_HEIGHT = '1.25rem'
@@ -40,8 +44,8 @@ const PANEL_PADDING = '1.5rem'
 const PANEL_BORDERS = '2px'
 
 const PANEL_HEIGHT =
-  `calc(3 * (${GROUP_CAPTION_HEIGHT} + ${GROUP_CAPTION_GAP} + ${CHIP_HEIGHT} + ${CHIP_BORDERS}) + ` +
-  `2 * ${GROUP_GAP} + ${PANEL_PADDING} + ${PANEL_BORDERS})`
+  `calc(4 * (${GROUP_CAPTION_HEIGHT} + ${GROUP_CAPTION_GAP} + ${CHIP_HEIGHT} + ${CHIP_BORDERS}) + ` +
+  `3 * ${GROUP_GAP} + ${PANEL_PADDING} + ${PANEL_BORDERS})`
 
 const chipClassName = (isPicked: boolean): string =>
   'min-w-0 flex-1 cursor-pointer rounded-md border px-2 py-1 text-xs leading-none whitespace-nowrap ' +
@@ -102,29 +106,33 @@ function ChoiceGroup<T extends string>({
 }
 
 /**
- * The general findings of both feet — bone destruction, osteoporosis and the soft tissues — under a
- * single marker on the seam between the two pictures, as the hands have them: those three groups
- * describe the whole shot, not a point of it.
+ * The general findings of both feet — bone destruction, osteoporosis, the first toes' axes and the
+ * soft tissues — under a single marker on the seam between the two pictures, as the hands have them:
+ * those groups describe the whole shot, not a point of it.
  */
 export default function FootGeneralMarker({
   boneDestruction,
   onBoneDestructionChange,
   osteoporosis,
   onOsteoporosisToggle,
+  halluxValgus,
+  onHalluxValgusChange,
   softTissues,
   onSoftTissuesChange,
   className = '',
   align = 'start'
 }: FootGeneralMarkerProps): React.JSX.Element {
-  // The first option of both lists is the norm, so an untouched marker keeps its plain look.
+  // The first option of every list is the norm, so an untouched marker keeps its plain look.
   const isUnmarked =
     boneDestruction === FOOT_BONE_DESTRUCTION_OPTIONS[0] &&
     osteoporosis.length === 0 &&
+    halluxValgus === FOOT_HALLUX_VALGUS_OPTIONS[0] &&
     softTissues === FOOT_SOFT_TISSUES_OPTIONS[0]
 
   const pickedSummary = [
     `Костно-деструктивные изменения: ${boneDestruction}`,
     `Остеопороз: ${osteoporosis.length === 0 ? 'не выявлен' : osteoporosis.join(', ')}`,
+    `Hallux valgus: ${halluxValgus}`,
     `Мягкие ткани: ${softTissues}`
   ].join('; ')
 
@@ -164,6 +172,12 @@ export default function FootGeneralMarker({
               options={FOOT_OSTEOPOROSIS_OPTIONS}
               isPicked={(option) => osteoporosis.includes(option)}
               onToggle={onOsteoporosisToggle}
+            />
+            <ChoiceGroup
+              caption="Hallux valgus"
+              options={FOOT_HALLUX_VALGUS_OPTIONS}
+              isPicked={(option) => option === halluxValgus}
+              onToggle={onHalluxValgusChange}
             />
             <ChoiceGroup
               caption="Мягкие ткани"

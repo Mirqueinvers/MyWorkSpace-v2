@@ -19,9 +19,14 @@ export const FOOT_SOFT_TISSUES_OPTIONS = ['Не изменены', 'Измене
 
 export type FootSoftTissues = (typeof FOOT_SOFT_TISSUES_OPTIONS)[number]
 
+export const FOOT_HALLUX_VALGUS_OPTIONS = ['Норма', 'Умеренно', 'Выраженно'] as const
+
+export type FootHalluxValgus = (typeof FOOT_HALLUX_VALGUS_OPTIONS)[number]
+
 export interface FootGeneralCharacteristics {
   boneDestruction: FootBoneDestruction
   osteoporosis: readonly FootOsteoporosisOption[]
+  halluxValgus: FootHalluxValgus
   softTissues: FootSoftTissues
 }
 
@@ -55,9 +60,16 @@ const SOFT_TISSUES_SENTENCES: Record<FootSoftTissues, string> = {
   Изменены: 'Определяются изменения параартикулярных мягких тканей.'
 }
 
+const HALLUX_VALGUS_SENTENCES: Record<FootHalluxValgus, string> = {
+  Норма: 'Оси первых пальцев не отклонены, соотношения в суставах стоп не нарушены.',
+  Умеренно: 'Определяется умеренная вальгусная деформация обеих стоп.',
+  Выраженно: 'Определяется выраженная вальгусная деформация обеих стоп.'
+}
+
 export function footGeneralDescription({
   boneDestruction,
   osteoporosis,
+  halluxValgus,
   softTissues
 }: FootGeneralCharacteristics): string[] {
   const levels = FOOT_OSTEOPOROSIS_LEVELS.filter((level) => osteoporosis.includes(level))
@@ -73,6 +85,7 @@ export function footGeneralDescription({
   return [
     BONE_DESTRUCTION_SENTENCES[boneDestruction],
     ...(osteoporosisSentence === null ? [] : [osteoporosisSentence]),
+    HALLUX_VALGUS_SENTENCES[halluxValgus],
     SOFT_TISSUES_SENTENCES[softTissues]
   ]
 }
