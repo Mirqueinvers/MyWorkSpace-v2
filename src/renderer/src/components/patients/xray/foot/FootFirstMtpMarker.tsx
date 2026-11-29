@@ -215,8 +215,9 @@ interface FootFirstMtpMarkerProps {
 }
 
 /**
- * The first metatarsophalangeal joint of one foot, picked section by section as in the hand window:
- * the six groups of `hand/HandJointMarker` over the same two-row grid, the chips being the foot's own.
+ * One metatarsophalangeal joint of one foot, picked section by section as in the hand window: the six
+ * groups of `hand/HandJointMarker` over the same two-row grid, the chips being the foot's own. The
+ * II–V joints share it with the big toes, their findings gathered into one block per group.
  */
 export default function FootFirstMtpMarker({
   label,

@@ -11,7 +11,7 @@ export const FOOT_FIRST_MTP_JOINT_SPACE_OPTIONS = [
 
 export type FootFirstMtpJointSpaceGrade = (typeof FOOT_FIRST_MTP_JOINT_SPACE_OPTIONS)[number]
 
-const JOINT_SPACE_ADVERBS: Record<FootFirstMtpJointSpaceGrade, string> = {
+export const JOINT_SPACE_ADVERBS: Record<FootFirstMtpJointSpaceGrade, string> = {
   Незначительно: 'незначительно',
   Умеренно: 'умеренно',
   Выраженно: 'выраженно',
@@ -27,9 +27,9 @@ export const FOOT_FIRST_MTP_JOINT_SURFACE_OPTIONS = [
 
 export type FootFirstMtpJointSurfaceGrade = (typeof FOOT_FIRST_MTP_JOINT_SURFACE_OPTIONS)[number]
 
-type SclerosisGrade = Exclude<FootFirstMtpJointSurfaceGrade, 'Эрозии'>
+export type SclerosisGrade = Exclude<FootFirstMtpJointSurfaceGrade, 'Эрозии'>
 
-const SCLEROSIS_ADJECTIVES: Record<SclerosisGrade, string> = {
+export const SCLEROSIS_ADJECTIVES: Record<SclerosisGrade, string> = {
   Незначительно: 'незначительный',
   Умеренно: 'умеренный',
   Выраженно: 'выраженный'
@@ -45,7 +45,7 @@ export const FOOT_FIRST_MTP_OSTEOPHYTE_OPTIONS = [
 export type FootFirstMtpOsteophyteSize = (typeof FOOT_FIRST_MTP_OSTEOPHYTE_OPTIONS)[number]
 
 /** The short form the block speaks with: `мелкие краевые остеофиты`, no millimetres. */
-const OSTEOPHYTE_ADJECTIVES: Record<FootFirstMtpOsteophyteSize, string> = {
+export const OSTEOPHYTE_ADJECTIVES: Record<FootFirstMtpOsteophyteSize, string> = {
   'Мелкие (до 0.5 мм)': 'мелкие',
   'Умеренные (до 1-1.5 мм)': 'умеренные',
   'Крупные (до 2-2.5 мм)': 'крупные',
@@ -64,7 +64,7 @@ export const FOOT_FIRST_MTP_DEVIATION_DIRECTIONS = ['Вальгусная', 'В�
 
 export type FootFirstMtpDeviationDirection = (typeof FOOT_FIRST_MTP_DEVIATION_DIRECTIONS)[number]
 
-const DEVIATION_DIRECTION_LABELS: Record<FootFirstMtpDeviationDirection, string> = {
+export const DEVIATION_DIRECTION_LABELS: Record<FootFirstMtpDeviationDirection, string> = {
   Вальгусная: 'вальгусная',
   Варусная: 'варусная'
 }
@@ -73,7 +73,7 @@ export const FOOT_FIRST_MTP_DEVIATION_DEGREES = ['Легкая', 'Умеренн
 
 export type FootFirstMtpDeviationDegree = (typeof FOOT_FIRST_MTP_DEVIATION_DEGREES)[number]
 
-const DEVIATION_DEGREE_LABELS: Record<FootFirstMtpDeviationDegree, string> = {
+export const DEVIATION_DEGREE_LABELS: Record<FootFirstMtpDeviationDegree, string> = {
   Легкая: 'легкая',
   Умеренная: 'умеренная',
   Выраженная: 'выраженная'
@@ -127,9 +127,11 @@ const SIDE_STARTS: Record<FootFirstMtpSide, string> = { right: 'Справа', l
 
 const NO_FINDINGS = 'без рентгенологических изменений'
 
-const EROSION_SINGULAR = 'центральная субхондральная эрозия с деформацией суставной поверхности'
+export const EROSION_SINGULAR =
+  'центральная субхондральная эрозия с деформацией суставной поверхности'
 
-const EROSION_PLURAL = 'центральные субхондральные эрозии с деформацией суставных поверхностей'
+export const EROSION_PLURAL =
+  'центральные субхондральные эрозии с деформацией суставных поверхностей'
 
 const CYSTS_IN_HEADS = 'единичные субхондральные кисты в головках первых плюсневых костей'
 
@@ -196,20 +198,26 @@ const pickedSide = <Value>(
 const surfaceKind = (signs: FootFirstMtpSideSigns): 'erosion' | SclerosisGrade | null =>
   signs.erosion ? 'erosion' : signs.sclerosis
 
-const sclerosisPhrase = (grade: SclerosisGrade): string =>
+export const sclerosisPhrase = (grade: SclerosisGrade): string =>
   `${SCLEROSIS_ADJECTIVES[grade]} субхондральный склероз замыкательных пластинок`
 
-const osteophytePhrase = (size: FootFirstMtpOsteophyteSize): string =>
+export const osteophytePhrase = (size: FootFirstMtpOsteophyteSize): string =>
   `${OSTEOPHYTE_ADJECTIVES[size]} краевые остеофиты`
 
-/** `выраженная вальгусная`, `вальгусная` or `выраженная` — whatever the side marks. */
-const deviationWords = (signs: FootFirstMtpSideSigns): string =>
+/** `выраженная вальгусная`, `вальгусная` or `выраженная` — whatever the joint marks. */
+export const deviationPhrase = (
+  direction: FootFirstMtpDeviationDirection | null,
+  degree: FootFirstMtpDeviationDegree | null
+): string =>
   [
-    signs.degree === null ? null : DEVIATION_DEGREE_LABELS[signs.degree],
-    signs.direction === null ? null : DEVIATION_DIRECTION_LABELS[signs.direction]
+    degree === null ? null : DEVIATION_DEGREE_LABELS[degree],
+    direction === null ? null : DEVIATION_DIRECTION_LABELS[direction]
   ]
     .filter((label) => label !== null)
     .join(' ')
+
+const deviationWords = (signs: FootFirstMtpSideSigns): string =>
+  deviationPhrase(signs.direction, signs.degree)
 
 interface FootFirstMtpFinding {
   text: string
