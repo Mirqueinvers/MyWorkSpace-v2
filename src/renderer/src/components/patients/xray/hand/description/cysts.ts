@@ -32,7 +32,8 @@ export interface HandCystNote extends HandJointSpacePointPlace {
 const LEVEL_BONE_HEADS: Record<HandJointLevel, { singular: string; plural: string }> = {
   ДМФС: { singular: 'средней фаланги', plural: 'средних фаланг' },
   ПМФС: { singular: 'основной фаланги', plural: 'основных фаланг' },
-  ПФС: { singular: 'пястной кости', plural: 'пястных костей' }
+  ПФС: { singular: 'пястной кости', plural: 'пястных костей' },
+  'МФС I': { singular: 'основной фаланги', plural: 'основных фаланг' }
 }
 
 /** One marked joint reads `в головке средней фаланги II пальца`, several `в головках … пальцев`. */

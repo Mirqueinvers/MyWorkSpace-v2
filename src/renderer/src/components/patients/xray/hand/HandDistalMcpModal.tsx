@@ -98,7 +98,8 @@ type HandLevelMarkerMarks = Record<HandJointLevel, HandMarkerPointMarks>
 const EMPTY_LEVEL_MARKER_MARKS: HandLevelMarkerMarks = {
   ДМФС: EMPTY_HAND_MARKER_MARKS,
   ПМФС: EMPTY_HAND_MARKER_MARKS,
-  ПФС: EMPTY_HAND_MARKER_MARKS
+  ПФС: EMPTY_HAND_MARKER_MARKS,
+  'МФС I': EMPTY_HAND_MARKER_MARKS
 }
 
 interface HandMarkerPoint {
@@ -120,7 +121,7 @@ interface HandMarkerPoint {
 // Literal classes on purpose: Tailwind cannot resolve a class name built at runtime.
 const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
   {
-    level: 'ДМФС',
+    level: 'МФС I',
     point: 'rightFirst',
     label: 'Межфаланговый сустав I пальца правой кисти',
     position: 'top-[calc(50%_-_1.1cm)] left-[calc(25%_+_5.3cm)]',
@@ -179,7 +180,7 @@ const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
     align: 'end'
   },
   {
-    level: 'ДМФС',
+    level: 'МФС I',
     point: 'leftFirst',
     label: 'Межфаланговый сустав I пальца левой кисти',
     position: 'top-[calc(50%_-_1.1cm)] left-[calc(75%_-_5.3cm)]',
@@ -447,9 +448,9 @@ export default function HandDistalMcpModal({
       ...sectionSentences(distal, 'ДМФС')
     ]
 
-    // The proximal levels repeat the sections under their own «level: …» sentence, and only once one
-    // of their joints is marked, so a window left on the distal joints alone keeps the text it has
-    // always added.
+    // The proximal levels and the thumb's own group repeat the sections under their own «level: …»
+    // sentence, and only once one of their joints is marked, so a window left on the distal joints
+    // alone keeps the text it has always added.
     const levelLine = (level: HandJointLevel): string | null => {
       const notes = levelNotes(level)
       const sentences = sectionSentences(notes, level)
@@ -460,6 +461,7 @@ export default function HandDistalMcpModal({
     }
     const proximalLine = levelLine('ПМФС')
     const metacarpalLine = levelLine('ПФС')
+    const thumbLine = levelLine('МФС I')
 
     // The window opens a new part of the protocol, so the general findings start one blank line below
     // the existing text and each joint level takes a line of its own.
@@ -470,7 +472,8 @@ export default function HandDistalMcpModal({
           ? distalSentences.join(' ')
           : handJointSpaceNormalDescription('ДМФС'),
         ...(proximalLine === null ? [] : [proximalLine]),
-        ...(metacarpalLine === null ? [] : [metacarpalLine])
+        ...(metacarpalLine === null ? [] : [metacarpalLine]),
+        ...(thumbLine === null ? [] : [thumbLine])
       ].join('\n')
     )
     onClose()

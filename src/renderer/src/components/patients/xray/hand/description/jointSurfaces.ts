@@ -1,5 +1,5 @@
 import {
-  handLevelFingersText,
+  handLevelFingersPrefix,
   handLevelSiteCount,
   mergePlaces,
   placesText,
@@ -18,7 +18,7 @@ export const HAND_JOINT_SURFACE_GRADE_OPTIONS = [
 export type HandJointSurfaceGrade = (typeof HAND_JOINT_SURFACE_GRADE_OPTIONS)[number]
 
 export const handJointSurfacesNormalDescription = (level: HandJointLevel): string =>
-  `Замыкательные пластинки ${handLevelFingersText(level)} пальцев обеих кистей не изменены.`
+  `Замыкательные пластинки ${handLevelFingersPrefix(level)}обеих кистей не изменены.`
 
 const SCLEROSIS_ADJECTIVES: Record<Exclude<HandJointSurfaceGrade, 'Эрозии'>, string> = {
   Незначительно: 'незначительный',
