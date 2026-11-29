@@ -1,10 +1,31 @@
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
+import FootJointMarker from './FootJointMarker'
 import footImage from '../../../../assets/foot/foot.jpg'
 
 interface FootModalProps {
   onClose: () => void
 }
+
+interface FootJointPoint {
+  label: string
+  position: string
+}
+
+// Anchors are offsets from the middle of each half of the picture: the first metatarsophalangeal
+// joint sits 5 cm down and 4 cm towards the middle of the window, its big toe being medial, so the
+// mirrored half carries the left foot's own one at the same distance on the other side.
+// Literal classes on purpose: Tailwind cannot resolve a class name built at runtime.
+const FOOT_JOINT_POINTS: readonly FootJointPoint[] = [
+  {
+    label: 'Плюсне-фаланговый сустав I пальца правой стопы',
+    position: 'top-[calc(50%_+_3.5cm)] left-[calc(25%_+_4.4cm)]'
+  },
+  {
+    label: 'Плюсне-фаланговый сустав I пальца левой стопы',
+    position: 'top-[calc(50%_+_3.5cm)] left-[calc(75%_-_4.4cm)]'
+  }
+]
 
 const closeButtonClassName =
   'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-sm leading-none ' +
@@ -69,6 +90,10 @@ export default function FootModal({ onClose }: FootModalProps): React.JSX.Elemen
               style={{ backgroundImage: `url(${footImage})` }}
             />
           </div>
+
+          {FOOT_JOINT_POINTS.map(({ label, position }) => (
+            <FootJointMarker key={label} label={label} className={position} />
+          ))}
         </div>
       </div>
     </div>,
