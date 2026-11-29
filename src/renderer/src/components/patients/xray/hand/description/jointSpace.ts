@@ -270,7 +270,5 @@ export function handJointSpaceDescription(
     `${handJointLevelLabel(level)}: суставные щели ${handsGenitive(notesHands, 'обеих кистей')} ` +
     `неравномерно сужены — ${gradeParts.join(', ')}`
 
-  return marksEverySite
-    ? `${sentence}.`
-    : `${sentence}; в остальных суставах высота суставных щелей сохранена.`
+  return `${sentence}.`
 }

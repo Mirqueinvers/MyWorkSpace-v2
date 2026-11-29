@@ -1,6 +1,5 @@
 import {
   handLevelFingersPrefix,
-  handLevelSiteCount,
   mergePlaces,
   placesText,
   type HandJointLevel,
@@ -63,8 +62,6 @@ export function handJointSurfacesDescription(
 ): string {
   if (notes.length === 0) return handJointSurfacesNormalDescription(level)
 
-  const marksEverySite = notes.length === handLevelSiteCount(level)
-  const untouchedTail = '; в остальных суставах замыкательные пластинки не изменены.'
   const grades = sclerosisGrades(notes)
   const sentences: string[] = []
 
@@ -93,5 +90,5 @@ export function handJointSurfacesDescription(
     )
   }
 
-  return sentences.join('. ') + (marksEverySite ? '.' : untouchedTail)
+  return `${sentences.join('. ')}.`
 }
