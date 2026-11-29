@@ -118,9 +118,8 @@ interface HandMarkerPoint {
 // IV 5.3 cm down and 3.15 cm outward, the V 3.3 cm down and 4.95 cm outward; every proximal joint lies
 // 2 cm above the distal one of the same finger, every metacarpal 3 cm above the proximal one, the
 // I metacarpal 4 cm above and 4 cm inward of the II, the I interphalangeal joint 1.5 cm down and
-// 1.5 cm outward of that metacarpal one, and the I carpometacarpal joint 1.5 cm up and 2.5 cm outward
-// of it. One marker carries every section of its joint; the two outermost ones — the carpometacarpal
-// ones — unfold their panel inwards, as opened outwards it would leave the window at a narrow width.
+// 1.5 cm outward of that metacarpal one, and the I carpometacarpal joint 1.5 cm up and 2.7 cm towards
+// the fingers. One marker carries every section of its joint.
 // Literal classes on purpose: Tailwind cannot resolve a class name built at runtime.
 const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
   {
@@ -314,7 +313,6 @@ const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
     point: 'rightFirst',
     label: 'Запястно-пястный сустав I пальца правой кисти',
     position: 'top-[calc(50%_-_4.1cm)] left-[calc(25%_+_1.1cm)]',
-    align: 'end',
     placement: 'down'
   },
   {
@@ -322,6 +320,7 @@ const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
     point: 'leftFirst',
     label: 'Запястно-пястный сустав I пальца левой кисти',
     position: 'top-[calc(50%_-_4.1cm)] left-[calc(75%_-_1.1cm)]',
+    align: 'end',
     placement: 'down'
   }
 ]
