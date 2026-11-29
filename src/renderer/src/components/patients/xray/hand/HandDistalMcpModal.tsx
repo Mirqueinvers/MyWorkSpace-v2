@@ -5,7 +5,6 @@ import {
   HAND_JOINT_SPACE_POINT_IDS,
   HAND_JOINT_SPACE_POINT_PLACES,
   handJointSpaceDescription,
-  handJointSpaceNormalDescription,
   type HandJointLevel,
   type HandMarkedLevel,
   type HandJointSpaceGrade,
@@ -44,6 +43,7 @@ import {
   type HandOsteoporosisOption,
   type HandSoftTissues
 } from './description/general'
+import { HAND_DISTAL_MCP_NORMAL_DESCRIPTION } from './description/normal'
 import HandGeneralMarker from './HandGeneralMarker'
 import HandJointMarker, {
   type HandMarkerGrade,
@@ -491,7 +491,7 @@ export default function HandDistalMcpModal({
 
     // The proximal levels and the thumb's own groups repeat the sections under their own «level: …»
     // sentence, and only once one of their joints is marked, so a window left on the distal joints
-    // alone keeps the text it has always added.
+    // alone still gets its own block.
     const levelLine = (level: HandJointLevel): string | null => {
       const notes = levelNotes(level)
       const sentences = sectionSentences(notes, level)
@@ -521,9 +521,7 @@ export default function HandDistalMcpModal({
     onAddText(
       [
         `\n${handGeneralDescription({ boneDestruction, osteoporosis, softTissues }).join(' ')}`,
-        distalSentences.length > 0
-          ? distalSentences.join(' ')
-          : handJointSpaceNormalDescription('ДМФС'),
+        distalSentences.length > 0 ? distalSentences.join(' ') : HAND_DISTAL_MCP_NORMAL_DESCRIPTION,
         ...(proximalLine === null ? [] : [proximalLine]),
         ...(metacarpalLine === null ? [] : [metacarpalLine]),
         ...(thumbLine === null ? [] : [thumbLine]),
