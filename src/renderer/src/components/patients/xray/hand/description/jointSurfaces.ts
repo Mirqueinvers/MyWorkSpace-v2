@@ -2,8 +2,8 @@ import {
   handLevelFingersPrefix,
   mergePlaces,
   placesText,
-  type HandJointLevel,
   type HandJointSpacePointPlace,
+  type HandMarkedLevel,
   type HandPlace
 } from './jointSpace'
 
@@ -16,8 +16,10 @@ export const HAND_JOINT_SURFACE_GRADE_OPTIONS = [
 
 export type HandJointSurfaceGrade = (typeof HAND_JOINT_SURFACE_GRADE_OPTIONS)[number]
 
-export const handJointSurfacesNormalDescription = (level: HandJointLevel): string =>
-  `Замыкательные пластинки ${handLevelFingersPrefix(level)}обеих кистей не изменены.`
+export const handJointSurfacesNormalDescription = (level: HandMarkedLevel): string =>
+  level === 'ЛЗС'
+    ? 'Замыкательные пластинки не изменены.'
+    : `Замыкательные пластинки ${handLevelFingersPrefix(level)}обеих кистей не изменены.`
 
 const SCLEROSIS_ADJECTIVES: Record<Exclude<HandJointSurfaceGrade, 'Эрозии'>, string> = {
   Незначительно: 'незначительный',
@@ -58,23 +60,23 @@ const erosionBackground = (grades: readonly SclerosisGrade[]): string =>
 
 export function handJointSurfacesDescription(
   notes: readonly HandJointSurfaceNote[],
-  level: HandJointLevel
+  level: HandMarkedLevel
 ): string {
   if (notes.length === 0) return handJointSurfacesNormalDescription(level)
 
   const grades = sclerosisGrades(notes)
+  // The radiocarpal pair names no place, so its sentences end on the finding itself.
+  const placeSuffix = (grade: HandJointSurfaceGrade): string =>
+    level === 'ЛЗС' ? '' : ` ${placesText(placesOfGrade(grade, notes), 'обеих кистей')}`
   const sentences: string[] = []
 
   if (grades.length === 1) {
     sentences.push(
       `Определяется ${SCLEROSIS_ADJECTIVES[grades[0]]} субхондральный склероз ` +
-        `замыкательных пластинок ${placesText(placesOfGrade(grades[0], notes), 'обеих кистей')}`
+        `замыкательных пластинок${placeSuffix(grades[0])}`
     )
   } else if (grades.length > 1) {
-    const gradeParts = grades.map(
-      (grade) =>
-        `${SCLEROSIS_ADJECTIVES[grade]} ${placesText(placesOfGrade(grade, notes), 'обеих кистей')}`
-    )
+    const gradeParts = grades.map((grade) => `${SCLEROSIS_ADJECTIVES[grade]}${placeSuffix(grade)}`)
 
     sentences.push(
       'Определяется субхондральный склероз замыкательных пластинок различной степени — ' +
@@ -85,8 +87,7 @@ export function handJointSurfacesDescription(
   if (notes.some((note) => note.grade === 'Эрозии')) {
     sentences.push(
       `На фоне ${erosionBackground(grades)} субхондрального склероза определяется центральная ` +
-        'субхондральная эрозия с деформацией суставной поверхности ' +
-        placesText(placesOfGrade('Эрозии', notes), 'обеих кистей')
+        `субхондральная эрозия с деформацией суставной поверхности${placeSuffix('Эрозии')}`
     )
   }
 

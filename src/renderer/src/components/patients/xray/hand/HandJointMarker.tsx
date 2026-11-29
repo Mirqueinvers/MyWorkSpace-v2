@@ -132,6 +132,11 @@ const PANEL_HEIGHT =
   `max(${sectionHeight(HAND_OSTEOPHYTE_OPTIONS.length)}, ${DEVIATION_COLUMN_HEIGHT}) + ` +
   `2 * ${PANEL_PADDING} + ${PANEL_CHROME})`
 
+/** A joint asking for fewer sections keeps one row, the tallest of them setting the height. */
+const singleRowHeight = (sections: readonly HandMarkerSection[]): string =>
+  `calc(${sectionHeight(Math.max(...sections.map(({ grades }) => grades.length)))} + ` +
+  `2 * ${PANEL_PADDING} + ${PANEL_CHROME})`
+
 const panelClassName = (
   open: boolean,
   align: 'start' | 'end',
@@ -218,6 +223,8 @@ interface HandJointMarkerProps {
   align?: 'start' | 'end'
   /** Which way the panel unfolds; `up` unless the joint sits above the middle of the picture. */
   placement?: HandMarkerPlacement
+  /** All six sections unless the joint holds fewer: the radiocarpal pair offers two. */
+  sections?: readonly HandMarkerMode[]
 }
 
 /**
@@ -225,7 +232,7 @@ interface HandJointMarkerProps {
  * where the joint is instead of in a switcher above the picture: the captions «Суставные щели»,
  * «Суставные поверхности», «Остеофиты», «Кисты», «Девиация», «Степень девиации» head the groups.
  * They share a grid of two rows, which keeps the panel short enough to unfold inside the picture
- * even in a window of the default height.
+ * even in a window of the default height; a joint holding fewer sections keeps a single row.
  */
 export default function HandJointMarker({
   label,
@@ -233,14 +240,25 @@ export default function HandJointMarker({
   onChange,
   className = '',
   align = 'start',
-  placement = 'up'
+  placement = 'up',
+  sections: requestedModes
 }: HandJointMarkerProps): React.JSX.Element {
-  const pickedSummary = HAND_MARKER_SECTIONS.flatMap(({ caption, mode }) => {
-    const grade = marks[mode]
-    return grade === null ? [] : [`${caption}: ${grade}`]
-  }).join('; ')
+  const sections =
+    requestedModes === undefined
+      ? HAND_MARKER_SECTIONS
+      : HAND_MARKER_SECTIONS.filter(({ mode }) => requestedModes.includes(mode))
 
-  const isPicked = HAND_MARKER_SECTIONS.some(({ mode }) => marks[mode] !== null)
+  const pickedSummary = sections
+    .flatMap(({ caption, mode }) => {
+      const grade = marks[mode]
+      return grade === null ? [] : [`${caption}: ${grade}`]
+    })
+    .join('; ')
+
+  const isPicked = sections.some(({ mode }) => marks[mode] !== null)
+
+  const panelHeight =
+    sections.length === HAND_MARKER_SECTIONS.length ? PANEL_HEIGHT : singleRowHeight(sections)
 
   return (
     <MarkerFrame
@@ -258,30 +276,51 @@ export default function HandJointMarker({
           className={panelClassName(open, align, placement)}
           style={{
             width: open ? PANEL_WIDTH : MARKER_SIZE.default.width,
-            height: open ? PANEL_HEIGHT : MARKER_SIZE.default.height
+            height: open ? panelHeight : MARKER_SIZE.default.height
           }}
         >
-          <HandMarkerSectionCell section={JOINT_SPACE_SECTION} marks={marks} onChange={onChange} />
-          <HandMarkerSectionCell
-            section={JOINT_SURFACES_SECTION}
-            marks={marks}
-            onChange={onChange}
-          />
-          <HandMarkerSectionCell section={CYSTS_SECTION} marks={marks} onChange={onChange} />
-          <HandMarkerSectionCell
-            section={OSTEOPHYTES_SECTION}
-            marks={marks}
-            onChange={onChange}
-            className="col-span-2"
-          />
-          <div className="flex min-w-0 flex-col gap-2">
-            <HandMarkerSectionCell section={DEVIATION_SECTION} marks={marks} onChange={onChange} />
-            <HandMarkerSectionCell
-              section={DEVIATION_DEGREE_SECTION}
-              marks={marks}
-              onChange={onChange}
-            />
-          </div>
+          {sections.length === HAND_MARKER_SECTIONS.length ? (
+            <>
+              <HandMarkerSectionCell
+                section={JOINT_SPACE_SECTION}
+                marks={marks}
+                onChange={onChange}
+              />
+              <HandMarkerSectionCell
+                section={JOINT_SURFACES_SECTION}
+                marks={marks}
+                onChange={onChange}
+              />
+              <HandMarkerSectionCell section={CYSTS_SECTION} marks={marks} onChange={onChange} />
+              <HandMarkerSectionCell
+                section={OSTEOPHYTES_SECTION}
+                marks={marks}
+                onChange={onChange}
+                className="col-span-2"
+              />
+              <div className="flex min-w-0 flex-col gap-2">
+                <HandMarkerSectionCell
+                  section={DEVIATION_SECTION}
+                  marks={marks}
+                  onChange={onChange}
+                />
+                <HandMarkerSectionCell
+                  section={DEVIATION_DEGREE_SECTION}
+                  marks={marks}
+                  onChange={onChange}
+                />
+              </div>
+            </>
+          ) : (
+            sections.map((section) => (
+              <HandMarkerSectionCell
+                key={section.mode}
+                section={section}
+                marks={marks}
+                onChange={onChange}
+              />
+            ))
+          )}
         </div>
       )}
     </MarkerFrame>

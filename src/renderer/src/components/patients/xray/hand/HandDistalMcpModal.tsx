@@ -7,6 +7,7 @@ import {
   handJointSpaceDescription,
   handJointSpaceNormalDescription,
   type HandJointLevel,
+  type HandMarkedLevel,
   type HandJointSpaceGrade,
   type HandJointSpacePointNote
 } from './description/jointSpace'
@@ -44,7 +45,6 @@ import {
   type HandSoftTissues
 } from './description/general'
 import HandGeneralMarker from './HandGeneralMarker'
-import { MARKER_SIZE } from '../../../ui/markerGeometry'
 import HandJointMarker, {
   type HandMarkerGrade,
   type HandMarkerMode,
@@ -94,24 +94,29 @@ const EMPTY_HAND_MARKER_MARKS: HandMarkerPointMarks = {
   leftFifth: EMPTY_SECTION_MARKS
 }
 
-type HandLevelMarkerMarks = Record<HandJointLevel, HandMarkerPointMarks>
+type HandLevelMarkerMarks = Record<HandMarkedLevel, HandMarkerPointMarks>
 
 const EMPTY_LEVEL_MARKER_MARKS: HandLevelMarkerMarks = {
   ДМФС: EMPTY_HAND_MARKER_MARKS,
   ПМФС: EMPTY_HAND_MARKER_MARKS,
   ПФС: EMPTY_HAND_MARKER_MARKS,
   'МФС I': EMPTY_HAND_MARKER_MARKS,
-  'ЗПС I': EMPTY_HAND_MARKER_MARKS
+  'ЗПС I': EMPTY_HAND_MARKER_MARKS,
+  ЛЗС: EMPTY_HAND_MARKER_MARKS
 }
 
+/** The radiocarpal joints are described by their joint space and their closing plates only. */
+const HAND_WRIST_SECTIONS: readonly HandMarkerMode[] = ['Суставные щели', 'Суставные поверхности']
+
 interface HandMarkerPoint {
-  level: HandJointLevel
+  level: HandMarkedLevel
   point: HandMarkerPointId
   label: string
   position: string
   align?: 'start' | 'end'
   /** `up` for every joint but the thumb's, which sit above the picture's middle. */
   placement?: HandMarkerPlacement
+  sections?: readonly HandMarkerMode[]
 }
 
 // Anchors are offsets from the middle of each half of the picture, one per joint: the II distal
@@ -119,8 +124,9 @@ interface HandMarkerPoint {
 // IV 5.3 cm down and 3.15 cm outward, the V 3.3 cm down and 4.95 cm outward; every proximal joint lies
 // 2 cm above the distal one of the same finger, every metacarpal 3 cm above the proximal one, the
 // I metacarpal 4 cm above and 4 cm inward of the II, the I interphalangeal joint 1.5 cm down and
-// 1.5 cm outward of that metacarpal one, and the I carpometacarpal joint 1.5 cm up and 2.7 cm towards
-// the fingers. One marker carries every section of its joint.
+// 1.5 cm outward of that metacarpal one, the I carpometacarpal joint 1.5 cm up and 2.7 cm towards
+// the fingers, and the radiocarpal one 1.5 cm further up and 2 cm outward of that. One marker carries
+// every section of its joint, or the few the joint holds.
 // Literal classes on purpose: Tailwind cannot resolve a class name built at runtime.
 const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
   {
@@ -323,14 +329,24 @@ const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
     position: 'top-[calc(50%_-_4.1cm)] left-[calc(75%_-_1.1cm)]',
     align: 'end',
     placement: 'down'
+  },
+  {
+    level: 'ЛЗС',
+    point: 'rightFirst',
+    label: 'Луче-запястный сустав правой кисти',
+    position: 'top-[calc(50%_-_5.6cm)] left-[calc(25%_-_0.9cm)]',
+    placement: 'down',
+    sections: HAND_WRIST_SECTIONS
+  },
+  {
+    level: 'ЛЗС',
+    point: 'leftFirst',
+    label: 'Луче-запястный сустав левой кисти',
+    position: 'top-[calc(50%_-_5.6cm)] left-[calc(75%_+_0.9cm)]',
+    align: 'end',
+    placement: 'down',
+    sections: HAND_WRIST_SECTIONS
   }
-]
-
-// The joint 1.5 cm above and 2 cm outward of the thumb's carpometacarpal one, drawn as a plain circle
-// until its description is written: it carries no sections, so it neither picks a mark nor adds text.
-const HAND_EMPTY_MARKER_POINTS: readonly string[] = [
-  'top-[calc(50%_-_5.6cm)] left-[calc(25%_-_0.9cm)]',
-  'top-[calc(50%_-_5.6cm)] left-[calc(75%_+_0.9cm)]'
 ]
 
 const closeButtonClassName =
@@ -384,7 +400,7 @@ export default function HandDistalMcpModal({
   }
 
   const setMark = (
-    level: HandJointLevel,
+    level: HandMarkedLevel,
     point: HandMarkerPointId,
     section: HandMarkerMode,
     grade: HandMarkerGrade | null
@@ -415,7 +431,7 @@ export default function HandDistalMcpModal({
   const isDeviationDegree = (grade: HandMarkerGrade): grade is HandDeviationDegree =>
     HAND_DEVIATION_DEGREES.some((option) => option === grade)
 
-  const levelNotes = (level: HandJointLevel): HandSectionNotes => {
+  const levelNotes = (level: HandMarkedLevel): HandSectionNotes => {
     const levelMarks = marks[level]
 
     const jointSpace = HAND_JOINT_SPACE_POINT_IDS.flatMap((point): HandJointSpacePointNote[] => {
@@ -489,6 +505,17 @@ export default function HandDistalMcpModal({
     const thumbLine = levelLine('МФС I')
     const carpalLine = levelLine('ЗПС I')
 
+    // The radiocarpal pair always reports both of its sections, so a marked joint space never leaves
+    // the closing plates unmentioned.
+    const wrist = levelNotes('ЛЗС')
+    const wristLine =
+      wrist.jointSpace.length === 0 && wrist.jointSurfaces.length === 0
+        ? null
+        : [
+            handJointSpaceDescription(wrist.jointSpace, 'ЛЗС'),
+            handJointSurfacesDescription(wrist.jointSurfaces, 'ЛЗС')
+          ].join(' ')
+
     // The window opens a new part of the protocol, so the general findings start one blank line below
     // the existing text and each joint level takes a line of its own.
     onAddText(
@@ -500,7 +527,8 @@ export default function HandDistalMcpModal({
         ...(proximalLine === null ? [] : [proximalLine]),
         ...(metacarpalLine === null ? [] : [metacarpalLine]),
         ...(thumbLine === null ? [] : [thumbLine]),
-        ...(carpalLine === null ? [] : [carpalLine])
+        ...(carpalLine === null ? [] : [carpalLine]),
+        ...(wristLine === null ? [] : [wristLine])
       ].join('\n')
     )
     onClose()
@@ -579,7 +607,7 @@ export default function HandDistalMcpModal({
           </div>
 
           {HAND_MARKER_POINTS.map(
-            ({ level, point, label, position, align = 'start', placement = 'up' }) => (
+            ({ level, point, label, position, align = 'start', placement = 'up', sections }) => (
               <HandJointMarker
                 key={`${level}-${point}`}
                 label={label}
@@ -588,21 +616,10 @@ export default function HandDistalMcpModal({
                 className={position}
                 align={align}
                 placement={placement}
+                sections={sections}
               />
             )
           )}
-
-          {HAND_EMPTY_MARKER_POINTS.map((position) => (
-            <span
-              key={position}
-              aria-hidden="true"
-              className={
-                'pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 ' +
-                `rounded-full bg-sky-400/30 ${position}`
-              }
-              style={{ width: MARKER_SIZE.default.width, height: MARKER_SIZE.default.height }}
-            />
-          ))}
         </div>
       </div>
     </div>,

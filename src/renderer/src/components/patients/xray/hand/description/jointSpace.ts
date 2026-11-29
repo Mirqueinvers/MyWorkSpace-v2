@@ -9,42 +9,54 @@ export type HandJointSpaceGrade = (typeof HAND_JOINT_SPACE_GRADE_OPTIONS)[number
 
 export type HandJointLevel = 'ДМФС' | 'ПМФС' | 'ПФС' | 'МФС I' | 'ЗПС I'
 
+/** The radiocarpal joints: one per hand, so no finger of a level's own. */
+export type HandWristLevel = 'ЛЗС'
+
+/** Every level the hand window marks on the picture. */
+export type HandMarkedLevel = HandJointLevel | HandWristLevel
+
 /**
  * The fingers a level covers: the interphalangeal joints start at the II finger, while the thumb's
- * interphalangeal and carpometacarpal joints get a level of their own each.
+ * interphalangeal and carpometacarpal joints get a level of their own each — and the radiocarpal one
+ * covers none, a hand holding a single such joint.
  */
-const LEVEL_FINGERS: Record<HandJointLevel, readonly HandFinger[]> = {
+const LEVEL_FINGERS: Record<HandMarkedLevel, readonly HandFinger[]> = {
   ДМФС: [2, 3, 4, 5],
   ПМФС: [2, 3, 4, 5],
   ПФС: [1, 2, 3, 4, 5],
   'МФС I': [1],
-  'ЗПС I': [1]
+  'ЗПС I': [1],
+  ЛЗС: []
 }
 
 /** The heading a level's sentence opens with; the thumb's levels spell their joints out in full. */
-const LEVEL_LABELS: Record<HandJointLevel, string> = {
+const LEVEL_LABELS: Record<HandMarkedLevel, string> = {
   ДМФС: 'ДМФС',
   ПМФС: 'ПМФС',
   ПФС: 'ПФС',
   'МФС I': 'Межфаланговые суставы первых пальцев',
-  'ЗПС I': 'Запястно-пястные суставы первых пальцев'
+  'ЗПС I': 'Запястно-пястные суставы первых пальцев',
+  ЛЗС: 'Луче-запястные суставы'
 }
 
-export const handJointLevelLabel = (level: HandJointLevel): string => LEVEL_LABELS[level]
+export const handJointLevelLabel = (level: HandMarkedLevel): string => LEVEL_LABELS[level]
 
 /** `II–V` for ДМФС and ПМФС, `I–V` for ПФС: the fingers a level covers. */
-export const handLevelFingersText = (level: HandJointLevel): string =>
+export const handLevelFingersText = (level: HandMarkedLevel): string =>
   fingerLevels(LEVEL_FINGERS[level])
 
 /**
- * `II–V пальцев ` in front of «обеих кистей» — empty for the thumb's levels, one joint per hand and a
- * heading that already names it.
+ * `II–V пальцев ` in front of «обеих кистей» — empty for the thumb's levels and the radiocarpal one,
+ * one joint per hand and a heading that already names it.
  */
-export const handLevelFingersPrefix = (level: HandJointLevel): string =>
-  LEVEL_FINGERS[level].length === 1 ? '' : `${handLevelFingersText(level)} пальцев `
+export const handLevelFingersPrefix = (level: HandMarkedLevel): string =>
+  LEVEL_FINGERS[level].length > 1 ? `${handLevelFingersText(level)} пальцев ` : ''
 
-export const handJointSpaceNormalDescription = (level: HandJointLevel): string =>
-  `${handJointLevelLabel(level)}: суставные щели ${handLevelFingersPrefix(level)}обеих кистей не сужены.`
+export const handJointSpaceNormalDescription = (level: HandMarkedLevel): string =>
+  level === 'ЛЗС'
+    ? `${handJointLevelLabel(level)}: суставные щели равномерной высоты.`
+    : `${handJointLevelLabel(level)}: суставные щели ${handLevelFingersPrefix(level)}` +
+      'обеих кистей не сужены.'
 
 const GRADE_ADVERBS: Record<HandJointSpaceGrade, string> = {
   Незначительно: 'незначительно',
@@ -62,7 +74,7 @@ export const HAND_SIDES: readonly HandSide[] = ['right', 'left']
 export const HAND_FINGERS: readonly HandFinger[] = [1, 2, 3, 4, 5]
 
 /** 8 joints on ДМФС and ПМФС, 10 on ПФС, 2 on each thumb level: notes that mark every joint. */
-export const handLevelSiteCount = (level: HandJointLevel): number =>
+export const handLevelSiteCount = (level: HandMarkedLevel): number =>
   HAND_SIDES.length * LEVEL_FINGERS[level].length
 
 const FINGER_NUMERALS: Record<HandFinger, string> = {
@@ -244,11 +256,24 @@ export const mergePlaces = <Note extends HandJointSpacePointPlace, Value>(
   return places
 }
 
+/**
+ * No place at all: `Луче-запястные суставы: суставные щели незначительно неравномерно сужены.`
+ */
+const handWristJointSpaceDescription = (notes: readonly HandJointSpacePointNote[]): string => {
+  const grades = HAND_JOINT_SPACE_GRADE_OPTIONS.filter((grade) =>
+    notes.some((note) => note.grade === grade)
+  )
+  const adverbs = grades.map((grade) => GRADE_ADVERBS[grade])
+
+  return `${handJointLevelLabel('ЛЗС')}: суставные щели ${joinParts(adverbs)} неравномерно сужены.`
+}
+
 export function handJointSpaceDescription(
   notes: readonly HandJointSpacePointNote[],
-  level: HandJointLevel
+  level: HandMarkedLevel
 ): string {
   if (notes.length === 0) return handJointSpaceNormalDescription(level)
+  if (level === 'ЛЗС') return handWristJointSpaceDescription(notes)
 
   const grades = [...new Set(notes.map((note) => note.grade))]
   const marksEverySite = notes.length === handLevelSiteCount(level)
