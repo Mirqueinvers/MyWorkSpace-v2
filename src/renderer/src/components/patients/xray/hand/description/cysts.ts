@@ -48,6 +48,11 @@ const boneText = (level: HandJointLevel, places: readonly HandPlace[]): string =
   return oneJoint ? LEVEL_BONE_TEXT[level].singular : LEVEL_BONE_TEXT[level].plural
 }
 
+/** A single-joint level lists the finding as a noun phrase, the bone named without the finger. */
+export const handCystPhrase = (size: HandCystSize, level: HandJointLevel): string =>
+  `${SIZE_LABELS[size]} субхондральные очаги кистовидной перестройки ` +
+  LEVEL_BONE_TEXT[level].singular
+
 export function handCystsDescription(
   notes: readonly HandCystNote[],
   level: HandJointLevel

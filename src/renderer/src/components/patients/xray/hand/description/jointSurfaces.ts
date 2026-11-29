@@ -54,6 +54,13 @@ const sclerosisGrades = (notes: readonly HandJointSurfaceNote[]): SclerosisGrade
 const erosionBackground = (grades: readonly SclerosisGrade[]): string =>
   SCLEROSIS_GENITIVES[grades[grades.length - 1] ?? 'Выраженно']
 
+/** A single-joint level lists the finding as a noun phrase: `умеренный субхондральный склероз …`. */
+export const handJointSurfacePhrase = (grade: HandJointSurfaceGrade): string =>
+  grade === 'Эрозии'
+    ? 'центральная субхондральная эрозия с деформацией суставной поверхности на фоне ' +
+      `${SCLEROSIS_GENITIVES['Выраженно']} субхондрального склероза`
+    : `${SCLEROSIS_ADJECTIVES[grade]} субхондральный склероз замыкательных пластинок`
+
 export function handJointSurfacesDescription(
   notes: readonly HandJointSurfaceNote[],
   level: HandMarkedLevel

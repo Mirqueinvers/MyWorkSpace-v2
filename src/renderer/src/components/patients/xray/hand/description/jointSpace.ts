@@ -72,6 +72,10 @@ const GRADE_ADVERBS: Record<HandJointSpaceGrade, string> = {
   Резко: 'резко'
 }
 
+/** A single-joint level names one joint: `суставная щель умеренно неравномерно сужена`. */
+export const handJointSpaceSingularPhrase = (grade: HandJointSpaceGrade): string =>
+  `суставная щель ${GRADE_ADVERBS[grade]} неравномерно сужена`
+
 export type HandSide = 'right' | 'left'
 
 export type HandFinger = 1 | 2 | 3 | 4 | 5

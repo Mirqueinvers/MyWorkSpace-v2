@@ -28,6 +28,10 @@ export interface HandOsteophyteNote extends HandJointSpacePointPlace {
   size: HandOsteophyteSize
 }
 
+/** A single-joint level lists the finding as a noun phrase: `мелкие (до 0,5 мм) краевые остеофиты`. */
+export const handOsteophytePhrase = (size: HandOsteophyteSize): string =>
+  `${SIZE_LABELS[size]} краевые остеофиты`
+
 export function handOsteophytesDescription(notes: readonly HandOsteophyteNote[]): string {
   if (notes.length === 0) return HAND_OSTEOPHYTE_NORMAL_DESCRIPTION
 

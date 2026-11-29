@@ -85,6 +85,10 @@ const phalanxText = (level: HandJointLevel, fingers: readonly HandFinger[]): str
     fingers.length === 1 ? LEVEL_PHALANX[level].singular : LEVEL_PHALANX[level].plural
   } ${fingerLevels(fingers)} ${fingers.length === 1 ? 'пальца' : 'пальцев'}`
 
+/** A single-joint level lists the finding as a noun phrase, the bone named without the finger. */
+export const handDeviationPhrase = (note: HandDeviationNote, level: HandJointLevel): string =>
+  `${pairLabel(note)} девиация ${LEVEL_PHALANX[level].singular}`
+
 /** A deviation marked on symmetric joints names both hands instead of «обеих кистей». */
 const handsGenitive = (hands: readonly HandSide[]): string =>
   hands.length === HAND_SIDES.length ? 'правой и левой кистей' : `${HAND_GENITIVES[hands[0]]} кисти`

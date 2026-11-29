@@ -44,6 +44,10 @@ import {
   type HandSoftTissues
 } from './description/general'
 import { handLevelNormalDescription } from './description/normal'
+import {
+  handIsSingleJointLevel,
+  handSingleJointLevelDescription
+} from './description/singleJointLevels'
 import HandGeneralMarker from './HandGeneralMarker'
 import HandJointMarker, {
   type HandMarkerGrade,
@@ -483,6 +487,10 @@ export default function HandDistalMcpModal({
     // Every level takes a line of the block, a level left without a mark reading as the norm.
     const levelLine = (level: HandJointLevel): string => {
       const notes = levelNotes(level)
+
+      // The thumb's own joints are one per hand, so their block is worded per side.
+      if (handIsSingleJointLevel(level)) return handSingleJointLevelDescription(notes, level)
+
       const sentences = sectionSentences(notes, level)
 
       const block =
