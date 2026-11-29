@@ -124,7 +124,7 @@ const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
     level: 'МФС I',
     point: 'rightFirst',
     label: 'Межфаланговый сустав I пальца правой кисти',
-    position: 'top-[calc(50%_-_1.1cm)] left-[calc(25%_+_5.3cm)]',
+    position: 'top-[calc(50%_-_1cm)] left-[calc(25%_+_5.3cm)]',
     placement: 'down'
   },
   {
@@ -183,7 +183,7 @@ const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
     level: 'МФС I',
     point: 'leftFirst',
     label: 'Межфаланговый сустав I пальца левой кисти',
-    position: 'top-[calc(50%_-_1.1cm)] left-[calc(75%_-_5.3cm)]',
+    position: 'top-[calc(50%_-_1cm)] left-[calc(75%_-_5.3cm)]',
     align: 'end',
     placement: 'down'
   },
