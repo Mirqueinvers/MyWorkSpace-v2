@@ -8,8 +8,9 @@ interface FootJointMarkerProps {
 }
 
 /**
- * The hands' marker without its panel: the section picks and the description they feed come later,
- * so the circle only marks where the joint is. Same size and colour as `hand/HandJointMarker`.
+ * A joint the window only marks: its section picks and the description they feed come later, so the
+ * circle shows where the joint is. Same size and colour as `hand/HandJointMarker`; the first
+ * metatarsophalangeal joints already unfold a panel of their own (see `FootFirstMtpMarker`).
  */
 export default function FootJointMarker({
   label,

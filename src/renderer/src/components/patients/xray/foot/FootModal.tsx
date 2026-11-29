@@ -8,6 +8,34 @@ import {
   type FootOsteoporosisOption,
   type FootSoftTissues
 } from './description/general'
+import {
+  FOOT_FIRST_MTP_CYST_OPTIONS,
+  FOOT_FIRST_MTP_DEVIATION_DEGREES,
+  FOOT_FIRST_MTP_DEVIATION_DIRECTIONS,
+  FOOT_FIRST_MTP_JOINT_SURFACE_OPTIONS,
+  FOOT_FIRST_MTP_JOINT_SPACE_OPTIONS,
+  FOOT_FIRST_MTP_OSTEOPHYTE_OPTIONS,
+  FOOT_FIRST_MTP_SIDES,
+  footFirstMtpDescription,
+  type FootFirstMtpCystNote,
+  type FootFirstMtpCystSize,
+  type FootFirstMtpDeviationDegree,
+  type FootFirstMtpDeviationDirection,
+  type FootFirstMtpDeviationNote,
+  type FootFirstMtpJointSurfaceGrade,
+  type FootFirstMtpJointSurfaceNote,
+  type FootFirstMtpJointSpaceGrade,
+  type FootFirstMtpJointSpaceNote,
+  type FootFirstMtpNotes,
+  type FootFirstMtpOsteophyteNote,
+  type FootFirstMtpOsteophyteSize,
+  type FootFirstMtpSide
+} from './description/firstMtp'
+import FootFirstMtpMarker, {
+  type FootFirstMtpMarkerGrade,
+  type FootFirstMtpMarkerMode,
+  type FootFirstMtpSectionMarks
+} from './FootFirstMtpMarker'
 import FootGeneralMarker from './FootGeneralMarker'
 import FootJointMarker from './FootJointMarker'
 import footImage from '../../../../assets/foot/foot.jpg'
@@ -22,17 +50,37 @@ interface FootJointPoint {
   position: string
 }
 
-// Anchors are offsets from the middle of each half of the picture: metatarsophalangeal joints 3.5–4.2 cm
-// down from it with the big toe's 4.4 cm inwards, its interphalangeal joint 2.9 cm below; the
+interface FootFirstMtpPoint {
+  side: FootFirstMtpSide
+  label: string
+  position: string
+  align: 'start' | 'end'
+}
+
+// The first metatarsophalangeal joints take a marker of their own, one that unfolds the section
+// panel: the same anchors as the rest, the panel unfolding towards the middle of the window.
+const FOOT_FIRST_MTP_POINTS: readonly FootFirstMtpPoint[] = [
+  {
+    side: 'right',
+    label: 'Плюсне-фаланговый сустав I пальца правой стопы',
+    position: 'top-[calc(50%_+_3.5cm)] left-[calc(25%_+_4.4cm)]',
+    align: 'start'
+  },
+  {
+    side: 'left',
+    label: 'Плюсне-фаланговый сустав I пальца левой стопы',
+    position: 'top-[calc(50%_+_3.5cm)] left-[calc(75%_-_4.4cm)]',
+    align: 'end'
+  }
+]
+
+// Anchors are offsets from the middle of each half of the picture: the II–V metatarsophalangeal
+// joints 2.4–4.2 cm down from it, the big toe's interphalangeal joint 2.9 cm below; the
 // tarsometatarsal ones 6–7 cm further up, sloping towards the lateral edge as the midfoot narrows; over
 // them the Chopart pair — talonavicular 3 cm above the third joint, calcaneocuboid 2 cm above the fifth
 // and half a centimetre inwards. The mirrored half repeats them on the other side.
 // Literal classes on purpose: Tailwind cannot resolve a class name built at runtime.
 const FOOT_JOINT_POINTS: readonly FootJointPoint[] = [
-  {
-    label: 'Плюсне-фаланговый сустав I пальца правой стопы',
-    position: 'top-[calc(50%_+_3.5cm)] left-[calc(25%_+_4.4cm)]'
-  },
   {
     label: 'Плюсне-фаланговый сустав II пальца правой стопы',
     position: 'top-[calc(50%_+_4.1cm)] left-[calc(25%_+_2cm)]'
@@ -80,10 +128,6 @@ const FOOT_JOINT_POINTS: readonly FootJointPoint[] = [
   {
     label: 'Пяточно-кубовидный сустав правой стопы',
     position: 'top-[calc(50%_-_6.6cm)] left-[calc(25%_-_2.4cm)]'
-  },
-  {
-    label: 'Плюсне-фаланговый сустав I пальца левой стопы',
-    position: 'top-[calc(50%_+_3.5cm)] left-[calc(75%_-_4.4cm)]'
   },
   {
     label: 'Плюсне-фаланговый сустав II пальца левой стопы',
@@ -154,26 +198,121 @@ const DEFAULT_HALLUX_VALGUS: FootHalluxValgus = 'Норма'
 
 const DEFAULT_SOFT_TISSUES: FootSoftTissues = 'Не изменены'
 
+const EMPTY_FIRST_MTP_MARKS: FootFirstMtpSectionMarks = {
+  'Суставные щели': null,
+  'Суставные поверхности': null,
+  Остеофиты: null,
+  Кисты: null,
+  Девиация: null,
+  'Степень девиации': null
+}
+
+const EMPTY_FIRST_MTP_SIDE_MARKS: Record<FootFirstMtpSide, FootFirstMtpSectionMarks> = {
+  right: EMPTY_FIRST_MTP_MARKS,
+  left: EMPTY_FIRST_MTP_MARKS
+}
+
+// A section holds its own grades in the same slot, so each pick is read back through its own list.
+const isJointSpaceGrade = (
+  grade: FootFirstMtpMarkerGrade | null
+): grade is FootFirstMtpJointSpaceGrade =>
+  grade !== null && FOOT_FIRST_MTP_JOINT_SPACE_OPTIONS.some((option) => option === grade)
+
+const isJointSurfaceGrade = (
+  grade: FootFirstMtpMarkerGrade | null
+): grade is FootFirstMtpJointSurfaceGrade =>
+  grade !== null && FOOT_FIRST_MTP_JOINT_SURFACE_OPTIONS.some((option) => option === grade)
+
+const isOsteophyteSize = (
+  grade: FootFirstMtpMarkerGrade | null
+): grade is FootFirstMtpOsteophyteSize =>
+  grade !== null && FOOT_FIRST_MTP_OSTEOPHYTE_OPTIONS.some((option) => option === grade)
+
+const isCystSize = (grade: FootFirstMtpMarkerGrade | null): grade is FootFirstMtpCystSize =>
+  grade !== null && FOOT_FIRST_MTP_CYST_OPTIONS.some((option) => option === grade)
+
+const isDeviationDirection = (
+  grade: FootFirstMtpMarkerGrade | null
+): grade is FootFirstMtpDeviationDirection =>
+  grade !== null && FOOT_FIRST_MTP_DEVIATION_DIRECTIONS.some((option) => option === grade)
+
+const isDeviationDegree = (
+  grade: FootFirstMtpMarkerGrade | null
+): grade is FootFirstMtpDeviationDegree =>
+  grade !== null && FOOT_FIRST_MTP_DEVIATION_DEGREES.some((option) => option === grade)
+
 export default function FootModal({ onAddText, onClose }: FootModalProps): React.JSX.Element {
   const [boneDestruction, setBoneDestruction] =
     useState<FootBoneDestruction>(DEFAULT_BONE_DESTRUCTION)
   const [osteoporosis, setOsteoporosis] = useState<readonly FootOsteoporosisOption[]>([])
   const [halluxValgus, setHalluxValgus] = useState<FootHalluxValgus>(DEFAULT_HALLUX_VALGUS)
   const [softTissues, setSoftTissues] = useState<FootSoftTissues>(DEFAULT_SOFT_TISSUES)
+  const [firstMtpMarks, setFirstMtpMarks] = useState<
+    Record<FootFirstMtpSide, FootFirstMtpSectionMarks>
+  >(EMPTY_FIRST_MTP_SIDE_MARKS)
 
   const toggleOsteoporosis = (option: FootOsteoporosisOption): void => {
     setOsteoporosis((current) => toggleOsteoporosisOption(current, option))
   }
 
+  const setFirstMtpMark = (
+    side: FootFirstMtpSide,
+    section: FootFirstMtpMarkerMode,
+    grade: FootFirstMtpMarkerGrade | null
+  ): void => {
+    setFirstMtpMarks((current) => ({
+      ...current,
+      [side]: { ...current[side], [section]: grade }
+    }))
+  }
+
+  const firstMtpNotes = (): FootFirstMtpNotes => {
+    const jointSpace: FootFirstMtpJointSpaceNote[] = []
+    const jointSurfaces: FootFirstMtpJointSurfaceNote[] = []
+    const osteophytes: FootFirstMtpOsteophyteNote[] = []
+    const cysts: FootFirstMtpCystNote[] = []
+    const deviations: FootFirstMtpDeviationNote[] = []
+
+    for (const side of FOOT_FIRST_MTP_SIDES) {
+      const marks = firstMtpMarks[side]
+
+      if (isJointSpaceGrade(marks['Суставные щели'])) {
+        jointSpace.push({ side, grade: marks['Суставные щели'] })
+      }
+      if (isJointSurfaceGrade(marks['Суставные поверхности'])) {
+        jointSurfaces.push({ side, grade: marks['Суставные поверхности'] })
+      }
+      if (isOsteophyteSize(marks['Остеофиты'])) {
+        osteophytes.push({ side, size: marks['Остеофиты'] })
+      }
+      if (isCystSize(marks['Кисты'])) cysts.push({ side, size: marks['Кисты'] })
+
+      const direction = marks['Девиация']
+      const degree = marks['Степень девиации']
+      const pickedDirection = isDeviationDirection(direction) ? direction : null
+      const pickedDegree = isDeviationDegree(degree) ? degree : null
+
+      if (pickedDirection !== null || pickedDegree !== null) {
+        deviations.push({ side, direction: pickedDirection, degree: pickedDegree })
+      }
+    }
+
+    return { jointSpace, jointSurfaces, osteophytes, cysts, deviations }
+  }
+
   const addDescription = (): void => {
-    // The window opens a new part of the protocol, so the block starts one blank line below the text.
+    // The window opens a new part of the protocol, so the block starts one blank line below the text
+    // and the big toes take a line of their own, as the joint levels do in the hand window.
     onAddText(
-      `\n${footGeneralDescription({
-        boneDestruction,
-        osteoporosis,
-        halluxValgus,
-        softTissues
-      }).join(' ')}`
+      [
+        `\n${footGeneralDescription({
+          boneDestruction,
+          osteoporosis,
+          halluxValgus,
+          softTissues
+        }).join(' ')}`,
+        footFirstMtpDescription(firstMtpNotes())
+      ].join('\n')
     )
     onClose()
   }
@@ -254,6 +393,17 @@ export default function FootModal({ onAddText, onClose }: FootModalProps): React
 
           {FOOT_JOINT_POINTS.map(({ label, position }) => (
             <FootJointMarker key={label} label={label} className={position} />
+          ))}
+
+          {FOOT_FIRST_MTP_POINTS.map(({ side, label, position, align }) => (
+            <FootFirstMtpMarker
+              key={side}
+              label={label}
+              marks={firstMtpMarks[side]}
+              onChange={(section, grade) => setFirstMtpMark(side, section, grade)}
+              className={position}
+              align={align}
+            />
           ))}
         </div>
       </div>
