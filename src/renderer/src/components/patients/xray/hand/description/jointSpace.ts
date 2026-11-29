@@ -7,25 +7,27 @@ export const HAND_JOINT_SPACE_GRADE_OPTIONS = [
 
 export type HandJointSpaceGrade = (typeof HAND_JOINT_SPACE_GRADE_OPTIONS)[number]
 
-export type HandJointLevel = 'ДМФС' | 'ПМФС' | 'ПФС' | 'МФС I'
+export type HandJointLevel = 'ДМФС' | 'ПМФС' | 'ПФС' | 'МФС I' | 'ЗПС I'
 
 /**
- * The fingers a level covers: the interphalangeal joints start at the II finger, while the thumb has
- * a single interphalangeal joint and therefore a level of its own.
+ * The fingers a level covers: the interphalangeal joints start at the II finger, while the thumb's
+ * interphalangeal and carpometacarpal joints get a level of their own each.
  */
 const LEVEL_FINGERS: Record<HandJointLevel, readonly HandFinger[]> = {
   ДМФС: [2, 3, 4, 5],
   ПМФС: [2, 3, 4, 5],
   ПФС: [1, 2, 3, 4, 5],
-  'МФС I': [1]
+  'МФС I': [1],
+  'ЗПС I': [1]
 }
 
-/** The heading a level's sentence opens with; the thumb's level spells its joints out in full. */
+/** The heading a level's sentence opens with; the thumb's levels spell their joints out in full. */
 const LEVEL_LABELS: Record<HandJointLevel, string> = {
   ДМФС: 'ДМФС',
   ПМФС: 'ПМФС',
   ПФС: 'ПФС',
-  'МФС I': 'Межфаланговые суставы первых пальцев'
+  'МФС I': 'Межфаланговые суставы первых пальцев',
+  'ЗПС I': 'Запястно-пястные суставы первых пальцев'
 }
 
 export const handJointLevelLabel = (level: HandJointLevel): string => LEVEL_LABELS[level]
@@ -35,7 +37,7 @@ export const handLevelFingersText = (level: HandJointLevel): string =>
   fingerLevels(LEVEL_FINGERS[level])
 
 /**
- * `II–V пальцев ` in front of «обеих кистей» — empty for the thumb's level, one joint per hand and a
+ * `II–V пальцев ` in front of «обеих кистей» — empty for the thumb's levels, one joint per hand and a
  * heading that already names it.
  */
 export const handLevelFingersPrefix = (level: HandJointLevel): string =>
@@ -59,7 +61,7 @@ export const HAND_SIDES: readonly HandSide[] = ['right', 'left']
 
 export const HAND_FINGERS: readonly HandFinger[] = [1, 2, 3, 4, 5]
 
-/** 8 joints on ДМФС and ПМФС, 10 on ПФС, 2 on the thumb's level: notes that mark every joint. */
+/** 8 joints on ДМФС and ПМФС, 10 on ПФС, 2 on each thumb level: notes that mark every joint. */
 export const handLevelSiteCount = (level: HandJointLevel): number =>
   HAND_SIDES.length * LEVEL_FINGERS[level].length
 

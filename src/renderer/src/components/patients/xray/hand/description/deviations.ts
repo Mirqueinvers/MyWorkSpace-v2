@@ -67,12 +67,16 @@ const groupByPair = (notes: readonly HandDeviationNote[]): DeviationGroup[] => {
   return groups
 }
 
-/** The phalanx below the joint deviates: distal at ДМФС and the thumb, middle at ПМФС, proximal at ПФС. */
+/**
+ * The phalanx below the joint deviates: distal at ДМФС and the thumb, middle at ПМФС, proximal at
+ * ПФС — at the thumb's carpometacarpal joint it is the metacarpal bone itself.
+ */
 const LEVEL_PHALANX: Record<HandJointLevel, { singular: string; plural: string }> = {
   ДМФС: { singular: 'дистальной фаланги', plural: 'дистальных фаланг' },
   ПМФС: { singular: 'средней фаланги', plural: 'средних фаланг' },
   ПФС: { singular: 'основной фаланги', plural: 'основных фаланг' },
-  'МФС I': { singular: 'дистальной фаланги', plural: 'дистальных фаланг' }
+  'МФС I': { singular: 'дистальной фаланги', plural: 'дистальных фаланг' },
+  'ЗПС I': { singular: 'пястной кости', plural: 'пястных костей' }
 }
 
 /** `дистальной фаланги V пальца`, `основных фаланг II–III пальцев`: the finger number decides. */

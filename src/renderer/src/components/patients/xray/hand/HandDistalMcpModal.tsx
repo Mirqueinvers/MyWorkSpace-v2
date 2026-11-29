@@ -99,7 +99,8 @@ const EMPTY_LEVEL_MARKER_MARKS: HandLevelMarkerMarks = {
   ДМФС: EMPTY_HAND_MARKER_MARKS,
   ПМФС: EMPTY_HAND_MARKER_MARKS,
   ПФС: EMPTY_HAND_MARKER_MARKS,
-  'МФС I': EMPTY_HAND_MARKER_MARKS
+  'МФС I': EMPTY_HAND_MARKER_MARKS,
+  'ЗПС I': EMPTY_HAND_MARKER_MARKS
 }
 
 interface HandMarkerPoint {
@@ -108,16 +109,18 @@ interface HandMarkerPoint {
   label: string
   position: string
   align?: 'start' | 'end'
-  /** `up` for every joint but the I-finger ones, which sit above the picture's middle. */
+  /** `up` for every joint but the thumb's, which sit above the picture's middle. */
   placement?: HandMarkerPlacement
 }
 
 // Anchors are offsets from the middle of each half of the picture, one per joint: the II distal
 // interphalangeal joint sits 5.5 cm down and 1.8 cm inward, the III 6.3 cm down and 8 mm outward, the
 // IV 5.3 cm down and 3.15 cm outward, the V 3.3 cm down and 4.95 cm outward; every proximal joint lies
-// 2 cm above the distal one of the same finger, every metacarpal 3 cm above the proximal one, and the
-// I metacarpal 4 cm above and 4 cm inward of the II, and the I interphalangeal joint 1.5 cm down and
-// 1.5 cm inward of that metacarpal one. One marker carries every section of its joint.
+// 2 cm above the distal one of the same finger, every metacarpal 3 cm above the proximal one, the
+// I metacarpal 4 cm above and 4 cm inward of the II, the I interphalangeal joint 1.5 cm down and
+// 1.5 cm outward of that metacarpal one, and the I carpometacarpal joint 1.5 cm up and 2.5 cm outward
+// of it. One marker carries every section of its joint; the two outermost ones — the carpometacarpal
+// ones — unfold their panel inwards, as opened outwards it would leave the window at a narrow width.
 // Literal classes on purpose: Tailwind cannot resolve a class name built at runtime.
 const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
   {
@@ -305,6 +308,21 @@ const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
     label: 'Пястно-фаланговый сустав V пальца левой кисти',
     position: 'top-[calc(50%_-_0.15cm)] left-[calc(75%_+_3.45cm)]',
     align: 'end'
+  },
+  {
+    level: 'ЗПС I',
+    point: 'rightFirst',
+    label: 'Запястно-пястный сустав I пальца правой кисти',
+    position: 'top-[calc(50%_-_4.1cm)] left-[calc(25%_+_1.1cm)]',
+    align: 'end',
+    placement: 'down'
+  },
+  {
+    level: 'ЗПС I',
+    point: 'leftFirst',
+    label: 'Запястно-пястный сустав I пальца левой кисти',
+    position: 'top-[calc(50%_-_4.1cm)] left-[calc(75%_-_1.1cm)]',
+    placement: 'down'
   }
 ]
 
@@ -448,7 +466,7 @@ export default function HandDistalMcpModal({
       ...sectionSentences(distal, 'ДМФС')
     ]
 
-    // The proximal levels and the thumb's own group repeat the sections under their own «level: …»
+    // The proximal levels and the thumb's own groups repeat the sections under their own «level: …»
     // sentence, and only once one of their joints is marked, so a window left on the distal joints
     // alone keeps the text it has always added.
     const levelLine = (level: HandJointLevel): string | null => {
@@ -462,6 +480,7 @@ export default function HandDistalMcpModal({
     const proximalLine = levelLine('ПМФС')
     const metacarpalLine = levelLine('ПФС')
     const thumbLine = levelLine('МФС I')
+    const carpalLine = levelLine('ЗПС I')
 
     // The window opens a new part of the protocol, so the general findings start one blank line below
     // the existing text and each joint level takes a line of its own.
@@ -473,7 +492,8 @@ export default function HandDistalMcpModal({
           : handJointSpaceNormalDescription('ДМФС'),
         ...(proximalLine === null ? [] : [proximalLine]),
         ...(metacarpalLine === null ? [] : [metacarpalLine]),
-        ...(thumbLine === null ? [] : [thumbLine])
+        ...(thumbLine === null ? [] : [thumbLine]),
+        ...(carpalLine === null ? [] : [carpalLine])
       ].join('\n')
     )
     onClose()

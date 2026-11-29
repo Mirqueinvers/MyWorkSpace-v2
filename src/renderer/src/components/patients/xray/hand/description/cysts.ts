@@ -28,21 +28,24 @@ export interface HandCystNote extends HandJointSpacePointPlace {
   size: HandCystSize
 }
 
-/** The cyst sits in the head of the bone below the joint, so it follows the joint level. */
-const LEVEL_BONE_HEADS: Record<HandJointLevel, { singular: string; plural: string }> = {
-  ДМФС: { singular: 'средней фаланги', plural: 'средних фаланг' },
-  ПМФС: { singular: 'основной фаланги', plural: 'основных фаланг' },
-  ПФС: { singular: 'пястной кости', plural: 'пястных костей' },
-  'МФС I': { singular: 'основной фаланги', plural: 'основных фаланг' }
+/**
+ * The cyst sits in the head of the bone below the joint, so the phrase follows the joint level — but
+ * the thumb's carpometacarpal joint has the trapezium above it, and the trapezium has no head.
+ */
+const LEVEL_BONE_TEXT: Record<HandJointLevel, { singular: string; plural: string }> = {
+  ДМФС: { singular: 'в головке средней фаланги', plural: 'в головках средних фаланг' },
+  ПМФС: { singular: 'в головке основной фаланги', plural: 'в головках основных фаланг' },
+  ПФС: { singular: 'в головке пястной кости', plural: 'в головках пястных костей' },
+  'МФС I': { singular: 'в головке основной фаланги', plural: 'в головках основных фаланг' },
+  'ЗПС I': { singular: 'в кости-трапеции', plural: 'в костях-трапециях' }
 }
 
 /** One marked joint reads `в головке средней фаланги II пальца`, several `в головках … пальцев`. */
-const boneHeadsText = (level: HandJointLevel, places: readonly HandPlace[]): string => {
-  const heads = LEVEL_BONE_HEADS[level]
+const boneText = (level: HandJointLevel, places: readonly HandPlace[]): string => {
   const oneJoint =
     places.length === 1 && places[0].hands.length === 1 && places[0].fingers.length === 1
 
-  return oneJoint ? `в головке ${heads.singular}` : `в головках ${heads.plural}`
+  return oneJoint ? LEVEL_BONE_TEXT[level].singular : LEVEL_BONE_TEXT[level].plural
 }
 
 export function handCystsDescription(
@@ -58,7 +61,7 @@ export function handCystsDescription(
 
     return (
       `Определяются ${SIZE_LABELS[sizes[0]]} субхондральные очаги кистовидной перестройки ` +
-      `${boneHeadsText(level, places)} ${placesGenitive(places, 'обоих кистей')}.`
+      `${boneText(level, places)} ${placesGenitive(places, 'обоих кистей')}.`
     )
   }
 
@@ -71,6 +74,6 @@ export function handCystsDescription(
   // Two sizes need at least two marked joints, so this sentence always stays plural.
   return (
     'Определяются субхондральные очаги кистовидной перестройки различного размера ' +
-    `в головках ${LEVEL_BONE_HEADS[level].plural}: ${sizeParts.join('; ')}.`
+    `${LEVEL_BONE_TEXT[level].plural}: ${sizeParts.join('; ')}.`
   )
 }
