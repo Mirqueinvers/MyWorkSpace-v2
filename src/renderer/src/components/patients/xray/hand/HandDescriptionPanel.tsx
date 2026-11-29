@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import DescriptionPhraseButton from '../common/DescriptionPhraseButton'
 import HandDistalMcpModal from './HandDistalMcpModal'
+import { HAND_NORMAL_DESCRIPTION } from './description/normal'
 
 interface HandDescriptionPanelProps {
   onAddText: (text: string) => void
@@ -27,6 +29,12 @@ export default function HandDescriptionPanel({
         <button type="button" onClick={() => setDistalMcpOpen(true)} className={buttonClassName}>
           Группы
         </button>
+
+        <DescriptionPhraseButton
+          caption="Норма"
+          phrase={HAND_NORMAL_DESCRIPTION}
+          onAddText={onAddText}
+        />
       </div>
 
       {distalMcpOpen && (
