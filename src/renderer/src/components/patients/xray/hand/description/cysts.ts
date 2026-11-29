@@ -3,7 +3,8 @@ import {
   placesGenitive,
   placesPrepositional,
   type HandJointLevel,
-  type HandJointSpacePointPlace
+  type HandJointSpacePointPlace,
+  type HandPlace
 } from './jointSpace'
 
 export const HAND_CYST_OPTIONS = [
@@ -28,10 +29,19 @@ export interface HandCystNote extends HandJointSpacePointPlace {
 }
 
 /** The cyst sits in the head of the bone below the joint, so it follows the joint level. */
-const LEVEL_BONE_HEADS: Record<HandJointLevel, string> = {
-  ДМФС: 'средних фаланг',
-  ПМФС: 'основных фаланг',
-  ПФС: 'пястных костей'
+const LEVEL_BONE_HEADS: Record<HandJointLevel, { singular: string; plural: string }> = {
+  ДМФС: { singular: 'средней фаланги', plural: 'средних фаланг' },
+  ПМФС: { singular: 'основной фаланги', plural: 'основных фаланг' },
+  ПФС: { singular: 'пястной кости', plural: 'пястных костей' }
+}
+
+/** One marked joint reads `в головке средней фаланги II пальца`, several `в головках … пальцев`. */
+const boneHeadsText = (level: HandJointLevel, places: readonly HandPlace[]): string => {
+  const heads = LEVEL_BONE_HEADS[level]
+  const oneJoint =
+    places.length === 1 && places[0].hands.length === 1 && places[0].fingers.length === 1
+
+  return oneJoint ? `в головке ${heads.singular}` : `в головках ${heads.plural}`
 }
 
 export function handCystsDescription(
@@ -40,15 +50,14 @@ export function handCystsDescription(
 ): string {
   if (notes.length === 0) return HAND_CYST_NORMAL_DESCRIPTION
 
-  const boneHeads = LEVEL_BONE_HEADS[level]
   const sizes = HAND_CYST_OPTIONS.filter((size) => notes.some((note) => note.size === size))
 
   if (sizes.length === 1) {
     const places = mergePlaces(notes, (note) => note.size, sizes[0])
 
     return (
-      'Определяются субхондральные очаги кистовидной перестройки ' +
-      `в головках ${boneHeads} ${placesGenitive(places, 'обоих кистей')}.`
+      `Определяются ${SIZE_LABELS[sizes[0]]} субхондральные очаги кистовидной перестройки ` +
+      `${boneHeadsText(level, places)} ${placesGenitive(places, 'обоих кистей')}.`
     )
   }
 
@@ -58,8 +67,9 @@ export function handCystsDescription(
     return `${SIZE_LABELS[size]} — ${placesPrepositional(places, 'обоих кистей')}`
   })
 
+  // Two sizes need at least two marked joints, so this sentence always stays plural.
   return (
     'Определяются субхондральные очаги кистовидной перестройки различного размера ' +
-    `в головках ${boneHeads}: ${sizeParts.join('; ')}.`
+    `в головках ${LEVEL_BONE_HEADS[level].plural}: ${sizeParts.join('; ')}.`
   )
 }
