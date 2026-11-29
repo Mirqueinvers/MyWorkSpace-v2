@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import FootDescriptionPanel from './foot/FootDescriptionPanel'
 import HandDescriptionPanel from './hand/HandDescriptionPanel'
 import HipDescriptionPanel from './hip/HipDescriptionPanel'
 import KneeDescriptionPanel from './knee/KneeDescriptionPanel'
@@ -19,6 +20,7 @@ export const JOINT_DESCRIPTION_PANELS: Readonly<
 > = {
   'Коленных суставов': KneeDescriptionPanel,
   Кистей: HandDescriptionPanel,
+  Стоп: FootDescriptionPanel,
   'Тазобедренных суставов': HipDescriptionPanel,
   'Поясничный отдел позвоночника': SpineDescriptionPanel,
   'Грудной отдел позвоночника': ThoracicSpineDescriptionPanel,

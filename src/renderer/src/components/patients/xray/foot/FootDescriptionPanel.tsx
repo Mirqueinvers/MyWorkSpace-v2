@@ -1,0 +1,46 @@
+import { useEffect, useState } from 'react'
+import NormalDescriptionButton from '../common/NormalDescriptionButton'
+import FootModal from './FootModal'
+import { FOOT_NORMAL_DESCRIPTION, FOOT_NORMAL_DIAGNOSIS } from './description/normal'
+
+export interface FootDescriptionPanelProps {
+  onAddText: (text: string) => void
+  onSetDiagnosis: (text: string) => void
+  onStackedOpenChange: (open: boolean) => void
+}
+
+const buttonClassName =
+  'flex w-full items-center justify-center rounded-md border border-neutral-300 px-3 py-2 text-center ' +
+  'text-sm font-medium text-neutral-700 outline-none transition-colors duration-100 ' +
+  'hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-sky-300'
+
+export default function FootDescriptionPanel({
+  onAddText,
+  onSetDiagnosis,
+  onStackedOpenChange
+}: FootDescriptionPanelProps): React.JSX.Element {
+  const [feetOpen, setFeetOpen] = useState(false)
+
+  useEffect(() => {
+    onStackedOpenChange(feetOpen)
+  }, [feetOpen, onStackedOpenChange])
+
+  return (
+    <>
+      <div className="flex flex-col gap-2">
+        <button type="button" onClick={() => setFeetOpen(true)} className={buttonClassName}>
+          Стопы
+        </button>
+
+        <NormalDescriptionButton
+          description={FOOT_NORMAL_DESCRIPTION}
+          diagnosis={FOOT_NORMAL_DIAGNOSIS}
+          onAddText={onAddText}
+          onSetDiagnosis={onSetDiagnosis}
+        />
+      </div>
+
+      {feetOpen && <FootModal onClose={() => setFeetOpen(false)} />}
+    </>
+  )
+}
