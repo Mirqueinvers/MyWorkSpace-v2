@@ -90,6 +90,14 @@ const FOOT_FIRST_MTP_SECTIONS: readonly FootFirstMtpMarkerSection[] = [
   DEVIATION_DEGREE_SECTION
 ]
 
+/** The tarsometatarsal joints carry no phalanges, so their panel drops the deviation pair. */
+const FOOT_TARSOMETATARSAL_SECTIONS: readonly FootFirstMtpMarkerSection[] = [
+  JOINT_SPACE_SECTION,
+  JOINT_SURFACES_SECTION,
+  OSTEOPHYTES_SECTION,
+  CYSTS_SECTION
+]
+
 /**
  * The grid is three columns wide. The widest chip of a single section is «Крупные (более 3 мм)»
  * (≈ 131 px at the chips' 12 px) plus the chip's `px-1` and border, so 29 rem leaves each of the
@@ -126,18 +134,28 @@ const DEVIATION_COLUMN_HEIGHT =
   `calc(${sectionHeight(FOOT_FIRST_MTP_DEVIATION_DIRECTIONS.length)} + ${SECTION_ROW_GAP} + ` +
   `${sectionHeight(FOOT_FIRST_MTP_DEVIATION_DEGREES.length)})`
 
+/** Without the deviation pair the osteophytes span the whole second row instead of sharing it. */
+const OSTEOPHYTE_ROW_HEIGHT = sectionHeight(FOOT_FIRST_MTP_OSTEOPHYTE_OPTIONS.length)
+
 // Two rows: the joint space, the surfaces and the cysts, then the osteophytes beside the stacked
 // deviation pair, which is the taller of the two — hence the `max`.
-const PANEL_HEIGHT =
+const PANEL_HEIGHT_WITH_DEVIATION =
   `calc(${sectionHeight(FIRST_ROW_CHIPS)} + ${SECTION_ROW_GAP} + ` +
-  `max(${sectionHeight(FOOT_FIRST_MTP_OSTEOPHYTE_OPTIONS.length)}, ${DEVIATION_COLUMN_HEIGHT}) + ` +
+  `max(${OSTEOPHYTE_ROW_HEIGHT}, ${DEVIATION_COLUMN_HEIGHT}) + ` +
   `2 * ${PANEL_PADDING} + ${PANEL_CHROME})`
 
-const panelClassName = (open: boolean, align: 'start' | 'end'): string =>
-  // `bottom-0`: both joints sit below the middle of the picture, and a panel this tall would be
-  // clipped by the picture's lower edge if it unfolded downwards.
-  'absolute bottom-0 z-10 grid grid-cols-3 gap-x-2 gap-y-2 overflow-hidden border ' +
+const PANEL_HEIGHT_WITHOUT_DEVIATION =
+  `calc(${sectionHeight(FIRST_ROW_CHIPS)} + ${SECTION_ROW_GAP} + ${OSTEOPHYTE_ROW_HEIGHT} + ` +
+  `2 * ${PANEL_PADDING} + ${PANEL_CHROME})`
+
+const panelClassName = (open: boolean, align: 'start' | 'end', unfold: 'up' | 'down'): string =>
+  // The panel grows away from the circle, keeping the edge it is anchored by in place: `up` puts its
+  // bottom edge on the joint's, `down` its top edge. The metatarsophalangeal joints sit below the
+  // middle of the picture, where a panel this tall would be clipped by the lower edge unfolding down;
+  // the tarsometatarsal ones sit above the middle, so for them the directions are the other way round.
+  'absolute z-10 grid grid-cols-3 gap-x-2 gap-y-2 overflow-hidden border ' +
   'transition-all duration-200 ease-[cubic-bezier(0.2,0,0.2,1)] motion-reduce:transition-none ' +
+  (unfold === 'up' ? 'bottom-0 ' : 'top-0 ') +
   (align === 'start' ? 'left-0 ' : 'right-0 ') +
   // Closed, the panel is the marker's own circle, so its padding and content have to go with it:
   // otherwise the clipped chips are painted inside that circle as white fragments.
@@ -205,33 +223,48 @@ function FootFirstMtpSectionCell({
   )
 }
 
+/** Which sections the panel offers: only the joints that carry phalanges can deviate. */
+export type FootFirstMtpMarkerSections = 'withDeviation' | 'withoutDeviation'
+
 interface FootFirstMtpMarkerProps {
   /** Russian name of the joint, the only thing that identifies the marker to a screen reader. */
   label: string
   marks: FootFirstMtpSectionMarks
   onChange: (section: FootFirstMtpMarkerMode, grade: FootFirstMtpMarkerGrade | null) => void
+  /** The deviation pair is left out where there are no phalanges to deviate. */
+  sections?: FootFirstMtpMarkerSections
+  /** Which way the panel grows: see `panelClassName`. */
+  unfold?: 'up' | 'down'
   className?: string
   align?: 'start' | 'end'
 }
 
 /**
- * One metatarsophalangeal joint of one foot, picked section by section as in the hand window: the six
- * groups of `hand/HandJointMarker` over the same two-row grid, the chips being the foot's own. The
- * II–V joints share it with the big toes, their findings gathered into one block per group.
+ * One joint of one foot, picked section by section as in the hand window: the groups of
+ * `hand/HandJointMarker` over the same two-row grid, the chips being the foot's own. The
+ * metatarsophalangeal joints of all five toes and the tarsometatarsal ones share it, their findings
+ * gathered into one block per group.
  */
 export default function FootFirstMtpMarker({
   label,
   marks,
   onChange,
+  sections = 'withDeviation',
+  unfold = 'up',
   className = '',
   align = 'start'
 }: FootFirstMtpMarkerProps): React.JSX.Element {
-  const pickedSummary = FOOT_FIRST_MTP_SECTIONS.flatMap(({ caption, mode }) => {
-    const grade = marks[mode]
-    return grade === null ? [] : [`${caption}: ${grade}`]
-  }).join('; ')
+  const hasDeviation = sections === 'withDeviation'
+  const listedSections = hasDeviation ? FOOT_FIRST_MTP_SECTIONS : FOOT_TARSOMETATARSAL_SECTIONS
 
-  const isPicked = FOOT_FIRST_MTP_SECTIONS.some(({ mode }) => marks[mode] !== null)
+  const pickedSummary = listedSections
+    .flatMap(({ caption, mode }) => {
+      const grade = marks[mode]
+      return grade === null ? [] : [`${caption}: ${grade}`]
+    })
+    .join('; ')
+
+  const isPicked = listedSections.some(({ mode }) => marks[mode] !== null)
 
   return (
     <MarkerFrame
@@ -246,10 +279,14 @@ export default function FootFirstMtpMarker({
           id={panelId}
           aria-hidden={!open}
           inert={!open}
-          className={panelClassName(open, align)}
+          className={panelClassName(open, align, unfold)}
           style={{
             width: open ? PANEL_WIDTH : MARKER_SIZE.default.width,
-            height: open ? PANEL_HEIGHT : MARKER_SIZE.default.height
+            height: open
+              ? hasDeviation
+                ? PANEL_HEIGHT_WITH_DEVIATION
+                : PANEL_HEIGHT_WITHOUT_DEVIATION
+              : MARKER_SIZE.default.height
           }}
         >
           <FootFirstMtpSectionCell
@@ -263,24 +300,36 @@ export default function FootFirstMtpMarker({
             onChange={onChange}
           />
           <FootFirstMtpSectionCell section={CYSTS_SECTION} marks={marks} onChange={onChange} />
-          <FootFirstMtpSectionCell
-            section={OSTEOPHYTES_SECTION}
-            marks={marks}
-            onChange={onChange}
-            className="col-span-2"
-          />
-          <div className="flex min-w-0 flex-col gap-2">
+
+          {hasDeviation ? (
+            <>
+              <FootFirstMtpSectionCell
+                section={OSTEOPHYTES_SECTION}
+                marks={marks}
+                onChange={onChange}
+                className="col-span-2"
+              />
+              <div className="flex min-w-0 flex-col gap-2">
+                <FootFirstMtpSectionCell
+                  section={DEVIATION_SECTION}
+                  marks={marks}
+                  onChange={onChange}
+                />
+                <FootFirstMtpSectionCell
+                  section={DEVIATION_DEGREE_SECTION}
+                  marks={marks}
+                  onChange={onChange}
+                />
+              </div>
+            </>
+          ) : (
             <FootFirstMtpSectionCell
-              section={DEVIATION_SECTION}
+              section={OSTEOPHYTES_SECTION}
               marks={marks}
               onChange={onChange}
+              className="col-span-3"
             />
-            <FootFirstMtpSectionCell
-              section={DEVIATION_DEGREE_SECTION}
-              marks={marks}
-              onChange={onChange}
-            />
-          </div>
+          )}
         </div>
       )}
     </MarkerFrame>

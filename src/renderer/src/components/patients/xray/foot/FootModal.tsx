@@ -49,6 +49,17 @@ import {
   type FootOtherMtpOsteophyteNote,
   type FootOtherMtpPointId
 } from './description/otherMtp'
+import {
+  FOOT_LISFRANC_POINT_IDS,
+  FOOT_LISFRANC_POINT_PLACES,
+  footLisfrancDescription,
+  type FootLisfrancCystNote,
+  type FootLisfrancJointSpaceNote,
+  type FootLisfrancJointSurfaceNote,
+  type FootLisfrancNotes,
+  type FootLisfrancOsteophyteNote,
+  type FootLisfrancPointId
+} from './description/lisfranc'
 import FootGeneralMarker from './FootGeneralMarker'
 import FootJointMarker from './FootJointMarker'
 import footImage from '../../../../assets/foot/foot.jpg'
@@ -156,36 +167,90 @@ const FOOT_OTHER_MTP_POINTS: readonly FootOtherMtpPoint[] = [
   }
 ]
 
+// The ten tarsometatarsal joints: 2.3–4.6 cm above the middle of their half, sloping towards the
+// lateral edge as the midfoot narrows, each with the panel of its own — the group's text is gathered
+// from all ten. Their anchors sit above the middle of the picture, so their panels unfold downwards.
+// Literal classes on purpose: Tailwind cannot resolve a class name built at runtime.
+const FOOT_LISFRANC_POINTS: readonly FootLisfrancPoint[] = [
+  {
+    point: 'rightFirst',
+    label: 'Предплюсне-плюсневый сустав I пальца правой стопы',
+    position: 'top-[calc(50%_-_2.5cm)] left-[calc(25%_+_1.9cm)]',
+    align: 'start'
+  },
+  {
+    point: 'rightSecond',
+    label: 'Предплюсне-плюсневый сустав II пальца правой стопы',
+    position: 'top-[calc(50%_-_2.3cm)] left-[calc(25%_-_0.2cm)]',
+    align: 'start'
+  },
+  {
+    point: 'rightThird',
+    label: 'Предплюсне-плюсневый сустав III пальца правой стопы',
+    position: 'top-[calc(50%_-_2.7cm)] left-[calc(25%_-_1.4cm)]',
+    align: 'start'
+  },
+  {
+    point: 'rightFourth',
+    label: 'Предплюсне-плюсневый сустав IV пальца правой стопы',
+    position: 'top-[calc(50%_-_3.2cm)] left-[calc(25%_-_2.4cm)]',
+    align: 'start'
+  },
+  {
+    point: 'rightFifth',
+    label: 'Предплюсне-плюсневый сустав V пальца правой стопы',
+    position: 'top-[calc(50%_-_4.6cm)] left-[calc(25%_-_3.2cm)]',
+    align: 'start'
+  },
+  {
+    point: 'leftFirst',
+    label: 'Предплюсне-плюсневый сустав I пальца левой стопы',
+    position: 'top-[calc(50%_-_2.5cm)] left-[calc(75%_-_1.9cm)]',
+    align: 'end'
+  },
+  {
+    point: 'leftSecond',
+    label: 'Предплюсне-плюсневый сустав II пальца левой стопы',
+    position: 'top-[calc(50%_-_2.3cm)] left-[calc(75%_+_0.2cm)]',
+    align: 'end'
+  },
+  {
+    point: 'leftThird',
+    label: 'Предплюсне-плюсневый сустав III пальца левой стопы',
+    position: 'top-[calc(50%_-_2.7cm)] left-[calc(75%_+_1.4cm)]',
+    align: 'end'
+  },
+  {
+    point: 'leftFourth',
+    label: 'Предплюсне-плюсневый сустав IV пальца левой стопы',
+    position: 'top-[calc(50%_-_3.2cm)] left-[calc(75%_+_2.4cm)]',
+    align: 'end'
+  },
+  {
+    point: 'leftFifth',
+    label: 'Предплюсне-плюсневый сустав V пальца левой стопы',
+    position: 'top-[calc(50%_-_4.6cm)] left-[calc(75%_+_3.2cm)]',
+    align: 'end'
+  }
+]
+
+interface FootLisfrancPoint {
+  point: FootLisfrancPointId
+  label: string
+  position: string
+  align: 'start' | 'end'
+}
+
 // Anchors are offsets from the middle of each half of the picture: the big toe's interphalangeal joint
-// 2.9 cm below it, the tarsometatarsal ones 6–7 cm further up, sloping towards the lateral edge as the
-// midfoot narrows; over them the Chopart pair — talonavicular 3 cm above the third joint,
-// calcaneocuboid 2 cm above the fifth and half a centimetre inwards. The mirrored half repeats them on
-// the other side.
+// 2.9 cm below it and, higher up, the Chopart pair — talonavicular 3 cm above the third tarsometatarsal
+// joint, calcaneocuboid 2 cm above the fifth and half a centimetre inwards. The tarsometatarsal joints
+// have markers of their own (see FOOT_LISFRANC_POINTS). The mirrored half repeats them on the other
+// side.
 // Literal classes on purpose: Tailwind cannot resolve a class name built at runtime.
 const FOOT_JOINT_POINTS: readonly FootJointPoint[] = [
   {
     label: 'Межфаланговый сустав I пальца правой стопы',
     position: 'top-[calc(50%_+_6.4cm)] left-[calc(25%_+_5cm)]'
-  },
-  {
-    label: 'Предплюсне-плюсневый сустав I пальца правой стопы',
-    position: 'top-[calc(50%_-_2.5cm)] left-[calc(25%_+_1.9cm)]'
-  },
-  {
-    label: 'Предплюсне-плюсневый сустав II пальца правой стопы',
-    position: 'top-[calc(50%_-_2.3cm)] left-[calc(25%_-_0.2cm)]'
-  },
-  {
-    label: 'Предплюсне-плюсневый сустав III пальца правой стопы',
-    position: 'top-[calc(50%_-_2.7cm)] left-[calc(25%_-_1.4cm)]'
-  },
-  {
-    label: 'Предплюсне-плюсневый сустав IV пальца правой стопы',
-    position: 'top-[calc(50%_-_3.2cm)] left-[calc(25%_-_2.4cm)]'
-  },
-  {
-    label: 'Предплюсне-плюсневый сустав V пальца правой стопы',
-    position: 'top-[calc(50%_-_4.6cm)] left-[calc(25%_-_3.2cm)]'
   },
   {
     label: 'Таранно-ладьевидный сустав правой стопы',
@@ -198,26 +263,6 @@ const FOOT_JOINT_POINTS: readonly FootJointPoint[] = [
   {
     label: 'Межфаланговый сустав I пальца левой стопы',
     position: 'top-[calc(50%_+_6.4cm)] left-[calc(75%_-_5cm)]'
-  },
-  {
-    label: 'Предплюсне-плюсневый сустав I пальца левой стопы',
-    position: 'top-[calc(50%_-_2.5cm)] left-[calc(75%_-_1.9cm)]'
-  },
-  {
-    label: 'Предплюсне-плюсневый сустав II пальца левой стопы',
-    position: 'top-[calc(50%_-_2.3cm)] left-[calc(75%_+_0.2cm)]'
-  },
-  {
-    label: 'Предплюсне-плюсневый сустав III пальца левой стопы',
-    position: 'top-[calc(50%_-_2.7cm)] left-[calc(75%_+_1.4cm)]'
-  },
-  {
-    label: 'Предплюсне-плюсневый сустав IV пальца левой стопы',
-    position: 'top-[calc(50%_-_3.2cm)] left-[calc(75%_+_2.4cm)]'
-  },
-  {
-    label: 'Предплюсне-плюсневый сустав V пальца левой стопы',
-    position: 'top-[calc(50%_-_4.6cm)] left-[calc(75%_+_3.2cm)]'
   },
   {
     label: 'Таранно-ладьевидный сустав левой стопы',
@@ -273,6 +318,19 @@ const EMPTY_OTHER_MTP_MARKS: Record<FootOtherMtpPointId, FootFirstMtpSectionMark
   leftFifth: EMPTY_FIRST_MTP_MARKS
 }
 
+const EMPTY_LISFRANC_MARKS: Record<FootLisfrancPointId, FootFirstMtpSectionMarks> = {
+  rightFirst: EMPTY_FIRST_MTP_MARKS,
+  rightSecond: EMPTY_FIRST_MTP_MARKS,
+  rightThird: EMPTY_FIRST_MTP_MARKS,
+  rightFourth: EMPTY_FIRST_MTP_MARKS,
+  rightFifth: EMPTY_FIRST_MTP_MARKS,
+  leftFirst: EMPTY_FIRST_MTP_MARKS,
+  leftSecond: EMPTY_FIRST_MTP_MARKS,
+  leftThird: EMPTY_FIRST_MTP_MARKS,
+  leftFourth: EMPTY_FIRST_MTP_MARKS,
+  leftFifth: EMPTY_FIRST_MTP_MARKS
+}
+
 // A section holds its own grades in the same slot, so each pick is read back through its own list.
 const isJointSpaceGrade = (
   grade: FootFirstMtpMarkerGrade | null
@@ -313,6 +371,8 @@ export default function FootModal({ onAddText, onClose }: FootModalProps): React
   >(EMPTY_FIRST_MTP_SIDE_MARKS)
   const [otherMtpMarks, setOtherMtpMarks] =
     useState<Record<FootOtherMtpPointId, FootFirstMtpSectionMarks>>(EMPTY_OTHER_MTP_MARKS)
+  const [lisfrancMarks, setLisfrancMarks] =
+    useState<Record<FootLisfrancPointId, FootFirstMtpSectionMarks>>(EMPTY_LISFRANC_MARKS)
 
   const toggleOsteoporosis = (option: FootOsteoporosisOption): void => {
     setOsteoporosis((current) => toggleOsteoporosisOption(current, option))
@@ -335,6 +395,17 @@ export default function FootModal({ onAddText, onClose }: FootModalProps): React
     grade: FootFirstMtpMarkerGrade | null
   ): void => {
     setOtherMtpMarks((current) => ({
+      ...current,
+      [point]: { ...current[point], [section]: grade }
+    }))
+  }
+
+  const setLisfrancMark = (
+    point: FootLisfrancPointId,
+    section: FootFirstMtpMarkerMode,
+    grade: FootFirstMtpMarkerGrade | null
+  ): void => {
+    setLisfrancMarks((current) => ({
       ...current,
       [point]: { ...current[point], [section]: grade }
     }))
@@ -409,10 +480,35 @@ export default function FootModal({ onAddText, onClose }: FootModalProps): React
     return { jointSpace, jointSurfaces, osteophytes, cysts, deviations }
   }
 
+  const lisfrancNotes = (): FootLisfrancNotes => {
+    const jointSpace: FootLisfrancJointSpaceNote[] = []
+    const jointSurfaces: FootLisfrancJointSurfaceNote[] = []
+    const osteophytes: FootLisfrancOsteophyteNote[] = []
+    const cysts: FootLisfrancCystNote[] = []
+
+    for (const point of FOOT_LISFRANC_POINT_IDS) {
+      const place = FOOT_LISFRANC_POINT_PLACES[point]
+      const marks = lisfrancMarks[point]
+
+      if (isJointSpaceGrade(marks['Суставные щели'])) {
+        jointSpace.push({ ...place, grade: marks['Суставные щели'] })
+      }
+      if (isJointSurfaceGrade(marks['Суставные поверхности'])) {
+        jointSurfaces.push({ ...place, grade: marks['Суставные поверхности'] })
+      }
+      if (isOsteophyteSize(marks['Остеофиты'])) {
+        osteophytes.push({ ...place, size: marks['Остеофиты'] })
+      }
+      if (isCystSize(marks['Кисты'])) cysts.push({ ...place, size: marks['Кисты'] })
+    }
+
+    return { jointSpace, jointSurfaces, osteophytes, cysts }
+  }
+
   const addDescription = (): void => {
     // The window opens a new part of the protocol, so the block starts one blank line below the text
     // and the big toes take a line of their own, as the joint levels do in the hand window; the II–V
-    // group follows on a line of its own.
+    // group and the Lisfranc joint follow on lines of their own.
     onAddText(
       [
         `\n${footGeneralDescription({
@@ -422,7 +518,8 @@ export default function FootModal({ onAddText, onClose }: FootModalProps): React
           softTissues
         }).join(' ')}`,
         footFirstMtpDescription(firstMtpNotes()),
-        footOtherMtpDescription(otherMtpNotes())
+        footOtherMtpDescription(otherMtpNotes()),
+        footLisfrancDescription(lisfrancNotes())
       ].join('\n')
     )
     onClose()
@@ -522,6 +619,18 @@ export default function FootModal({ onAddText, onClose }: FootModalProps): React
               label={label}
               marks={otherMtpMarks[point]}
               onChange={(section, grade) => setOtherMtpMark(point, section, grade)}
+              className={position}
+              align={align}
+            />
+          ))}
+          {FOOT_LISFRANC_POINTS.map(({ point, label, position, align }) => (
+            <FootFirstMtpMarker
+              key={point}
+              label={label}
+              marks={lisfrancMarks[point]}
+              onChange={(section, grade) => setLisfrancMark(point, section, grade)}
+              sections="withoutDeviation"
+              unfold="down"
               className={position}
               align={align}
             />
