@@ -59,7 +59,7 @@ const LEVEL_NAMES: Record<HandMarkedLevel, string> = {
   ПФС: 'Пястно-фаланговые суставы',
   'МФС I': 'Межфаланговые суставы первых пальцев',
   'ЗПС I': 'Запястно-пястные суставы первых пальцев',
-  ЛЗС: 'Луче-запястные суставы'
+  ЛЗС: 'Лучезапястные суставы'
 }
 
 export const handJointSpaceNormalDescription = (level: HandMarkedLevel): string =>
