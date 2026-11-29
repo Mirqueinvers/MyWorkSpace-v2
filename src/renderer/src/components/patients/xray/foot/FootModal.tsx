@@ -15,8 +15,8 @@ interface FootJointPoint {
 // Anchors are offsets from the middle of each half of the picture. The metatarsophalangeal line runs
 // 3.5–4.2 cm down from it — the big toe's joint 4.4 cm inwards (its side is the medial one), the
 // others towards the lateral edge and a little higher, the big toe's interphalangeal joint 2.9 cm
-// below its own; every tarsometatarsal joint sits 5 cm straight above its metatarsophalangeal one.
-// The mirrored half repeats them on the other side.
+// below its own; the tarsometatarsal joints follow 6–7 cm further up, sloping towards the lateral
+// edge because the midfoot is narrower there. The mirrored half repeats them on the other side.
 // Literal classes on purpose: Tailwind cannot resolve a class name built at runtime.
 const FOOT_JOINT_POINTS: readonly FootJointPoint[] = [
   {
@@ -65,7 +65,7 @@ const FOOT_JOINT_POINTS: readonly FootJointPoint[] = [
   },
   {
     label: 'Плюсне-фаланговый сустав I пальца левой стопы',
-    position: 'top-[calc(50%_+_2.5cm)] left-[calc(75%_+_1.9cm)]'
+    position: 'top-[calc(50%_+_3.5cm)] left-[calc(75%_-_4.4cm)]'
   },
   {
     label: 'Плюсне-фаланговый сустав II пальца левой стопы',
@@ -89,23 +89,23 @@ const FOOT_JOINT_POINTS: readonly FootJointPoint[] = [
   },
   {
     label: 'Предплюсне-плюсневый сустав I пальца левой стопы',
-    position: 'top-[calc(50%_-_1.5cm)] left-[calc(75%_-_4.4cm)]'
+    position: 'top-[calc(50%_-_2.5cm)] left-[calc(75%_-_1.9cm)]'
   },
   {
     label: 'Предплюсне-плюсневый сустав II пальца левой стопы',
-    position: 'top-[calc(50%_-_0.9cm)] left-[calc(75%_-_2cm)]'
+    position: 'top-[calc(50%_-_2.3cm)] left-[calc(75%_+_0.2cm)]'
   },
   {
     label: 'Предплюсне-плюсневый сустав III пальца левой стопы',
-    position: 'top-[calc(50%_-_0.8cm)] left-[calc(75%_-_0.4cm)]'
+    position: 'top-[calc(50%_-_2.7cm)] left-[calc(75%_+_1.4cm)]'
   },
   {
     label: 'Предплюсне-плюсневый сустав IV пальца левой стопы',
-    position: 'top-[calc(50%_-_1.4cm)] left-[calc(75%_+_1.15cm)]'
+    position: 'top-[calc(50%_-_3.2cm)] left-[calc(75%_+_2.4cm)]'
   },
   {
     label: 'Предплюсне-плюсневый сустав V пальца левой стопы',
-    position: 'top-[calc(50%_-_2.6cm)] left-[calc(75%_+_3.2cm)]'
+    position: 'top-[calc(50%_-_4.6cm)] left-[calc(75%_+_3.2cm)]'
   }
 ]
 
