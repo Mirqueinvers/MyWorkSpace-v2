@@ -34,46 +34,75 @@ export type HandMarkerGrade =
 /** What one joint holds: the picked grade of every section, or null while that section is unmarked. */
 export type HandMarkerSectionMarks = Record<HandMarkerMode, HandMarkerGrade | null>
 
+/** Which way the panel unfolds out of the marker (see panelClassName). */
+export type HandMarkerPlacement = 'up' | 'down'
+
 interface HandMarkerSection {
   caption: string
   mode: HandMarkerMode
   grades: readonly HandMarkerGrade[]
-  /** The section takes a whole row: its chips are too long for a half-width column. */
-  fullWidth?: boolean
 }
 
+const JOINT_SPACE_SECTION: HandMarkerSection = {
+  caption: 'Суставные щели',
+  mode: 'Суставные щели',
+  grades: HAND_JOINT_SPACE_GRADE_OPTIONS
+}
+
+const JOINT_SURFACES_SECTION: HandMarkerSection = {
+  caption: 'Суставные поверхности',
+  mode: 'Суставные поверхности',
+  grades: HAND_JOINT_SURFACE_GRADE_OPTIONS
+}
+
+const OSTEOPHYTES_SECTION: HandMarkerSection = {
+  caption: 'Остеофиты',
+  mode: 'Остеофиты',
+  grades: HAND_OSTEOPHYTE_OPTIONS
+}
+
+const CYSTS_SECTION: HandMarkerSection = {
+  caption: 'Кисты',
+  mode: 'Кисты',
+  grades: HAND_CYST_OPTIONS
+}
+
+const DEVIATION_SECTION: HandMarkerSection = {
+  caption: 'Девиация',
+  mode: 'Девиация',
+  grades: HAND_DEVIATION_DIRECTIONS
+}
+
+const DEVIATION_DEGREE_SECTION: HandMarkerSection = {
+  caption: 'Степень девиации',
+  mode: 'Степень девиации',
+  grades: HAND_DEVIATION_DEGREES
+}
+
+/** All six sections in the order the added description lists them; the panel arranges them itself. */
 const HAND_MARKER_SECTIONS: readonly HandMarkerSection[] = [
-  { caption: 'Суставные щели', mode: 'Суставные щели', grades: HAND_JOINT_SPACE_GRADE_OPTIONS },
-  {
-    caption: 'Суставные поверхности',
-    mode: 'Суставные поверхности',
-    grades: HAND_JOINT_SURFACE_GRADE_OPTIONS
-  },
-  {
-    caption: 'Остеофиты',
-    mode: 'Остеофиты',
-    grades: HAND_OSTEOPHYTE_OPTIONS,
-    fullWidth: true
-  },
-  { caption: 'Кисты', mode: 'Кисты', grades: HAND_CYST_OPTIONS, fullWidth: true },
-  { caption: 'Девиация', mode: 'Девиация', grades: HAND_DEVIATION_DIRECTIONS },
-  {
-    caption: 'Степень девиации',
-    mode: 'Степень девиации',
-    grades: HAND_DEVIATION_DEGREES
-  }
+  JOINT_SPACE_SECTION,
+  JOINT_SURFACES_SECTION,
+  OSTEOPHYTES_SECTION,
+  CYSTS_SECTION,
+  DEVIATION_SECTION,
+  DEVIATION_DEGREE_SECTION
 ]
 
-/** Wide enough for the longest chip, «Массивные, деформирующие (3 мм и более)», on one line. */
-const PANEL_WIDTH = '18rem'
+/**
+ * The grid is three columns wide. The widest chip of a single section is «Крупные (более 3 мм)»
+ * (≈ 131 px at the chips' 12 px) plus the chip's `px-1` and border, so 29 rem leaves each of the
+ * three columns ≈ 143 px; «Остеофиты» spans two columns for its ≈ 260 px chip.
+ */
+const PANEL_WIDTH = '29rem'
 
 // The panel's height is computed because it animates from the marker's circle to the whole grid,
-// and CSS cannot interpolate towards `auto`: these numbers are the classes below — the chips' `h-6`
-// with `gap-1`, the caption's two-line box `h-[1.24rem]`, `gap-y-2` and `p-2`. A mismatch clips.
-const CHIP_HEIGHT = '1.5rem'
+// and CSS cannot interpolate towards `auto`: these numbers are the classes below — the caption's
+// single line `h-3`, the chips' `h-5` with `gap-1`, `gap-y-2` and `p-2`. A mismatch clips.
+const SECTION_CAPTION_HEIGHT = '0.75rem'
+const SECTION_CAPTION_GAP = '0.25rem'
+const CHIP_HEIGHT = '1.25rem'
 const CHIP_GAP = '0.25rem'
-const SECTION_TITLE_HEIGHT = '1.24rem'
-const SECTION_TITLE_GAP = '0.25rem'
 const SECTION_ROW_GAP = '0.5rem'
 const PANEL_PADDING = '0.5rem'
 const PANEL_CHROME = '0.125rem'
@@ -82,22 +111,37 @@ const chipsHeight = (count: number): string =>
   `calc(${count} * ${CHIP_HEIGHT} + ${count - 1} * ${CHIP_GAP})`
 
 const sectionHeight = (chips: number): string =>
-  `calc(${SECTION_TITLE_HEIGHT} + ${SECTION_TITLE_GAP} + ${chipsHeight(chips)})`
+  `calc(${SECTION_CAPTION_HEIGHT} + ${SECTION_CAPTION_GAP} + ${chipsHeight(chips)})`
 
-// Four rows: the four-grade joint-space and joint-surface pair, «Остеофиты», «Кисты», then
-// «Девиация» beside «Степень девиации» — a row is as tall as its taller section, three chips.
+/** The first row is as tall as its tallest section: the joint space, the surfaces or the cysts. */
+const FIRST_ROW_CHIPS = Math.max(
+  HAND_JOINT_SPACE_GRADE_OPTIONS.length,
+  HAND_JOINT_SURFACE_GRADE_OPTIONS.length,
+  HAND_CYST_OPTIONS.length
+)
+
+/** «Девиация» stacked over «Степень девиации» in the column the osteophytes leave free. */
+const DEVIATION_COLUMN_HEIGHT =
+  `calc(${sectionHeight(HAND_DEVIATION_DIRECTIONS.length)} + ${SECTION_ROW_GAP} + ` +
+  `${sectionHeight(HAND_DEVIATION_DEGREES.length)})`
+
+// Two rows: the joint space, the surfaces and the cysts, then the osteophytes beside the stacked
+// deviation pair, which is the taller of the two — hence the `max`.
 const PANEL_HEIGHT =
-  `calc(${sectionHeight(HAND_JOINT_SPACE_GRADE_OPTIONS.length)} + ` +
-  `${sectionHeight(HAND_OSTEOPHYTE_OPTIONS.length)} + ` +
-  `${sectionHeight(HAND_CYST_OPTIONS.length)} + ` +
-  `${sectionHeight(HAND_DEVIATION_DEGREES.length)} + 3 * ${SECTION_ROW_GAP} + ` +
+  `calc(${sectionHeight(FIRST_ROW_CHIPS)} + ${SECTION_ROW_GAP} + ` +
+  `max(${sectionHeight(HAND_OSTEOPHYTE_OPTIONS.length)}, ${DEVIATION_COLUMN_HEIGHT}) + ` +
   `2 * ${PANEL_PADDING} + ${PANEL_CHROME})`
 
-const panelClassName = (open: boolean, align: 'start' | 'end'): string =>
-  // `bottom-0`: every joint of the picture sits below its middle, so the panel can only unfold
-  // upwards without running out of the window.
-  'absolute bottom-0 z-10 grid grid-cols-2 gap-x-2 gap-y-2 overflow-hidden border ' +
+const panelClassName = (
+  open: boolean,
+  align: 'start' | 'end',
+  placement: HandMarkerPlacement
+): string =>
+  // `up` by default: every joint of the picture but the first metacarpal one sits below its middle,
+  // and a panel this tall would run out of the window above them.
+  'absolute z-10 grid grid-cols-3 gap-x-2 gap-y-2 overflow-hidden border ' +
   'transition-all duration-200 ease-[cubic-bezier(0.2,0,0.2,1)] motion-reduce:transition-none ' +
+  (placement === 'up' ? 'bottom-0 ' : 'top-0 ') +
   (align === 'start' ? 'left-0 ' : 'right-0 ') +
   // Closed, the panel is the marker's own circle, so its padding and content have to go with it:
   // otherwise the clipped chips are painted inside that circle as white fragments.
@@ -106,12 +150,64 @@ const panelClassName = (open: boolean, align: 'start' | 'end'): string =>
     : `pointer-events-none p-0 opacity-0 ${closedRadiusClassName('default')} border-transparent bg-transparent shadow-none`)
 
 const chipClassName = (isPicked: boolean): string =>
-  'flex h-6 w-full min-w-0 items-center justify-center rounded border px-1 text-xs leading-none ' +
+  'flex h-5 w-full min-w-0 items-center justify-center rounded border px-1 text-xs leading-none ' +
   'whitespace-nowrap outline-none transition-colors duration-100 focus-visible:ring-2 ' +
   'focus-visible:ring-sky-300 ' +
   (isPicked
     ? 'border-transparent bg-sky-700 font-medium text-white'
     : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400 hover:text-neutral-900')
+
+interface HandMarkerSectionCellProps {
+  section: HandMarkerSection
+  marks: HandMarkerSectionMarks
+  onChange: (section: HandMarkerMode, grade: HandMarkerGrade | null) => void
+  className?: string
+}
+
+function HandMarkerSectionCell({
+  section: { caption, mode, grades },
+  marks,
+  onChange,
+  className = ''
+}: HandMarkerSectionCellProps): React.JSX.Element {
+  const captionId = useId()
+
+  return (
+    <div className={`flex min-w-0 flex-col gap-1 ${className}`}>
+      {/* One line, cut rather than wrapped: the caption box is exactly `SECTION_CAPTION_HEIGHT`
+          tall, so a caption that wrapped would make the row taller than PANEL_HEIGHT and clip. */}
+      <span
+        id={captionId}
+        className={
+          'block h-3 overflow-hidden text-[0.62rem] leading-[0.75rem] whitespace-nowrap ' +
+          'text-neutral-500'
+        }
+      >
+        {caption}
+      </span>
+
+      <div role="listbox" aria-labelledby={captionId} className="flex flex-col gap-1">
+        {grades.map((grade) => {
+          const isPicked = marks[mode] === grade
+
+          return (
+            <button
+              key={grade}
+              type="button"
+              role="option"
+              aria-selected={isPicked}
+              // A pick is a toggle, as in the other markers: the picked chip clears the mark.
+              onClick={() => onChange(mode, isPicked ? null : grade)}
+              className={chipClassName(isPicked)}
+            >
+              {grade}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
 
 interface HandJointMarkerProps {
   /** Russian name of the joint, the only thing that identifies the marker to a screen reader. */
@@ -120,22 +216,25 @@ interface HandJointMarkerProps {
   onChange: (section: HandMarkerMode, grade: HandMarkerGrade | null) => void
   className?: string
   align?: 'start' | 'end'
+  /** Which way the panel unfolds; `up` unless the joint sits above the middle of the picture. */
+  placement?: HandMarkerPlacement
 }
 
 /**
  * One marker over a joint that unfolds all six section groups at once, so the sections are picked
  * where the joint is instead of in a switcher above the picture: the captions «Суставные щели»,
  * «Суставные поверхности», «Остеофиты», «Кисты», «Девиация», «Степень девиации» head the groups.
+ * They share a grid of two rows, which keeps the panel short enough to unfold inside the picture
+ * even in a window of the default height.
  */
 export default function HandJointMarker({
   label,
   marks,
   onChange,
   className = '',
-  align = 'start'
+  align = 'start',
+  placement = 'up'
 }: HandJointMarkerProps): React.JSX.Element {
-  const panelBaseId = useId()
-
   const pickedSummary = HAND_MARKER_SECTIONS.flatMap(({ caption, mode }) => {
     const grade = marks[mode]
     return grade === null ? [] : [`${caption}: ${grade}`]
@@ -156,52 +255,33 @@ export default function HandJointMarker({
           id={panelId}
           aria-hidden={!open}
           inert={!open}
-          className={panelClassName(open, align)}
+          className={panelClassName(open, align, placement)}
           style={{
             width: open ? PANEL_WIDTH : MARKER_SIZE.default.width,
             height: open ? PANEL_HEIGHT : MARKER_SIZE.default.height
           }}
         >
-          {HAND_MARKER_SECTIONS.map(({ caption, mode, grades, fullWidth = false }, index) => {
-            const captionId = `${panelBaseId}-${index}`
-
-            return (
-              <div
-                key={caption}
-                className={`flex min-w-0 flex-col gap-1${fullWidth ? ' col-span-2' : ''}`}
-              >
-                <span
-                  id={captionId}
-                  className={
-                    'block h-[1.24rem] overflow-hidden text-[0.62rem] leading-[0.62rem] ' +
-                    'text-neutral-500'
-                  }
-                >
-                  {caption}
-                </span>
-
-                <div role="listbox" aria-labelledby={captionId} className="flex flex-col gap-1">
-                  {grades.map((grade) => {
-                    const isGradePicked = marks[mode] === grade
-
-                    return (
-                      <button
-                        key={grade}
-                        type="button"
-                        role="option"
-                        aria-selected={isGradePicked}
-                        // A pick is a toggle, as in the other markers: the picked chip clears the mark.
-                        onClick={() => onChange(mode, isGradePicked ? null : grade)}
-                        className={chipClassName(isGradePicked)}
-                      >
-                        {grade}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )
-          })}
+          <HandMarkerSectionCell section={JOINT_SPACE_SECTION} marks={marks} onChange={onChange} />
+          <HandMarkerSectionCell
+            section={JOINT_SURFACES_SECTION}
+            marks={marks}
+            onChange={onChange}
+          />
+          <HandMarkerSectionCell section={CYSTS_SECTION} marks={marks} onChange={onChange} />
+          <HandMarkerSectionCell
+            section={OSTEOPHYTES_SECTION}
+            marks={marks}
+            onChange={onChange}
+            className="col-span-2"
+          />
+          <div className="flex min-w-0 flex-col gap-2">
+            <HandMarkerSectionCell section={DEVIATION_SECTION} marks={marks} onChange={onChange} />
+            <HandMarkerSectionCell
+              section={DEVIATION_DEGREE_SECTION}
+              marks={marks}
+              onChange={onChange}
+            />
+          </div>
         </div>
       )}
     </MarkerFrame>

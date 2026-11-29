@@ -29,9 +29,9 @@ const panelHeight = (optionCount: number): string =>
  * (unlike a keyframe on mount) plays on the way back as well: the panel stays mounted and only
  * changes classes.
  *
- * `z-10` is what keeps the open panel above the other markers of the same picture: the wrapper below
- * is deliberately not a stacking context (see its comment), so the panel competes with those markers
- * directly and wins on z-index instead of on markup order.
+ * `z-10` keeps the open panel above its own marker and above the neighbours of the same picture;
+ * the wrapper is lifted as well while the panel is open (see its comment), which is what puts it
+ * above the other panels.
  */
 const panelClassName = (open: boolean, align: 'start' | 'end', size: MarkerSize): string =>
   'absolute top-0 z-10 overflow-hidden border py-1 ' +
@@ -106,13 +106,16 @@ export function MarkerFrame({
       // anchor point. Negative margins rather than `-translate-x-1/2 -translate-y-1/2`: a transform
       // would turn this wrapper into a stacking context of its own, and then the panel (`z-10` inside)
       // could not rise above the neighbouring markers of the same picture — the marker that comes
-      // later in the markup would paint over the open panel.
+      // later in the markup would paint over the open panel. Being lifted while open is deliberate:
+      // the panels of one picture overlap (the hand window's «Общее» capsule sits at `z-20`), and the
+      // panel being read has to be the one on top.
       className={`absolute ${className}`}
       style={{
         width: MARKER_SIZE[size].width,
         height: MARKER_SIZE[size].height,
         marginLeft: `calc(${MARKER_SIZE[size].width} * -0.5)`,
-        marginTop: `calc(${MARKER_SIZE[size].height} * -0.5)`
+        marginTop: `calc(${MARKER_SIZE[size].height} * -0.5)`,
+        zIndex: open ? 30 : undefined
       }}
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}

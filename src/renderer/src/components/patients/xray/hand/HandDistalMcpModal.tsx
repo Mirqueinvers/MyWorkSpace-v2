@@ -47,6 +47,7 @@ import HandGeneralMarker from './HandGeneralMarker'
 import HandJointMarker, {
   type HandMarkerGrade,
   type HandMarkerMode,
+  type HandMarkerPlacement,
   type HandMarkerSectionMarks
 } from './HandJointMarker'
 import handImage from '../../../../assets/hand/hand.jpg'
@@ -106,6 +107,8 @@ interface HandMarkerPoint {
   label: string
   position: string
   align?: 'start' | 'end'
+  /** `up` for every joint but the I metacarpal ones, which sit above the picture's middle. */
+  placement?: HandMarkerPlacement
 }
 
 // Anchors are offsets from the middle of each half of the picture, one per joint: the II distal
@@ -223,7 +226,8 @@ const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
     level: 'ПФС',
     point: 'rightFirst',
     label: 'Пястно-фаланговый сустав I пальца правой кисти',
-    position: 'top-[calc(50%_-_2.6cm)] left-[calc(25%_+_3.8cm)]'
+    position: 'top-[calc(50%_-_2.6cm)] left-[calc(25%_+_3.8cm)]',
+    placement: 'down'
   },
   {
     level: 'ПФС',
@@ -254,7 +258,8 @@ const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
     point: 'leftFirst',
     label: 'Пястно-фаланговый сустав I пальца левой кисти',
     position: 'top-[calc(50%_-_2.6cm)] left-[calc(75%_-_3.8cm)]',
-    align: 'end'
+    align: 'end',
+    placement: 'down'
   },
   {
     level: 'ПФС',
@@ -527,16 +532,19 @@ export default function HandDistalMcpModal({
             />
           </div>
 
-          {HAND_MARKER_POINTS.map(({ level, point, label, position, align = 'start' }) => (
-            <HandJointMarker
-              key={`${level}-${point}`}
-              label={label}
-              marks={marks[level][point]}
-              onChange={(section, grade) => setMark(level, point, section, grade)}
-              className={position}
-              align={align}
-            />
-          ))}
+          {HAND_MARKER_POINTS.map(
+            ({ level, point, label, position, align = 'start', placement = 'up' }) => (
+              <HandJointMarker
+                key={`${level}-${point}`}
+                label={label}
+                marks={marks[level][point]}
+                onChange={(section, grade) => setMark(level, point, section, grade)}
+                className={position}
+                align={align}
+                placement={placement}
+              />
+            )
+          )}
         </div>
       </div>
     </div>,
