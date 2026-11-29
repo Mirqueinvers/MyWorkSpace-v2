@@ -44,6 +44,7 @@ import {
   type HandSoftTissues
 } from './description/general'
 import HandGeneralMarker from './HandGeneralMarker'
+import { MARKER_SIZE } from '../../../ui/markerGeometry'
 import HandJointMarker, {
   type HandMarkerGrade,
   type HandMarkerMode,
@@ -325,6 +326,13 @@ const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
   }
 ]
 
+// The joint 1.5 cm above and 2 cm outward of the thumb's carpometacarpal one, drawn as a plain circle
+// until its description is written: it carries no sections, so it neither picks a mark nor adds text.
+const HAND_EMPTY_MARKER_POINTS: readonly string[] = [
+  'top-[calc(50%_-_5.6cm)] left-[calc(25%_-_0.9cm)]',
+  'top-[calc(50%_-_5.6cm)] left-[calc(75%_+_0.9cm)]'
+]
+
 const closeButtonClassName =
   'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-sm leading-none ' +
   'text-neutral-500 transition-colors duration-100 hover:bg-neutral-200 hover:text-neutral-900 ' +
@@ -583,6 +591,18 @@ export default function HandDistalMcpModal({
               />
             )
           )}
+
+          {HAND_EMPTY_MARKER_POINTS.map((position) => (
+            <span
+              key={position}
+              aria-hidden="true"
+              className={
+                'pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 ' +
+                `rounded-full bg-sky-400/30 ${position}`
+              }
+              style={{ width: MARKER_SIZE.default.width, height: MARKER_SIZE.default.height }}
+            />
+          ))}
         </div>
       </div>
     </div>,
