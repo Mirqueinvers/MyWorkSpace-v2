@@ -40,7 +40,7 @@ export default function FootDescriptionPanel({
         />
       </div>
 
-      {feetOpen && <FootModal onClose={() => setFeetOpen(false)} />}
+      {feetOpen && <FootModal onAddText={onAddText} onClose={() => setFeetOpen(false)} />}
     </>
   )
 }

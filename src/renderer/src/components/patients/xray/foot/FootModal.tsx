@@ -1,9 +1,18 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import {
+  footGeneralDescription,
+  toggleOsteoporosisOption,
+  type FootBoneDestruction,
+  type FootOsteoporosisOption,
+  type FootSoftTissues
+} from './description/general'
+import FootGeneralMarker from './FootGeneralMarker'
 import FootJointMarker from './FootJointMarker'
 import footImage from '../../../../assets/foot/foot.jpg'
 
 interface FootModalProps {
+  onAddText: (text: string) => void
   onClose: () => void
 }
 
@@ -130,11 +139,36 @@ const closeButtonClassName =
   'text-neutral-500 transition-colors duration-100 hover:bg-neutral-200 hover:text-neutral-900 ' +
   'focus-visible:bg-neutral-200 focus-visible:text-neutral-900 focus-visible:outline-none'
 
+const addButtonClassName =
+  'rounded-md bg-sky-700 px-3 py-1 text-sm font-medium text-white outline-none transition-colors ' +
+  'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300'
+
 const lateralisationMarkClassName =
   'pointer-events-none absolute top-3 z-10 flex h-12 w-12 items-center justify-center text-2xl ' +
   'leading-none font-semibold text-white'
 
-export default function FootModal({ onClose }: FootModalProps): React.JSX.Element {
+const DEFAULT_BONE_DESTRUCTION: FootBoneDestruction = 'Не выявлены'
+
+const DEFAULT_SOFT_TISSUES: FootSoftTissues = 'Не изменены'
+
+export default function FootModal({ onAddText, onClose }: FootModalProps): React.JSX.Element {
+  const [boneDestruction, setBoneDestruction] =
+    useState<FootBoneDestruction>(DEFAULT_BONE_DESTRUCTION)
+  const [osteoporosis, setOsteoporosis] = useState<readonly FootOsteoporosisOption[]>([])
+  const [softTissues, setSoftTissues] = useState<FootSoftTissues>(DEFAULT_SOFT_TISSUES)
+
+  const toggleOsteoporosis = (option: FootOsteoporosisOption): void => {
+    setOsteoporosis((current) => toggleOsteoporosisOption(current, option))
+  }
+
+  const addDescription = (): void => {
+    // The window opens a new part of the protocol, so the block starts one blank line below the text.
+    onAddText(
+      `\n${footGeneralDescription({ boneDestruction, osteoporosis, softTissues }).join(' ')}`
+    )
+    onClose()
+  }
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') onClose()
@@ -151,7 +185,15 @@ export default function FootModal({ onClose }: FootModalProps): React.JSX.Elemen
       className="fixed inset-0 z-[60] flex items-center justify-center bg-neutral-900/40 p-4"
     >
       <div className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
-        <header className="flex shrink-0 items-center border-b border-neutral-100 px-4 py-2.5">
+        <header className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
+          <button
+            type="button"
+            aria-label="Добавить описание в текстовое поле"
+            onClick={addDescription}
+            className={addButtonClassName}
+          >
+            Добавить
+          </button>
           <button
             type="button"
             aria-label="Закрыть"
@@ -164,6 +206,16 @@ export default function FootModal({ onClose }: FootModalProps): React.JSX.Elemen
         </header>
 
         <div className="relative flex min-h-0 flex-1">
+          <FootGeneralMarker
+            boneDestruction={boneDestruction}
+            onBoneDestructionChange={setBoneDestruction}
+            osteoporosis={osteoporosis}
+            onOsteoporosisToggle={toggleOsteoporosis}
+            softTissues={softTissues}
+            onSoftTissuesChange={setSoftTissues}
+            className="top-[calc(1.5rem_+_0.5cm)] left-1/2 z-20"
+          />
+
           <span aria-hidden="true" className={`${lateralisationMarkClassName} left-3`}>
             R
           </span>
