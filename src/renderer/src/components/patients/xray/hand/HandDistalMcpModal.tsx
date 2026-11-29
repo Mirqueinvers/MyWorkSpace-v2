@@ -107,7 +107,7 @@ interface HandMarkerPoint {
   label: string
   position: string
   align?: 'start' | 'end'
-  /** `up` for every joint but the I metacarpal ones, which sit above the picture's middle. */
+  /** `up` for every joint but the I-finger ones, which sit above the picture's middle. */
   placement?: HandMarkerPlacement
 }
 
@@ -115,9 +115,17 @@ interface HandMarkerPoint {
 // interphalangeal joint sits 5.5 cm down and 1.8 cm inward, the III 6.3 cm down and 8 mm outward, the
 // IV 5.3 cm down and 3.15 cm outward, the V 3.3 cm down and 4.95 cm outward; every proximal joint lies
 // 2 cm above the distal one of the same finger, every metacarpal 3 cm above the proximal one, and the
-// I metacarpal 4 cm above and 4 cm inward of the II. One marker carries every section of its joint.
+// I metacarpal 4 cm above and 4 cm inward of the II, and the I interphalangeal joint 1.5 cm down and
+// 1.5 cm inward of that metacarpal one. One marker carries every section of its joint.
 // Literal classes on purpose: Tailwind cannot resolve a class name built at runtime.
 const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
+  {
+    level: 'ДМФС',
+    point: 'rightFirst',
+    label: 'Межфаланговый сустав I пальца правой кисти',
+    position: 'top-[calc(50%_-_1.1cm)] left-[calc(25%_+_5.3cm)]',
+    placement: 'down'
+  },
   {
     level: 'ДМФС',
     point: 'rightSecond',
@@ -169,6 +177,14 @@ const HAND_MARKER_POINTS: readonly HandMarkerPoint[] = [
     label: 'Дистальный межфаланговый сустав V пальца левой кисти',
     position: 'top-[calc(50%_+_3.3cm)] left-[calc(75%_+_4.95cm)]',
     align: 'end'
+  },
+  {
+    level: 'ДМФС',
+    point: 'leftFirst',
+    label: 'Межфаланговый сустав I пальца левой кисти',
+    position: 'top-[calc(50%_-_1.1cm)] left-[calc(75%_-_5.3cm)]',
+    align: 'end',
+    placement: 'down'
   },
   {
     level: 'ПМФС',
