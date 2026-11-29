@@ -25,7 +25,7 @@ export default function HandDescriptionPanel({
     <>
       <div className="flex flex-col gap-2">
         <button type="button" onClick={() => setDistalMcpOpen(true)} className={buttonClassName}>
-          Дистальные МФС
+          Группы
         </button>
       </div>
 
