@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import DescriptionPhraseButton from '../common/DescriptionPhraseButton'
+import AnkleGeneralModal from './AnkleGeneralModal'
 import AnkleJointSpaceModal from './AnkleJointSpaceModal'
 import AnkleJointSurfacesModal from './AnkleJointSurfacesModal'
 import AnkleOsteophytesModal from './AnkleOsteophytesModal'
@@ -22,11 +23,12 @@ export default function AnkleDescriptionPanel({
   onAddText,
   onStackedOpenChange
 }: AnkleDescriptionPanelProps): React.JSX.Element {
+  const [generalOpen, setGeneralOpen] = useState(false)
   const [jointSpaceOpen, setJointSpaceOpen] = useState(false)
   const [jointSurfacesOpen, setJointSurfacesOpen] = useState(false)
   const [osteophytesOpen, setOsteophytesOpen] = useState(false)
 
-  const stackedOpen = jointSpaceOpen || jointSurfacesOpen || osteophytesOpen
+  const stackedOpen = generalOpen || jointSpaceOpen || jointSurfacesOpen || osteophytesOpen
 
   useEffect(() => {
     onStackedOpenChange(stackedOpen)
@@ -35,6 +37,9 @@ export default function AnkleDescriptionPanel({
   return (
     <>
       <div className="flex flex-col gap-2">
+        <button type="button" onClick={() => setGeneralOpen(true)} className={buttonClassName}>
+          Общее
+        </button>
         <button type="button" onClick={() => setJointSpaceOpen(true)} className={buttonClassName}>
           Суставная щель
         </button>
@@ -55,6 +60,10 @@ export default function AnkleDescriptionPanel({
           onAddText={onAddText}
         />
       </div>
+
+      {generalOpen && (
+        <AnkleGeneralModal onAddText={onAddText} onClose={() => setGeneralOpen(false)} />
+      )}
 
       {jointSpaceOpen && (
         <AnkleJointSpaceModal onAddText={onAddText} onClose={() => setJointSpaceOpen(false)} />
