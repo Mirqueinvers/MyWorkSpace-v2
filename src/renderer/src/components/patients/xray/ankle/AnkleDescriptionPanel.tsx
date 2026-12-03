@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import AnkleJointSpaceModal from './AnkleJointSpaceModal'
+import AnkleJointSurfacesModal from './AnkleJointSurfacesModal'
 
 export interface AnkleDescriptionPanelProps {
   onAddText: (text: string) => void
@@ -17,10 +18,13 @@ export default function AnkleDescriptionPanel({
   onStackedOpenChange
 }: AnkleDescriptionPanelProps): React.JSX.Element {
   const [jointSpaceOpen, setJointSpaceOpen] = useState(false)
+  const [jointSurfacesOpen, setJointSurfacesOpen] = useState(false)
+
+  const stackedOpen = jointSpaceOpen || jointSurfacesOpen
 
   useEffect(() => {
-    onStackedOpenChange(jointSpaceOpen)
-  }, [jointSpaceOpen, onStackedOpenChange])
+    onStackedOpenChange(stackedOpen)
+  }, [stackedOpen, onStackedOpenChange])
 
   return (
     <>
@@ -28,10 +32,24 @@ export default function AnkleDescriptionPanel({
         <button type="button" onClick={() => setJointSpaceOpen(true)} className={buttonClassName}>
           Суставная щель
         </button>
+        <button
+          type="button"
+          onClick={() => setJointSurfacesOpen(true)}
+          className={buttonClassName}
+        >
+          Суставные поверхности
+        </button>
       </div>
 
       {jointSpaceOpen && (
         <AnkleJointSpaceModal onAddText={onAddText} onClose={() => setJointSpaceOpen(false)} />
+      )}
+
+      {jointSurfacesOpen && (
+        <AnkleJointSurfacesModal
+          onAddText={onAddText}
+          onClose={() => setJointSurfacesOpen(false)}
+        />
       )}
     </>
   )
