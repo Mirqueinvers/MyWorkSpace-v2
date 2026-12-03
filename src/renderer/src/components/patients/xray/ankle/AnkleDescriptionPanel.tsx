@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import DescriptionPhraseButton from '../common/DescriptionPhraseButton'
 import AnkleJointSpaceModal from './AnkleJointSpaceModal'
 import AnkleJointSurfacesModal from './AnkleJointSurfacesModal'
 import AnkleOsteophytesModal from './AnkleOsteophytesModal'
@@ -13,6 +14,9 @@ const buttonClassName =
   'flex w-full items-center justify-center rounded-md border border-neutral-300 px-3 py-2 text-center ' +
   'text-sm font-medium text-neutral-700 outline-none transition-colors duration-100 ' +
   'hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-sky-300'
+
+const PARAARTICULAR_TISSUES_PHRASE =
+  'Параартикулярные мягкие ткани не имеют рентген-позитивных признаков изменений.'
 
 export default function AnkleDescriptionPanel({
   onAddText,
@@ -44,6 +48,12 @@ export default function AnkleDescriptionPanel({
         <button type="button" onClick={() => setOsteophytesOpen(true)} className={buttonClassName}>
           Остеофиты
         </button>
+
+        <DescriptionPhraseButton
+          caption="Параартикулярные ткани"
+          phrase={PARAARTICULAR_TISSUES_PHRASE}
+          onAddText={onAddText}
+        />
       </div>
 
       {jointSpaceOpen && (
