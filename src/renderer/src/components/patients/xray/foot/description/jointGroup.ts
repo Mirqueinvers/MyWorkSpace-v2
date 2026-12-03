@@ -146,6 +146,10 @@ export const mergePlaces = <Note extends FootJointPlace, Value>(
 const isSingleJoint = (place: FootJointGroup): boolean =>
   place.joints.length === 1 && place.sides.length === 1
 
+/** One joint of one foot is spoken about in the singular: `суставная щель I … сустава левой стопы`. */
+const allNotesOnOneJoint = (places: readonly FootJointGroup[]): boolean =>
+  places.length === 1 && isSingleJoint(places[0])
+
 const sidesGenitive = (sides: readonly FootFirstMtpSide[]): string =>
   sides.length === FOOT_FIRST_MTP_SIDES.length ? 'обеих стоп' : `${SIDE_GENITIVES[sides[0]]} стопы`
 
@@ -214,10 +218,11 @@ export const jointSpaceDescription = (
 
   if (grades.length === 1) {
     const places = mergePlaces(noun, notes, (note) => note.grade, grades[0])
+    const oneJoint = allNotesOnOneJoint(places)
 
     return (
-      `суставные щели ${placesGenitive(noun, places)} неравномерно ` +
-      `${JOINT_SPACE_ADVERBS[grades[0]]} сужены.`
+      `${oneJoint ? 'суставная щель' : 'суставные щели'} ${placesGenitive(noun, places)} ` +
+      `неравномерно ${JOINT_SPACE_ADVERBS[grades[0]]} ${oneJoint ? 'сужена' : 'сужены'}.`
     )
   }
 
