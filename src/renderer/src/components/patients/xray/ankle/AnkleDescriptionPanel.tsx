@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import AnkleJointSpaceModal from './AnkleJointSpaceModal'
 import AnkleJointSurfacesModal from './AnkleJointSurfacesModal'
+import AnkleOsteophytesModal from './AnkleOsteophytesModal'
 
 export interface AnkleDescriptionPanelProps {
   onAddText: (text: string) => void
@@ -19,8 +20,9 @@ export default function AnkleDescriptionPanel({
 }: AnkleDescriptionPanelProps): React.JSX.Element {
   const [jointSpaceOpen, setJointSpaceOpen] = useState(false)
   const [jointSurfacesOpen, setJointSurfacesOpen] = useState(false)
+  const [osteophytesOpen, setOsteophytesOpen] = useState(false)
 
-  const stackedOpen = jointSpaceOpen || jointSurfacesOpen
+  const stackedOpen = jointSpaceOpen || jointSurfacesOpen || osteophytesOpen
 
   useEffect(() => {
     onStackedOpenChange(stackedOpen)
@@ -39,6 +41,9 @@ export default function AnkleDescriptionPanel({
         >
           Суставные поверхности
         </button>
+        <button type="button" onClick={() => setOsteophytesOpen(true)} className={buttonClassName}>
+          Остеофиты
+        </button>
       </div>
 
       {jointSpaceOpen && (
@@ -50,6 +55,10 @@ export default function AnkleDescriptionPanel({
           onAddText={onAddText}
           onClose={() => setJointSurfacesOpen(false)}
         />
+      )}
+
+      {osteophytesOpen && (
+        <AnkleOsteophytesModal onAddText={onAddText} onClose={() => setOsteophytesOpen(false)} />
       )}
     </>
   )
