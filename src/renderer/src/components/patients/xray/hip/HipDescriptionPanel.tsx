@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import DescriptionPhraseButton from '../common/DescriptionPhraseButton'
 import NormalDescriptionButton from '../common/NormalDescriptionButton'
+import ParaarticularTissuesButton from '../common/ParaarticularTissuesButton'
 import {
   HIP_NORMAL_DESCRIPTION,
   HIP_NORMAL_DIAGNOSIS,
@@ -76,8 +77,7 @@ export default function HipDescriptionPanel({
           onAddText={onAddText}
         />
 
-        <DescriptionPhraseButton
-          caption="Параартикулярные ткани"
+        <ParaarticularTissuesButton
           phrase={HIP_PARAARTICULAR_TISSUES_PHRASE}
           onAddText={onAddText}
         />

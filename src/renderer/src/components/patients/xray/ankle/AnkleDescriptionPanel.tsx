@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import DescriptionPhraseButton from '../common/DescriptionPhraseButton'
+import ParaarticularTissuesButton from '../common/ParaarticularTissuesButton'
 import AnkleGeneralModal from './AnkleGeneralModal'
 import AnkleJointSpaceModal from './AnkleJointSpaceModal'
 import AnkleJointSurfacesModal from './AnkleJointSurfacesModal'
@@ -54,11 +54,7 @@ export default function AnkleDescriptionPanel({
           Остеофиты
         </button>
 
-        <DescriptionPhraseButton
-          caption="Параартикулярные ткани"
-          phrase={PARAARTICULAR_TISSUES_PHRASE}
-          onAddText={onAddText}
-        />
+        <ParaarticularTissuesButton phrase={PARAARTICULAR_TISSUES_PHRASE} onAddText={onAddText} />
       </div>
 
       {generalOpen && (

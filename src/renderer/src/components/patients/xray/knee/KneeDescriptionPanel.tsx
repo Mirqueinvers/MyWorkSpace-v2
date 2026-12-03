@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import DescriptionPhraseButton from '../common/DescriptionPhraseButton'
+import ParaarticularTissuesButton from '../common/ParaarticularTissuesButton'
 import NormalDescriptionButton from '../common/NormalDescriptionButton'
 import KneeGeneralModal from './KneeGeneralModal'
 import KneeJointSpaceModal from './KneeJointSpaceModal'
@@ -97,11 +97,7 @@ export default function KneeDescriptionPanel({
           Надколенник
         </button>
 
-        <DescriptionPhraseButton
-          caption="Параартикулярные ткани"
-          phrase={PARAARTICULAR_TISSUES_PHRASE}
-          onAddText={onAddText}
-        />
+        <ParaarticularTissuesButton phrase={PARAARTICULAR_TISSUES_PHRASE} onAddText={onAddText} />
 
         <div className="flex flex-col">
           <button
