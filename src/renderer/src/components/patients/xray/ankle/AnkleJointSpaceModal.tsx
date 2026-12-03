@@ -1,5 +1,10 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import {
+  ANKLE_JOINT_SPACE_DESCRIPTIONS,
+  type AnkleJointSpaceDescription
+} from './description/jointSpace'
+import MarkerSelect from '../../../ui/MarkerSelect'
 import ankleImage from '../../../../assets/ankle/gst.jpg'
 
 interface AnkleJointSpaceModalProps {
@@ -17,9 +22,30 @@ const lateralisationMarkClassName =
 
 const imageClassName = 'h-full bg-neutral-100 bg-cover bg-center bg-no-repeat'
 
+const jointSpacePointTop = 'top-1/2'
+
+// The two points of one joint space sit 3 cm apart, i.e. 1.5 cm each side of the picture's centre.
+const pointLeftPosition = 'left-[calc(50%_-_1.5cm)]'
+const pointRightPosition = 'left-[calc(50%_+_1.5cm)]'
+
+type AnkleJointSpacePointId = 'rightLateral' | 'rightMedial' | 'leftMedial' | 'leftLateral'
+
+type AnkleJointSpacePoints = Record<AnkleJointSpacePointId, AnkleJointSpaceDescription | null>
+
+const EMPTY_ANKLE_JOINT_SPACE_POINTS: AnkleJointSpacePoints = {
+  rightLateral: null,
+  rightMedial: null,
+  leftMedial: null,
+  leftLateral: null
+}
+
 export default function AnkleJointSpaceModal({
   onClose
 }: AnkleJointSpaceModalProps): React.JSX.Element {
+  const [jointSpace, setJointSpace] = useState<AnkleJointSpacePoints>(
+    EMPTY_ANKLE_JOINT_SPACE_POINTS
+  )
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') onClose()
@@ -27,6 +53,13 @@ export default function AnkleJointSpaceModal({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
+
+  const setPointDescription = (
+    point: AnkleJointSpacePointId,
+    description: AnkleJointSpaceDescription | null
+  ): void => {
+    setJointSpace((current) => ({ ...current, [point]: description }))
+  }
 
   return createPortal(
     <div
@@ -64,6 +97,20 @@ export default function AnkleJointSpaceModal({
               className={`${imageClassName} -scale-x-100`}
               style={{ backgroundImage: `url(${ankleImage})` }}
             />
+            <MarkerSelect
+              label="Правая латеральная точка суставной щели"
+              options={ANKLE_JOINT_SPACE_DESCRIPTIONS}
+              value={jointSpace.rightLateral}
+              onChange={(description) => setPointDescription('rightLateral', description)}
+              className={`${jointSpacePointTop} ${pointLeftPosition}`}
+            />
+            <MarkerSelect
+              label="Правая медиальная точка суставной щели"
+              options={ANKLE_JOINT_SPACE_DESCRIPTIONS}
+              value={jointSpace.rightMedial}
+              onChange={(description) => setPointDescription('rightMedial', description)}
+              className={`${jointSpacePointTop} ${pointRightPosition}`}
+            />
           </div>
           <div className="relative h-full w-1/2">
             <div
@@ -71,6 +118,20 @@ export default function AnkleJointSpaceModal({
               aria-label="Рентгенограмма левого голеностопного сустава"
               className={`${imageClassName} border-l border-neutral-200`}
               style={{ backgroundImage: `url(${ankleImage})` }}
+            />
+            <MarkerSelect
+              label="Левая медиальная точка суставной щели"
+              options={ANKLE_JOINT_SPACE_DESCRIPTIONS}
+              value={jointSpace.leftMedial}
+              onChange={(description) => setPointDescription('leftMedial', description)}
+              className={`${jointSpacePointTop} ${pointLeftPosition}`}
+            />
+            <MarkerSelect
+              label="Левая латеральная точка суставной щели"
+              options={ANKLE_JOINT_SPACE_DESCRIPTIONS}
+              value={jointSpace.leftLateral}
+              onChange={(description) => setPointDescription('leftLateral', description)}
+              className={`${jointSpacePointTop} ${pointRightPosition}`}
             />
           </div>
         </div>
