@@ -54,12 +54,12 @@ const RIGHT_ANKLE_MARKERS: readonly AnkleOsteophyteMarker[] = [
   {
     point: 'rightLateral',
     label: 'Краевой остеофит латеральной лодыжки правого голеностопного сустава',
-    position: 'top-[calc(50%_-_0.3cm)] left-[calc(50%_-_1.5cm)]'
+    position: 'top-[calc(50%_+_2.3cm)] left-[calc(50%_-_3.4cm)]'
   },
   {
     point: 'rightMedial',
     label: 'Краевой остеофит медиальной лодыжки правого голеностопного сустава',
-    position: 'top-[calc(50%_-_0.1cm)] left-[calc(50%_+_2.2cm)]'
+    position: 'top-[calc(50%_+_0.7cm)] left-[calc(50%_+_3.4cm)]'
   }
 ]
 
@@ -67,12 +67,12 @@ const LEFT_ANKLE_MARKERS: readonly AnkleOsteophyteMarker[] = [
   {
     point: 'leftMedial',
     label: 'Краевой остеофит медиальной лодыжки левого голеностопного сустава',
-    position: 'top-[calc(50%_-_0.1cm)] left-[calc(50%_-_2.2cm)]'
+    position: 'top-[calc(50%_+_0.7cm)] left-[calc(50%_-_3.4cm)]'
   },
   {
     point: 'leftLateral',
     label: 'Краевой остеофит латеральной лодыжки левого голеностопного сустава',
-    position: 'top-[calc(50%_-_0.3cm)] left-[calc(50%_+_1.5cm)]'
+    position: 'top-[calc(50%_+_2.3cm)] left-[calc(50%_+_3.4cm)]'
   }
 ]
 
