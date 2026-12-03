@@ -29,44 +29,51 @@ const SIDE_GENITIVES: Record<FootFirstMtpSide, string> = { right: 'правой'
 /** Number of a ray: the toe it ends in numbers the metatarsal below it. */
 export type FootJointNumber = 1 | 2 | 3 | 4 | 5
 
+/** The two named joints of the hindfoot — the Chopart pair the window marks above the tarsometatarsal ones. */
+export type FootTarsalJoint = 'talonavicular' | 'calcaneocuboid'
+
+const FOOT_JOINT_NUMERALS: Record<FootJointNumber, string> = {
+  1: 'I',
+  2: 'II',
+  3: 'III',
+  4: 'IV',
+  5: 'V'
+}
+
+const TARSAL_GENITIVE_NAMES: Record<FootTarsalJoint, string> = {
+  talonavicular: 'таранно-ладьевидного',
+  calcaneocuboid: 'пяточно-кубовидного'
+}
+
+const TARSAL_PREPOSITIONAL_NAMES: Record<FootTarsalJoint, string> = {
+  talonavicular: 'таранно-ладьевидном',
+  calcaneocuboid: 'пяточно-кубовидном'
+}
+
 /** Where a note sits: one joint of one foot. */
-export interface FootJointPlace {
+export interface FootJointPlace<Joint = FootJointNumber> {
   side: FootFirstMtpSide
-  joint: FootJointNumber
+  joint: Joint
 }
 
 /**
  * How a finding names the joint it speaks about: the toes of a metatarsophalangeal group, the
- * tarsometatarsal joints of the Lisfranc one. The rest of the wording is the same for both.
+ * tarsometatarsal joints of the Lisfranc one, the two named ones of the tarsal group. Only the way the
+ * joints are called differs — the rest of the wording is shared by all three.
  */
-export interface FootJointNoun {
-  /** The joints the group covers, ascending — a group may start above the first ray. */
-  joints: readonly FootJointNumber[]
-  numerals: Record<FootJointNumber, string>
-  /** One joint of one foot, as a finding opens with it: `пальца`, `предплюсне-плюсневого сустава`. */
+export interface FootJointNoun<Joint = FootJointNumber> {
+  /** The joints the group covers, in the order they are read — a group may start above the first ray. */
+  joints: readonly Joint[]
+  /** The joints a place opens with, genitive: `II–III`, `таранно-ладьевидного и пяточно-кубовидного`. */
+  genitiveStem: (joints: readonly Joint[], separator?: string) => string
+  /** The same after `в`: `II–III`, `таранно-ладьевидном и пяточно-кубовидном`. */
+  prepositionalStem: (joints: readonly Joint[], separator?: string) => string
+  /** The head noun a place ends with, singular when it is one joint of one foot: `пальца`. */
   genitiveOne: string
   genitiveMany: string
-  /** The same pair after `в`: `в пальце`, `в предплюсне-плюсневом суставе`. */
+  /** The same after `в`: `пальце`, `предплюсне-плюсневом суставе`. */
   prepositionalOne: string
   prepositionalMany: string
-}
-
-export const FOOT_TOE_NOUN: FootJointNoun = {
-  joints: [2, 3, 4, 5],
-  numerals: { 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V' },
-  genitiveOne: 'пальца',
-  genitiveMany: 'пальцев',
-  prepositionalOne: 'пальце',
-  prepositionalMany: 'пальцах'
-}
-
-export const FOOT_TARSOMETATARSAL_NOUN: FootJointNoun = {
-  joints: [1, 2, 3, 4, 5],
-  numerals: { 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V' },
-  genitiveOne: 'предплюсне-плюсневого сустава',
-  genitiveMany: 'предплюсне-плюсневых суставов',
-  prepositionalOne: 'предплюсне-плюсневом суставе',
-  prepositionalMany: 'предплюсне-плюсневых суставах'
 }
 
 /** Where a cyst sits inside the bone the joint belongs to: the heads of the metatarsals. */
@@ -88,11 +95,7 @@ export const joinParts = (parts: readonly string[]): string =>
     : parts.join(' и ')
 
 /** `II–IV`, then `V`: neighbouring joints read as one interval. */
-const jointRanges = (
-  noun: FootJointNoun,
-  joints: readonly FootJointNumber[],
-  separator?: string
-): string => {
+const jointRanges = (joints: readonly FootJointNumber[], separator?: string): string => {
   const ranges: string[] = []
   let firstInRange = 0
 
@@ -100,8 +103,8 @@ const jointRanges = (
     const next = joints[index + 1]
     if (next !== undefined && next === joints[index] + 1) continue
 
-    const firstLabel = noun.numerals[joints[firstInRange]]
-    const lastLabel = noun.numerals[joints[index]]
+    const firstLabel = FOOT_JOINT_NUMERALS[joints[firstInRange]]
+    const lastLabel = FOOT_JOINT_NUMERALS[joints[index]]
     ranges.push(firstLabel === lastLabel ? firstLabel : `${firstLabel}–${lastLabel}`)
     firstInRange = index + 1
   }
@@ -109,19 +112,61 @@ const jointRanges = (
   return separator === undefined ? joinParts(ranges) : ranges.join(separator)
 }
 
-/** The joints sharing one value, merged: the same toes of both feet read as one place. */
-export interface FootJointGroup {
-  sides: FootFirstMtpSide[]
-  joints: FootJointNumber[]
+/** `таранно-ладьевидного и пяточно-кубовидного`: named joints in a row, with no intervals to build. */
+const namedStem = <Joint extends string>(
+  names: Record<Joint, string>,
+  joints: readonly Joint[],
+  separator?: string
+): string => {
+  const parts = joints.map((joint) => names[joint])
+
+  return separator === undefined ? joinParts(parts) : parts.join(separator)
 }
 
-export const mergePlaces = <Note extends FootJointPlace, Value>(
-  noun: FootJointNoun,
+export const FOOT_TOE_NOUN: FootJointNoun = {
+  joints: [2, 3, 4, 5],
+  genitiveStem: jointRanges,
+  prepositionalStem: jointRanges,
+  genitiveOne: 'пальца',
+  genitiveMany: 'пальцев',
+  prepositionalOne: 'пальце',
+  prepositionalMany: 'пальцах'
+}
+
+export const FOOT_TARSOMETATARSAL_NOUN: FootJointNoun = {
+  joints: [1, 2, 3, 4, 5],
+  genitiveStem: jointRanges,
+  prepositionalStem: jointRanges,
+  genitiveOne: 'предплюсне-плюсневого сустава',
+  genitiveMany: 'предплюсне-плюсневых суставов',
+  prepositionalOne: 'предплюсне-плюсневом суставе',
+  prepositionalMany: 'предплюсне-плюсневых суставах'
+}
+
+export const FOOT_TARSAL_NOUN: FootJointNoun<FootTarsalJoint> = {
+  joints: ['talonavicular', 'calcaneocuboid'],
+  genitiveStem: (joints, separator) => namedStem(TARSAL_GENITIVE_NAMES, joints, separator),
+  prepositionalStem: (joints, separator) =>
+    namedStem(TARSAL_PREPOSITIONAL_NAMES, joints, separator),
+  genitiveOne: 'сустава',
+  genitiveMany: 'суставов',
+  prepositionalOne: 'суставе',
+  prepositionalMany: 'суставах'
+}
+
+/** The joints sharing one value, merged: the same joints of both feet read as one place. */
+export interface FootJointGroup<Joint = FootJointNumber> {
+  sides: FootFirstMtpSide[]
+  joints: Joint[]
+}
+
+export const mergePlaces = <Joint, Note extends FootJointPlace<Joint>, Value>(
+  noun: FootJointNoun<Joint>,
   notes: readonly Note[],
   valueOf: (note: Note) => Value,
   value: Value
-): FootJointGroup[] => {
-  const places: FootJointGroup[] = []
+): FootJointGroup<Joint>[] => {
+  const places: FootJointGroup<Joint>[] = []
 
   for (const side of FOOT_FIRST_MTP_SIDES) {
     const joints = noun.joints.filter((joint) =>
@@ -143,32 +188,39 @@ export const mergePlaces = <Note extends FootJointPlace, Value>(
   return places
 }
 
-const isSingleJoint = (place: FootJointGroup): boolean =>
+const isSingleJoint = <Joint>(place: FootJointGroup<Joint>): boolean =>
   place.joints.length === 1 && place.sides.length === 1
 
 /** One joint of one foot is spoken about in the singular: `суставная щель I … сустава левой стопы`. */
-const allNotesOnOneJoint = (places: readonly FootJointGroup[]): boolean =>
+const allNotesOnOneJoint = <Joint>(places: readonly FootJointGroup<Joint>[]): boolean =>
   places.length === 1 && isSingleJoint(places[0])
 
 const sidesGenitive = (sides: readonly FootFirstMtpSide[]): string =>
   sides.length === FOOT_FIRST_MTP_SIDES.length ? 'обеих стоп' : `${SIDE_GENITIVES[sides[0]]} стопы`
 
-/** `во II`, `в III`: the numeral «второй» opens with the sound that takes the longer preposition. */
-const prepositionBefore = (numeral: string): string => (numeral === 'II' ? 'во ' : 'в ')
+/** `во II`, `в III`, `в таранно-ладьевидном`: the numeral «второй» is the one that takes the longer preposition. */
+const prepositionBefore = (stem: string): string => (stem.startsWith('II') ? 'во ' : 'в ')
 
-/** `во II–III пальцах правой стопы`; `separator` replaces the «и» between the intervals of a place. */
-const placeText = (
-  noun: FootJointNoun,
-  place: FootJointGroup,
+/** `во II–III пальцах правой стопы`; `separator` replaces the «и» between the joints of a place. */
+const placeText = <Joint>(
+  noun: FootJointNoun<Joint>,
+  place: FootJointGroup<Joint>,
   index: number,
   separator?: string
-): string =>
-  `${index === 0 ? prepositionBefore(noun.numerals[place.joints[0]]) : ''}` +
-  `${jointRanges(noun, place.joints, separator)} ` +
-  `${isSingleJoint(place) ? noun.prepositionalOne : noun.prepositionalMany} ` +
-  `${sidesGenitive(place.sides)}`
+): string => {
+  const stem = noun.prepositionalStem(place.joints, separator)
 
-export const placesText = (noun: FootJointNoun, places: readonly FootJointGroup[]): string =>
+  return (
+    `${index === 0 ? prepositionBefore(stem) : ''}${stem} ` +
+    `${isSingleJoint(place) ? noun.prepositionalOne : noun.prepositionalMany} ` +
+    `${sidesGenitive(place.sides)}`
+  )
+}
+
+export const placesText = <Joint>(
+  noun: FootJointNoun<Joint>,
+  places: readonly FootJointGroup<Joint>[]
+): string =>
   joinParts(
     places.map((place, index) =>
       placeText(noun, place, index, places.length > 1 ? ', ' : undefined)
@@ -176,39 +228,42 @@ export const placesText = (noun: FootJointNoun, places: readonly FootJointGroup[
   )
 
 /** `II–IV пальцев обеих стоп`, `II пальца правой и III пальца левой стоп`. */
-export const placesGenitive = (noun: FootJointNoun, places: readonly FootJointGroup[]): string =>
+export const placesGenitive = <Joint>(
+  noun: FootJointNoun<Joint>,
+  places: readonly FootJointGroup<Joint>[]
+): string =>
   places.length === 1
-    ? `${jointRanges(noun, places[0].joints)} ` +
+    ? `${noun.genitiveStem(places[0].joints)} ` +
       `${isSingleJoint(places[0]) ? noun.genitiveOne : noun.genitiveMany} ` +
       `${sidesGenitive(places[0].sides)}`
     : joinParts(
         places.map(
           (place) =>
-            `${jointRanges(noun, place.joints, ', ')} ` +
+            `${noun.genitiveStem(place.joints, ', ')} ` +
             `${isSingleJoint(place) ? noun.genitiveOne : noun.genitiveMany} ` +
             `${SIDE_GENITIVES[place.sides[0]]}`
         )
       ) + ' стоп'
 
-export interface FootJointSpaceNote extends FootJointPlace {
+export interface FootJointSpaceNote<Joint = FootJointNumber> extends FootJointPlace<Joint> {
   grade: FootFirstMtpJointSpaceGrade
 }
 
-export interface FootJointSurfaceNote extends FootJointPlace {
+export interface FootJointSurfaceNote<Joint = FootJointNumber> extends FootJointPlace<Joint> {
   grade: FootFirstMtpJointSurfaceGrade
 }
 
-export interface FootJointOsteophyteNote extends FootJointPlace {
+export interface FootJointOsteophyteNote<Joint = FootJointNumber> extends FootJointPlace<Joint> {
   size: FootFirstMtpOsteophyteSize
 }
 
-export interface FootJointCystNote extends FootJointPlace {
+export interface FootJointCystNote<Joint = FootJointNumber> extends FootJointPlace<Joint> {
   size: FootFirstMtpCystSize
 }
 
-export const jointSpaceDescription = (
-  noun: FootJointNoun,
-  notes: readonly FootJointSpaceNote[]
+export const jointSpaceDescription = <Joint>(
+  noun: FootJointNoun<Joint>,
+  notes: readonly FootJointSpaceNote<Joint>[]
 ): string => {
   if (notes.length === 0) return JOINT_SPACE_NORMAL
 
@@ -235,15 +290,15 @@ export const jointSpaceDescription = (
   return `суставные щели неравномерно сужены — ${gradeParts.join(', ')}.`
 }
 
-const sclerosisGrades = (notes: readonly FootJointSurfaceNote[]): SclerosisGrade[] =>
+const sclerosisGrades = <Joint>(notes: readonly FootJointSurfaceNote<Joint>[]): SclerosisGrade[] =>
   FOOT_FIRST_MTP_JOINT_SURFACE_OPTIONS.filter(
     (grade): grade is SclerosisGrade =>
       grade !== 'Эрозии' && notes.some((note) => note.grade === grade)
   )
 
-export const surfacesDescription = (
-  noun: FootJointNoun,
-  notes: readonly FootJointSurfaceNote[]
+export const surfacesDescription = <Joint>(
+  noun: FootJointNoun<Joint>,
+  notes: readonly FootJointSurfaceNote<Joint>[]
 ): string => {
   if (notes.length === 0) return SURFACES_NORMAL
 
@@ -280,9 +335,9 @@ export const surfacesDescription = (
   return `${sentences.join('. ')}.`
 }
 
-export const osteophytesDescription = (
-  noun: FootJointNoun,
-  notes: readonly FootJointOsteophyteNote[]
+export const osteophytesDescription = <Joint>(
+  noun: FootJointNoun<Joint>,
+  notes: readonly FootJointOsteophyteNote<Joint>[]
 ): string => {
   const sizes = FOOT_FIRST_MTP_OSTEOPHYTE_OPTIONS.filter((size) =>
     notes.some((note) => note.size === size)
@@ -309,9 +364,9 @@ export const osteophytesDescription = (
   )
 }
 
-/** A cyst sits in the bone the joint belongs to, one per ray of its foot. */
+/** A cyst sits in the bone the joint belongs to, one per ray of its foot — the toe names its metatarsal. */
 export const cystsDescription = (
-  noun: FootJointNoun,
+  noun: FootJointNoun<FootJointNumber>,
   notes: readonly FootJointCystNote[],
   bone: FootCystPlace
 ): string => {
@@ -320,7 +375,7 @@ export const cystsDescription = (
 
   if (places.length === 1 && isSingleJoint(place)) {
     return (
-      `В ${bone.one} ${noun.numerals[place.joints[0]]} плюсневой кости ` +
+      `В ${bone.one} ${FOOT_JOINT_NUMERALS[place.joints[0]]} плюсневой кости ` +
       `${SIDE_GENITIVES[place.sides[0]]} стопы визуализируются ${CYSTS_TEXT}.`
     )
   }
@@ -329,9 +384,9 @@ export const cystsDescription = (
 }
 
 /** The same cysts written by the joint they belong to, for a group that names joints rather than bones. */
-export const jointCystsDescription = (
-  noun: FootJointNoun,
-  notes: readonly FootJointCystNote[]
+export const jointCystsDescription = <Joint>(
+  noun: FootJointNoun<Joint>,
+  notes: readonly FootJointCystNote<Joint>[]
 ): string => {
   const places = mergePlaces(noun, notes, () => true, true)
 

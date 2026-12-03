@@ -90,7 +90,7 @@ const FOOT_FIRST_MTP_SECTIONS: readonly FootFirstMtpMarkerSection[] = [
   DEVIATION_DEGREE_SECTION
 ]
 
-/** The tarsometatarsal joints carry no phalanges, so their panel drops the deviation pair. */
+/** The tarsal and tarsometatarsal joints carry no phalanges, so their panel drops the deviation pair. */
 const FOOT_TARSOMETATARSAL_SECTIONS: readonly FootFirstMtpMarkerSection[] = [
   JOINT_SPACE_SECTION,
   JOINT_SURFACES_SECTION,
@@ -152,7 +152,8 @@ const panelClassName = (open: boolean, align: 'start' | 'end', unfold: 'up' | 'd
   // The panel grows away from the circle, keeping the edge it is anchored by in place: `up` puts its
   // bottom edge on the joint's, `down` its top edge. The metatarsophalangeal joints sit below the
   // middle of the picture, where a panel this tall would be clipped by the lower edge unfolding down;
-  // the tarsometatarsal ones sit above the middle, so for them the directions are the other way round.
+  // the tarsometatarsal and tarsal ones sit above the middle, so for them the directions are the other
+  // way round.
   'absolute z-10 grid grid-cols-3 gap-x-2 gap-y-2 overflow-hidden border ' +
   'transition-all duration-200 ease-[cubic-bezier(0.2,0,0.2,1)] motion-reduce:transition-none ' +
   (unfold === 'up' ? 'bottom-0 ' : 'top-0 ') +
@@ -242,8 +243,8 @@ interface FootFirstMtpMarkerProps {
 /**
  * One joint of one foot, picked section by section as in the hand window: the groups of
  * `hand/HandJointMarker` over the same two-row grid, the chips being the foot's own. The
- * metatarsophalangeal joints of all five toes and the tarsometatarsal ones share it, their findings
- * gathered into one block per group.
+ * metatarsophalangeal joints of all five toes, the tarsometatarsal ones and the two tarsal ones share
+ * it, their findings gathered into one block per group.
  */
 export default function FootFirstMtpMarker({
   label,

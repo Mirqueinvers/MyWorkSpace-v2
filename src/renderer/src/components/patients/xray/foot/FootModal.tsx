@@ -60,6 +60,17 @@ import {
   type FootLisfrancOsteophyteNote,
   type FootLisfrancPointId
 } from './description/lisfranc'
+import {
+  FOOT_TARSAL_POINT_IDS,
+  FOOT_TARSAL_POINT_PLACES,
+  footTarsalDescription,
+  type FootTarsalCystNote,
+  type FootTarsalJointSpaceNote,
+  type FootTarsalJointSurfaceNote,
+  type FootTarsalNotes,
+  type FootTarsalOsteophyteNote,
+  type FootTarsalPointId
+} from './description/tarsal'
 import FootGeneralMarker from './FootGeneralMarker'
 import FootJointMarker from './FootJointMarker'
 import footImage from '../../../../assets/foot/foot.jpg'
@@ -241,11 +252,48 @@ interface FootLisfrancPoint {
   align: 'start' | 'end'
 }
 
+interface FootTarsalPoint {
+  point: FootTarsalPointId
+  label: string
+  position: string
+  align: 'start' | 'end'
+}
+
+// The two hindfoot joints above the Lisfranc group: the talonavicular one 0.9 cm above the third
+// tarsometatarsal joint, near the middle of the picture, and the calcaneocuboid one 2 cm above the
+// fifth, half a centimetre outwards. Their anchors sit high above the picture, so their panels unfold
+// downwards. Literal classes on purpose: Tailwind cannot resolve a class name built at runtime.
+const FOOT_TARSAL_POINTS: readonly FootTarsalPoint[] = [
+  {
+    point: 'rightTalonavicular',
+    label: 'Таранно-ладьевидный сустав правой стопы',
+    position: 'top-[calc(50%_-_5.7cm)] left-[calc(25%_+_0.2cm)]',
+    align: 'start'
+  },
+  {
+    point: 'rightCalcaneocuboid',
+    label: 'Пяточно-кубовидный сустав правой стопы',
+    position: 'top-[calc(50%_-_6.6cm)] left-[calc(25%_-_2.4cm)]',
+    align: 'start'
+  },
+  {
+    point: 'leftTalonavicular',
+    label: 'Таранно-ладьевидный сустав левой стопы',
+    position: 'top-[calc(50%_-_5.7cm)] left-[calc(75%_-_0.2cm)]',
+    align: 'end'
+  },
+  {
+    point: 'leftCalcaneocuboid',
+    label: 'Пяточно-кубовидный сустав левой стопы',
+    position: 'top-[calc(50%_-_6.6cm)] left-[calc(75%_+_2.4cm)]',
+    align: 'end'
+  }
+]
+
 // Anchors are offsets from the middle of each half of the picture: the big toe's interphalangeal joint
-// 2.9 cm below it and, higher up, the Chopart pair — talonavicular 3 cm above the third tarsometatarsal
-// joint, calcaneocuboid 2 cm above the fifth and half a centimetre inwards. The tarsometatarsal joints
-// have markers of their own (see FOOT_LISFRANC_POINTS). The mirrored half repeats them on the other
-// side.
+// 2.9 cm below it. The metatarsophalangeal, tarsometatarsal and tarsal joints have markers of their own
+// (see FOOT_FIRST_MTP_POINTS, FOOT_OTHER_MTP_POINTS, FOOT_LISFRANC_POINTS and FOOT_TARSAL_POINTS). The
+// mirrored half repeats the anchor on the other side.
 // Literal classes on purpose: Tailwind cannot resolve a class name built at runtime.
 const FOOT_JOINT_POINTS: readonly FootJointPoint[] = [
   {
@@ -253,24 +301,8 @@ const FOOT_JOINT_POINTS: readonly FootJointPoint[] = [
     position: 'top-[calc(50%_+_6.4cm)] left-[calc(25%_+_5cm)]'
   },
   {
-    label: 'Таранно-ладьевидный сустав правой стопы',
-    position: 'top-[calc(50%_-_5.7cm)] left-[calc(25%_+_0.2cm)]'
-  },
-  {
-    label: 'Пяточно-кубовидный сустав правой стопы',
-    position: 'top-[calc(50%_-_6.6cm)] left-[calc(25%_-_2.4cm)]'
-  },
-  {
     label: 'Межфаланговый сустав I пальца левой стопы',
     position: 'top-[calc(50%_+_6.4cm)] left-[calc(75%_-_5cm)]'
-  },
-  {
-    label: 'Таранно-ладьевидный сустав левой стопы',
-    position: 'top-[calc(50%_-_5.7cm)] left-[calc(75%_-_0.2cm)]'
-  },
-  {
-    label: 'Пяточно-кубовидный сустав левой стопы',
-    position: 'top-[calc(50%_-_6.6cm)] left-[calc(75%_+_2.4cm)]'
   }
 ]
 
@@ -331,6 +363,13 @@ const EMPTY_LISFRANC_MARKS: Record<FootLisfrancPointId, FootFirstMtpSectionMarks
   leftFifth: EMPTY_FIRST_MTP_MARKS
 }
 
+const EMPTY_TARSAL_MARKS: Record<FootTarsalPointId, FootFirstMtpSectionMarks> = {
+  rightTalonavicular: EMPTY_FIRST_MTP_MARKS,
+  rightCalcaneocuboid: EMPTY_FIRST_MTP_MARKS,
+  leftTalonavicular: EMPTY_FIRST_MTP_MARKS,
+  leftCalcaneocuboid: EMPTY_FIRST_MTP_MARKS
+}
+
 // A section holds its own grades in the same slot, so each pick is read back through its own list.
 const isJointSpaceGrade = (
   grade: FootFirstMtpMarkerGrade | null
@@ -373,6 +412,8 @@ export default function FootModal({ onAddText, onClose }: FootModalProps): React
     useState<Record<FootOtherMtpPointId, FootFirstMtpSectionMarks>>(EMPTY_OTHER_MTP_MARKS)
   const [lisfrancMarks, setLisfrancMarks] =
     useState<Record<FootLisfrancPointId, FootFirstMtpSectionMarks>>(EMPTY_LISFRANC_MARKS)
+  const [tarsalMarks, setTarsalMarks] =
+    useState<Record<FootTarsalPointId, FootFirstMtpSectionMarks>>(EMPTY_TARSAL_MARKS)
 
   const toggleOsteoporosis = (option: FootOsteoporosisOption): void => {
     setOsteoporosis((current) => toggleOsteoporosisOption(current, option))
@@ -406,6 +447,17 @@ export default function FootModal({ onAddText, onClose }: FootModalProps): React
     grade: FootFirstMtpMarkerGrade | null
   ): void => {
     setLisfrancMarks((current) => ({
+      ...current,
+      [point]: { ...current[point], [section]: grade }
+    }))
+  }
+
+  const setTarsalMark = (
+    point: FootTarsalPointId,
+    section: FootFirstMtpMarkerMode,
+    grade: FootFirstMtpMarkerGrade | null
+  ): void => {
+    setTarsalMarks((current) => ({
       ...current,
       [point]: { ...current[point], [section]: grade }
     }))
@@ -505,10 +557,35 @@ export default function FootModal({ onAddText, onClose }: FootModalProps): React
     return { jointSpace, jointSurfaces, osteophytes, cysts }
   }
 
+  const tarsalNotes = (): FootTarsalNotes => {
+    const jointSpace: FootTarsalJointSpaceNote[] = []
+    const jointSurfaces: FootTarsalJointSurfaceNote[] = []
+    const osteophytes: FootTarsalOsteophyteNote[] = []
+    const cysts: FootTarsalCystNote[] = []
+
+    for (const point of FOOT_TARSAL_POINT_IDS) {
+      const place = FOOT_TARSAL_POINT_PLACES[point]
+      const marks = tarsalMarks[point]
+
+      if (isJointSpaceGrade(marks['Суставные щели'])) {
+        jointSpace.push({ ...place, grade: marks['Суставные щели'] })
+      }
+      if (isJointSurfaceGrade(marks['Суставные поверхности'])) {
+        jointSurfaces.push({ ...place, grade: marks['Суставные поверхности'] })
+      }
+      if (isOsteophyteSize(marks['Остеофиты'])) {
+        osteophytes.push({ ...place, size: marks['Остеофиты'] })
+      }
+      if (isCystSize(marks['Кисты'])) cysts.push({ ...place, size: marks['Кисты'] })
+    }
+
+    return { jointSpace, jointSurfaces, osteophytes, cysts }
+  }
+
   const addDescription = (): void => {
     // The window opens a new part of the protocol, so the block starts one blank line below the text
     // and the big toes take a line of their own, as the joint levels do in the hand window; the II–V
-    // group and the Lisfranc joint follow on lines of their own.
+    // group, the Lisfranc joint and the tarsal joints follow on lines of their own.
     onAddText(
       [
         `\n${footGeneralDescription({
@@ -519,7 +596,8 @@ export default function FootModal({ onAddText, onClose }: FootModalProps): React
         }).join(' ')}`,
         footFirstMtpDescription(firstMtpNotes()),
         footOtherMtpDescription(otherMtpNotes()),
-        footLisfrancDescription(lisfrancNotes())
+        footLisfrancDescription(lisfrancNotes()),
+        footTarsalDescription(tarsalNotes())
       ].join('\n')
     )
     onClose()
@@ -629,6 +707,18 @@ export default function FootModal({ onAddText, onClose }: FootModalProps): React
               label={label}
               marks={lisfrancMarks[point]}
               onChange={(section, grade) => setLisfrancMark(point, section, grade)}
+              sections="withoutDeviation"
+              unfold="down"
+              className={position}
+              align={align}
+            />
+          ))}
+          {FOOT_TARSAL_POINTS.map(({ point, label, position, align }) => (
+            <FootFirstMtpMarker
+              key={point}
+              label={label}
+              marks={tarsalMarks[point]}
+              onChange={(section, grade) => setTarsalMark(point, section, grade)}
               sections="withoutDeviation"
               unfold="down"
               className={position}
