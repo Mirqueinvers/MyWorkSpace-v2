@@ -50,10 +50,26 @@ const TARSAL_PREPOSITIONAL_NAMES: Record<FootTarsalJoint, string> = {
   calcaneocuboid: 'пяточно-кубовидном'
 }
 
+/** Plural genitive and prepositional agree with the head noun in the same way: `в таранно-ладьевидных суставах`. */
+const TARSAL_PLURAL_NAMES: Record<FootTarsalJoint, string> = {
+  talonavicular: 'таранно-ладьевидных',
+  calcaneocuboid: 'пяточно-кубовидных'
+}
+
 /** Where a note sits: one joint of one foot. */
 export interface FootJointPlace<Joint = FootJointNumber> {
   side: FootFirstMtpSide
   joint: Joint
+}
+
+/**
+ * How a stem names its joints: the head noun a place ends with is plural whenever the place holds
+ * several joints or the same joint of both feet, and a named joint has to follow it.
+ */
+export interface FootJointStemOptions {
+  many: boolean
+  /** Replaces the «и» between the joints of one place when the sentence lists several places. */
+  separator?: string
 }
 
 /**
@@ -65,9 +81,9 @@ export interface FootJointNoun<Joint = FootJointNumber> {
   /** The joints the group covers, in the order they are read — a group may start above the first ray. */
   joints: readonly Joint[]
   /** The joints a place opens with, genitive: `II–III`, `таранно-ладьевидного и пяточно-кубовидного`. */
-  genitiveStem: (joints: readonly Joint[], separator?: string) => string
+  genitiveStem: (joints: readonly Joint[], options: FootJointStemOptions) => string
   /** The same after `в`: `II–III`, `таранно-ладьевидном и пяточно-кубовидном`. */
-  prepositionalStem: (joints: readonly Joint[], separator?: string) => string
+  prepositionalStem: (joints: readonly Joint[], options: FootJointStemOptions) => string
   /** The head noun a place ends with, singular when it is one joint of one foot: `пальца`. */
   genitiveOne: string
   genitiveMany: string
@@ -94,8 +110,11 @@ export const joinParts = (parts: readonly string[]): string =>
     ? `${parts.slice(0, -1).join(', ')} и ${parts[parts.length - 1]}`
     : parts.join(' и ')
 
-/** `II–IV`, then `V`: neighbouring joints read as one interval. */
-const jointRanges = (joints: readonly FootJointNumber[], separator?: string): string => {
+/** `II–IV`, then `V`: neighbouring joints read as one interval. A numeral keeps its form in the plural. */
+const jointRanges = (
+  joints: readonly FootJointNumber[],
+  { separator }: FootJointStemOptions
+): string => {
   const ranges: string[] = []
   let firstInRange = 0
 
@@ -112,12 +131,18 @@ const jointRanges = (joints: readonly FootJointNumber[], separator?: string): st
   return separator === undefined ? joinParts(ranges) : ranges.join(separator)
 }
 
-/** `таранно-ладьевидного и пяточно-кубовидного`: named joints in a row, with no intervals to build. */
+/**
+ * `таранно-ладьевидного и пяточно-кубовидного`: named joints in a row, with no intervals to build. The
+ * name follows the head noun, so one joint of both feet turns plural: `таранно-ладьевидных суставов
+ * обеих стоп`.
+ */
 const namedStem = <Joint extends string>(
-  names: Record<Joint, string>,
+  one: Record<Joint, string>,
+  many: Record<Joint, string>,
   joints: readonly Joint[],
-  separator?: string
+  { many: isMany, separator }: FootJointStemOptions
 ): string => {
+  const names = isMany ? many : one
   const parts = joints.map((joint) => names[joint])
 
   return separator === undefined ? joinParts(parts) : parts.join(separator)
@@ -145,9 +170,10 @@ export const FOOT_TARSOMETATARSAL_NOUN: FootJointNoun = {
 
 export const FOOT_TARSAL_NOUN: FootJointNoun<FootTarsalJoint> = {
   joints: ['talonavicular', 'calcaneocuboid'],
-  genitiveStem: (joints, separator) => namedStem(TARSAL_GENITIVE_NAMES, joints, separator),
-  prepositionalStem: (joints, separator) =>
-    namedStem(TARSAL_PREPOSITIONAL_NAMES, joints, separator),
+  genitiveStem: (joints, options) =>
+    namedStem(TARSAL_GENITIVE_NAMES, TARSAL_PLURAL_NAMES, joints, options),
+  prepositionalStem: (joints, options) =>
+    namedStem(TARSAL_PREPOSITIONAL_NAMES, TARSAL_PLURAL_NAMES, joints, options),
   genitiveOne: 'сустава',
   genitiveMany: 'суставов',
   prepositionalOne: 'суставе',
@@ -208,11 +234,12 @@ const placeText = <Joint>(
   index: number,
   separator?: string
 ): string => {
-  const stem = noun.prepositionalStem(place.joints, separator)
+  const oneJoint = isSingleJoint(place)
+  const stem = noun.prepositionalStem(place.joints, { many: !oneJoint, separator })
 
   return (
     `${index === 0 ? prepositionBefore(stem) : ''}${stem} ` +
-    `${isSingleJoint(place) ? noun.prepositionalOne : noun.prepositionalMany} ` +
+    `${oneJoint ? noun.prepositionalOne : noun.prepositionalMany} ` +
     `${sidesGenitive(place.sides)}`
   )
 }
@@ -231,19 +258,24 @@ export const placesText = <Joint>(
 export const placesGenitive = <Joint>(
   noun: FootJointNoun<Joint>,
   places: readonly FootJointGroup<Joint>[]
-): string =>
-  places.length === 1
-    ? `${noun.genitiveStem(places[0].joints)} ` +
-      `${isSingleJoint(places[0]) ? noun.genitiveOne : noun.genitiveMany} ` +
-      `${sidesGenitive(places[0].sides)}`
-    : joinParts(
-        places.map(
-          (place) =>
-            `${noun.genitiveStem(place.joints, ', ')} ` +
-            `${isSingleJoint(place) ? noun.genitiveOne : noun.genitiveMany} ` +
-            `${SIDE_GENITIVES[place.sides[0]]}`
-        )
-      ) + ' стоп'
+): string => {
+  if (places.length === 1) {
+    const [place] = places
+    const oneJoint = isSingleJoint(place)
+    const stem = noun.genitiveStem(place.joints, { many: !oneJoint })
+
+    return `${stem} ${oneJoint ? noun.genitiveOne : noun.genitiveMany} ${sidesGenitive(place.sides)}`
+  }
+
+  const parts = places.map((place) => {
+    const oneJoint = isSingleJoint(place)
+    const stem = noun.genitiveStem(place.joints, { many: !oneJoint, separator: ', ' })
+
+    return `${stem} ${oneJoint ? noun.genitiveOne : noun.genitiveMany} ${SIDE_GENITIVES[place.sides[0]]}`
+  })
+
+  return `${joinParts(parts)} стоп`
+}
 
 export interface FootJointSpaceNote<Joint = FootJointNumber> extends FootJointPlace<Joint> {
   grade: FootFirstMtpJointSpaceGrade
