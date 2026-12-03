@@ -8,29 +8,26 @@ import {
   FLATFOOT_SIDE_LABELS,
   flatfootDegreeByAngle,
   flatfootDegreeByHeight,
+  flatfootDescription,
   type FlatfootDegree,
+  type FlatfootFootValues,
   type FlatfootSide
 } from './description/flatfoot'
 import {
   TALONAVICULAR_JOINT_SPACE_OPTIONS,
   TALONAVICULAR_OSTEOPHYTE_OPTIONS,
-  TALONAVICULAR_SURFACE_OPTIONS,
-  type TalonavicularNotes
+  TALONAVICULAR_SURFACE_OPTIONS
 } from './description/talonavicular'
 
 interface FootLongitudinalFlatfootModalProps {
+  onAddText: (text: string) => void
   onClose: () => void
-}
-
-interface FootFlatfootValues extends TalonavicularNotes {
-  angle: string
-  height: string
 }
 
 interface FootFlatfootCardProps {
   side: FlatfootSide
-  values: FootFlatfootValues
-  onChange: (patch: Partial<FootFlatfootValues>) => void
+  values: FlatfootFootValues
+  onChange: (patch: Partial<FlatfootFootValues>) => void
 }
 
 interface MeasurementFieldProps {
@@ -56,7 +53,7 @@ const DEGREE_COLORS: Record<FlatfootDegree, { row: string; text: string }> = {
   third: { row: 'bg-red-50 text-red-800', text: 'text-red-700' }
 }
 
-const EMPTY_VALUES: FootFlatfootValues = {
+const EMPTY_VALUES: FlatfootFootValues = {
   angle: '',
   height: '',
   jointSpace: null,
@@ -64,7 +61,7 @@ const EMPTY_VALUES: FootFlatfootValues = {
   osteophytes: null
 }
 
-const EMPTY_FLATFOOT_VALUES: Record<FlatfootSide, FootFlatfootValues> = {
+const EMPTY_FLATFOOT_VALUES: Record<FlatfootSide, FlatfootFootValues> = {
   right: EMPTY_VALUES,
   left: EMPTY_VALUES
 }
@@ -73,6 +70,10 @@ const closeButtonClassName =
   'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-sm leading-none ' +
   'text-neutral-500 transition-colors duration-100 hover:bg-neutral-200 hover:text-neutral-900 ' +
   'focus-visible:bg-neutral-200 focus-visible:text-neutral-900 focus-visible:outline-none'
+
+const addButtonClassName =
+  'rounded-md bg-sky-700 px-3 py-1 text-sm font-medium text-white outline-none transition-colors ' +
+  'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300'
 
 const panelClassName = 'flex flex-col overflow-hidden rounded-lg border border-neutral-200'
 
@@ -106,11 +107,6 @@ function maskHeight(raw: string): string {
     .split('.')
   const digits = fraction.join('').slice(0, 1)
   return digits.length === 0 ? whole.slice(0, 2) : `${whole.slice(0, 2)}.${digits}`
-}
-
-function parseNumber(raw: string): number | null {
-  const value = Number.parseFloat(raw)
-  return Number.isFinite(value) ? value : null
 }
 
 function MeasurementField({
@@ -197,7 +193,7 @@ function FootFlatfootCard({ side, values, onChange }: FootFlatfootCardProps): Re
           unit="°"
           value={values.angle}
           mask={maskAngle}
-          degree={flatfootDegreeByAngle(parseNumber(values.angle))}
+          degree={flatfootDegreeByAngle(values.angle)}
           onChange={(angle) => onChange({ angle })}
         />
 
@@ -206,7 +202,7 @@ function FootFlatfootCard({ side, values, onChange }: FootFlatfootCardProps): Re
           unit="мм"
           value={values.height}
           mask={maskHeight}
-          degree={flatfootDegreeByHeight(parseNumber(values.height))}
+          degree={flatfootDegreeByHeight(values.height)}
           onChange={(height) => onChange({ height })}
         />
 
@@ -244,13 +240,20 @@ function FootFlatfootCard({ side, values, onChange }: FootFlatfootCardProps): Re
 // The window repeats the shape of the feet one: a box per foot fills the upper half, the reference
 // table of the degrees sits right below them.
 export default function FootLongitudinalFlatfootModal({
+  onAddText,
   onClose
 }: FootLongitudinalFlatfootModalProps): React.JSX.Element {
   const [values, setValues] =
-    useState<Record<FlatfootSide, FootFlatfootValues>>(EMPTY_FLATFOOT_VALUES)
+    useState<Record<FlatfootSide, FlatfootFootValues>>(EMPTY_FLATFOOT_VALUES)
 
-  const updateSide = (side: FlatfootSide, patch: Partial<FootFlatfootValues>): void => {
+  const updateSide = (side: FlatfootSide, patch: Partial<FlatfootFootValues>): void => {
     setValues((current) => ({ ...current, [side]: { ...current[side], ...patch } }))
+  }
+
+  const addDescription = (): void => {
+    // The window opens a new part of the protocol, so the block starts one blank line below the text.
+    onAddText(`\n${flatfootDescription(values)}`)
+    onClose()
   }
 
   useEffect(() => {
@@ -269,7 +272,15 @@ export default function FootLongitudinalFlatfootModal({
       className="fixed inset-0 z-[60] flex items-center justify-center bg-neutral-900/40 p-4"
     >
       <div className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
-        <header className="flex shrink-0 items-center border-b border-neutral-100 px-4 py-2.5">
+        <header className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
+          <button
+            type="button"
+            aria-label="Добавить описание в текстовое поле"
+            onClick={addDescription}
+            className={addButtonClassName}
+          >
+            Добавить
+          </button>
           <button
             type="button"
             aria-label="Закрыть"

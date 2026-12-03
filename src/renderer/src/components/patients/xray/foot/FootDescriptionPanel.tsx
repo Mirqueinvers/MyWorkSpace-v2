@@ -55,7 +55,10 @@ export default function FootDescriptionPanel({
       {feetOpen && <FootModal onAddText={onAddText} onClose={() => setFeetOpen(false)} />}
 
       {longitudinalFlatfootOpen && (
-        <FootLongitudinalFlatfootModal onClose={() => setLongitudinalFlatfootOpen(false)} />
+        <FootLongitudinalFlatfootModal
+          onAddText={onAddText}
+          onClose={() => setLongitudinalFlatfootOpen(false)}
+        />
       )}
     </>
   )
