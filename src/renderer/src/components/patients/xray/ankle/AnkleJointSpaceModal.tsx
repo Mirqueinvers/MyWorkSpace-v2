@@ -22,15 +22,16 @@ const lateralisationMarkClassName =
 
 const imageClassName = 'h-full bg-neutral-100 bg-cover bg-center bg-no-repeat'
 
-const jointSpacePointTop = 'top-1/2'
-
-// The two points of one joint space sit 3 cm apart, i.e. 1.5 cm each side of the picture's centre.
-const pointLeftPosition = 'left-[calc(50%_-_1.5cm)]'
-const pointRightPosition = 'left-[calc(50%_+_1.5cm)]'
-
 type AnkleJointSpacePointId = 'rightLateral' | 'rightMedial' | 'leftMedial' | 'leftLateral'
 
 type AnkleJointSpacePoints = Record<AnkleJointSpacePointId, AnkleJointSpaceDescription | null>
+
+interface AnkleJointSpaceMarker {
+  point: AnkleJointSpacePointId
+  label: string
+  /** The marker's own anchor inside its half of the window, so each one moves on its own. */
+  position: string
+}
 
 const EMPTY_ANKLE_JOINT_SPACE_POINTS: AnkleJointSpacePoints = {
   rightLateral: null,
@@ -38,6 +39,34 @@ const EMPTY_ANKLE_JOINT_SPACE_POINTS: AnkleJointSpacePoints = {
   leftMedial: null,
   leftLateral: null
 }
+
+// The two points of one joint space sit 3 cm apart, 1.5 cm each side of their half's centre, but every
+// marker carries its own anchor instead of sharing one with its partner.
+const RIGHT_ANKLE_MARKERS: readonly AnkleJointSpaceMarker[] = [
+  {
+    point: 'rightLateral',
+    label: 'Правая латеральная точка суставной щели',
+    position: 'top-[calc(50%_-_0.3cm)] left-[calc(50%_-_1.5cm)]'
+  },
+  {
+    point: 'rightMedial',
+    label: 'Правая медиальная точка суставной щели',
+    position: 'top-[calc(50%_-_0.1cm)] left-[calc(50%_+_2.2cm)]'
+  }
+]
+
+const LEFT_ANKLE_MARKERS: readonly AnkleJointSpaceMarker[] = [
+  {
+    point: 'leftMedial',
+    label: 'Левая медиальная точка суставной щели',
+    position: 'top-[calc(50%_-_0.3cm)] left-[calc(50%_+_1.5cm)]'
+  },
+  {
+    point: 'leftLateral',
+    label: 'Левая латеральная точка суставной щели',
+    position: 'top-[calc(50%_-_0.1cm)] left-[calc(50%_-_2.2cm)]'
+  }
+]
 
 export default function AnkleJointSpaceModal({
   onClose
@@ -97,20 +126,16 @@ export default function AnkleJointSpaceModal({
               className={`${imageClassName} -scale-x-100`}
               style={{ backgroundImage: `url(${ankleImage})` }}
             />
-            <MarkerSelect
-              label="Правая латеральная точка суставной щели"
-              options={ANKLE_JOINT_SPACE_DESCRIPTIONS}
-              value={jointSpace.rightLateral}
-              onChange={(description) => setPointDescription('rightLateral', description)}
-              className={`${jointSpacePointTop} ${pointLeftPosition}`}
-            />
-            <MarkerSelect
-              label="Правая медиальная точка суставной щели"
-              options={ANKLE_JOINT_SPACE_DESCRIPTIONS}
-              value={jointSpace.rightMedial}
-              onChange={(description) => setPointDescription('rightMedial', description)}
-              className={`${jointSpacePointTop} ${pointRightPosition}`}
-            />
+            {RIGHT_ANKLE_MARKERS.map(({ point, label, position }) => (
+              <MarkerSelect
+                key={point}
+                label={label}
+                options={ANKLE_JOINT_SPACE_DESCRIPTIONS}
+                value={jointSpace[point]}
+                onChange={(description) => setPointDescription(point, description)}
+                className={position}
+              />
+            ))}
           </div>
           <div className="relative h-full w-1/2">
             <div
@@ -119,20 +144,16 @@ export default function AnkleJointSpaceModal({
               className={`${imageClassName} border-l border-neutral-200`}
               style={{ backgroundImage: `url(${ankleImage})` }}
             />
-            <MarkerSelect
-              label="Левая медиальная точка суставной щели"
-              options={ANKLE_JOINT_SPACE_DESCRIPTIONS}
-              value={jointSpace.leftMedial}
-              onChange={(description) => setPointDescription('leftMedial', description)}
-              className={`${jointSpacePointTop} ${pointLeftPosition}`}
-            />
-            <MarkerSelect
-              label="Левая латеральная точка суставной щели"
-              options={ANKLE_JOINT_SPACE_DESCRIPTIONS}
-              value={jointSpace.leftLateral}
-              onChange={(description) => setPointDescription('leftLateral', description)}
-              className={`${jointSpacePointTop} ${pointRightPosition}`}
-            />
+            {LEFT_ANKLE_MARKERS.map(({ point, label, position }) => (
+              <MarkerSelect
+                key={point}
+                label={label}
+                options={ANKLE_JOINT_SPACE_DESCRIPTIONS}
+                value={jointSpace[point]}
+                onChange={(description) => setPointDescription(point, description)}
+                className={position}
+              />
+            ))}
           </div>
         </div>
       </div>
