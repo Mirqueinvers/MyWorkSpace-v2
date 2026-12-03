@@ -66,12 +66,12 @@ const LEFT_ANKLE_MARKERS: readonly AnkleJointSpaceMarker[] = [
   {
     point: 'leftMedial',
     label: 'Левая медиальная точка суставной щели',
-    position: 'top-[calc(50%_-_0.3cm)] left-[calc(50%_+_1.5cm)]'
+    position: 'top-[calc(50%_-_0.1cm)] left-[calc(50%_-_2.2cm)]'
   },
   {
     point: 'leftLateral',
     label: 'Левая латеральная точка суставной щели',
-    position: 'top-[calc(50%_-_0.1cm)] left-[calc(50%_-_2.2cm)]'
+    position: 'top-[calc(50%_-_0.3cm)] left-[calc(50%_+_1.5cm)]'
   }
 ]
 
