@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import NormalDescriptionButton from '../common/NormalDescriptionButton'
+import FootLongitudinalFlatfootModal from './FootLongitudinalFlatfootModal'
 import FootModal from './FootModal'
 import { FOOT_NORMAL_DESCRIPTION, FOOT_NORMAL_DIAGNOSIS } from './description/normal'
 
@@ -20,16 +21,27 @@ export default function FootDescriptionPanel({
   onStackedOpenChange
 }: FootDescriptionPanelProps): React.JSX.Element {
   const [feetOpen, setFeetOpen] = useState(false)
+  const [longitudinalFlatfootOpen, setLongitudinalFlatfootOpen] = useState(false)
+
+  const stackedOpen = feetOpen || longitudinalFlatfootOpen
 
   useEffect(() => {
-    onStackedOpenChange(feetOpen)
-  }, [feetOpen, onStackedOpenChange])
+    onStackedOpenChange(stackedOpen)
+  }, [stackedOpen, onStackedOpenChange])
 
   return (
     <>
       <div className="flex flex-col gap-2">
         <button type="button" onClick={() => setFeetOpen(true)} className={buttonClassName}>
           Стопы
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setLongitudinalFlatfootOpen(true)}
+          className={buttonClassName}
+        >
+          Продольное плоскостопие
         </button>
 
         <NormalDescriptionButton
@@ -41,6 +53,10 @@ export default function FootDescriptionPanel({
       </div>
 
       {feetOpen && <FootModal onAddText={onAddText} onClose={() => setFeetOpen(false)} />}
+
+      {longitudinalFlatfootOpen && (
+        <FootLongitudinalFlatfootModal onClose={() => setLongitudinalFlatfootOpen(false)} />
+      )}
     </>
   )
 }
