@@ -13,6 +13,7 @@ const buttonClassName =
   'hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-sky-300'
 
 export default function AnkleDescriptionPanel({
+  onAddText,
   onStackedOpenChange
 }: AnkleDescriptionPanelProps): React.JSX.Element {
   const [jointSpaceOpen, setJointSpaceOpen] = useState(false)
@@ -29,7 +30,9 @@ export default function AnkleDescriptionPanel({
         </button>
       </div>
 
-      {jointSpaceOpen && <AnkleJointSpaceModal onClose={() => setJointSpaceOpen(false)} />}
+      {jointSpaceOpen && (
+        <AnkleJointSpaceModal onAddText={onAddText} onClose={() => setJointSpaceOpen(false)} />
+      )}
     </>
   )
 }

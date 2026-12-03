@@ -2,12 +2,19 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   ANKLE_JOINT_SPACE_DESCRIPTIONS,
-  type AnkleJointSpaceDescription
+  ANKLE_JOINT_SPACE_POINT_IDS,
+  ANKLE_JOINT_SPACE_POINT_PLACES,
+  ankleJointSpaceDescription,
+  type AnkleJointSpaceDescription,
+  type AnkleJointSpaceMarks,
+  type AnkleJointSpacePointId,
+  type AnkleJointSpacePointNote
 } from './description/jointSpace'
 import MarkerSelect from '../../../ui/MarkerSelect'
 import ankleImage from '../../../../assets/ankle/gst.jpg'
 
 interface AnkleJointSpaceModalProps {
+  onAddText: (text: string) => void
   onClose: () => void
 }
 
@@ -16,15 +23,15 @@ const closeButtonClassName =
   'text-neutral-500 transition-colors duration-100 hover:bg-neutral-200 hover:text-neutral-900 ' +
   'focus-visible:bg-neutral-200 focus-visible:text-neutral-900 focus-visible:outline-none'
 
+const addButtonClassName =
+  'rounded-md bg-sky-700 px-3 py-1 text-sm font-medium text-white outline-none transition-colors ' +
+  'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300'
+
 const lateralisationMarkClassName =
   'pointer-events-none absolute top-3 z-10 flex h-12 w-12 items-center justify-center text-2xl ' +
   'leading-none font-semibold text-white'
 
 const imageClassName = 'h-full bg-neutral-100 bg-cover bg-center bg-no-repeat'
-
-type AnkleJointSpacePointId = 'rightLateral' | 'rightMedial' | 'leftMedial' | 'leftLateral'
-
-type AnkleJointSpacePoints = Record<AnkleJointSpacePointId, AnkleJointSpaceDescription | null>
 
 interface AnkleJointSpaceMarker {
   point: AnkleJointSpacePointId
@@ -33,15 +40,15 @@ interface AnkleJointSpaceMarker {
   position: string
 }
 
-const EMPTY_ANKLE_JOINT_SPACE_POINTS: AnkleJointSpacePoints = {
+const EMPTY_ANKLE_JOINT_SPACE_MARKS: AnkleJointSpaceMarks = {
   rightLateral: null,
   rightMedial: null,
   leftMedial: null,
   leftLateral: null
 }
 
-// The two points of one joint space sit 3 cm apart, 1.5 cm each side of their half's centre, but every
-// marker carries its own anchor instead of sharing one with its partner.
+// Each ankle marks two points of its joint space, and every marker carries its own anchor so moving
+// one no longer drags its partner along.
 const RIGHT_ANKLE_MARKERS: readonly AnkleJointSpaceMarker[] = [
   {
     point: 'rightLateral',
@@ -69,11 +76,10 @@ const LEFT_ANKLE_MARKERS: readonly AnkleJointSpaceMarker[] = [
 ]
 
 export default function AnkleJointSpaceModal({
+  onAddText,
   onClose
 }: AnkleJointSpaceModalProps): React.JSX.Element {
-  const [jointSpace, setJointSpace] = useState<AnkleJointSpacePoints>(
-    EMPTY_ANKLE_JOINT_SPACE_POINTS
-  )
+  const [jointSpace, setJointSpace] = useState<AnkleJointSpaceMarks>(EMPTY_ANKLE_JOINT_SPACE_MARKS)
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -90,6 +96,16 @@ export default function AnkleJointSpaceModal({
     setJointSpace((current) => ({ ...current, [point]: description }))
   }
 
+  const addDescription = (): void => {
+    const notes = ANKLE_JOINT_SPACE_POINT_IDS.flatMap((point): AnkleJointSpacePointNote[] => {
+      const description = jointSpace[point]
+      return description === null ? [] : [{ ...ANKLE_JOINT_SPACE_POINT_PLACES[point], description }]
+    })
+
+    onAddText(ankleJointSpaceDescription(notes))
+    onClose()
+  }
+
   return createPortal(
     <div
       role="dialog"
@@ -98,13 +114,21 @@ export default function AnkleJointSpaceModal({
       className="fixed inset-0 z-[60] flex items-center justify-center bg-neutral-900/40 p-4"
     >
       <div className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
-        <header className="flex shrink-0 items-center border-b border-neutral-100 px-4 py-2.5">
+        <header className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
+          <button
+            type="button"
+            aria-label="Добавить описание суставной щели в текстовое поле"
+            onClick={addDescription}
+            className={`mr-auto ${addButtonClassName}`}
+          >
+            Добавить
+          </button>
           <button
             type="button"
             aria-label="Закрыть"
             title="Закрыть"
             onClick={onClose}
-            className={`ml-auto ${closeButtonClassName}`}
+            className={closeButtonClassName}
           >
             ✕
           </button>
