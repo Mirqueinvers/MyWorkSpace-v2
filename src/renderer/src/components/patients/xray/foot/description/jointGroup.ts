@@ -20,7 +20,7 @@ import {
 
 export const JOINT_SPACE_NORMAL = 'суставные щели равномерной высоты, не сужены.'
 
-export const SURFACES_NORMAL = 'Замыкательные пластинки не изменены.'
+export const SURFACES_NORMAL = 'Суставные поверхности не изменены.'
 
 const CYSTS_TEXT = 'единичные субхондральные кисты'
 
@@ -349,7 +349,7 @@ export const surfacesDescription = <Joint>(
     })
 
     sentences.push(
-      'Определяется субхондральный склероз замыкательных пластинок различной степени — ' +
+      'Определяется субхондральный склероз суставных поверхностей различной степени — ' +
         gradeParts.join(', ')
     )
   }

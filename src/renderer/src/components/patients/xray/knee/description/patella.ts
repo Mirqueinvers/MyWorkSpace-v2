@@ -131,10 +131,10 @@ export function patellaJointSurfaceDescription(notes: readonly PatellaJointSurfa
 
   if (right !== null && left !== null) {
     return right === left
-      ? `Отмечается ${right} субхондральный склероз замыкательных пластинок ` +
-          'суставных поверхностей обоих надколенников.'
-      : 'Отмечается субхондральный склероз замыкательных пластинок суставных поверхностей ' +
-          `надколенников (${right} ${JOINT_SURFACE_JOINT_ADVERBS.right}, ` +
+      ? `Отмечается ${right} субхондральный склероз суставных поверхностей обоих ` +
+          'надколенников.'
+      : 'Отмечается субхондральный склероз суставных поверхностей надколенников ' +
+          `(${right} ${JOINT_SURFACE_JOINT_ADVERBS.right}, ` +
           `${left} ${JOINT_SURFACE_JOINT_ADVERBS.left}).`
   }
 
@@ -142,14 +142,13 @@ export function patellaJointSurfaceDescription(notes: readonly PatellaJointSurfa
     const degree = degreeOf(joint)
     return degree === null
       ? []
-      : [
-          `Отмечается ${degree} субхондральный склероз замыкательных пластинок ` +
-            `${PATELLA_SURFACE_SCOPES[joint]}.`
-        ]
+      : [`Отмечается ${degree} субхондральный склероз ${PATELLA_SURFACE_SCOPES[joint]}.`]
   })
 
   const untouched = JOINT_SURFACE_JOINTS.filter((joint) => degreeOf(joint) === null)
-  sentences.push(`Замыкательные пластинки ${PATELLA_SURFACE_SCOPES[untouched[0]]} не изменены.`)
+  sentences.push(
+    `Суставные поверхности ${PATELLA_JOINT_GENITIVES[untouched[0]]} надколенника не изменены.`
+  )
 
   return sentences.join(' ')
 }

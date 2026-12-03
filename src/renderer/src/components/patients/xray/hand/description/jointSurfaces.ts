@@ -15,7 +15,7 @@ export const HAND_JOINT_SURFACE_GRADE_OPTIONS = [
 
 export type HandJointSurfaceGrade = (typeof HAND_JOINT_SURFACE_GRADE_OPTIONS)[number]
 
-export const HAND_JOINT_SURFACES_NORMAL_DESCRIPTION = 'Замыкательные пластинки не изменены.'
+export const HAND_JOINT_SURFACES_NORMAL_DESCRIPTION = 'Суставные поверхности не изменены.'
 
 const SCLEROSIS_ADJECTIVES: Record<Exclude<HandJointSurfaceGrade, 'Эрозии'>, string> = {
   Незначительно: 'незначительный',
@@ -59,7 +59,7 @@ export const handJointSurfacePhrase = (grade: HandJointSurfaceGrade): string =>
   grade === 'Эрозии'
     ? 'центральная субхондральная эрозия с деформацией суставной поверхности на фоне ' +
       `${SCLEROSIS_GENITIVES['Выраженно']} субхондрального склероза`
-    : `${SCLEROSIS_ADJECTIVES[grade]} субхондральный склероз замыкательных пластинок`
+    : `${SCLEROSIS_ADJECTIVES[grade]} субхондральный склероз суставных поверхностей`
 
 export function handJointSurfacesDescription(
   notes: readonly HandJointSurfaceNote[],
@@ -76,13 +76,13 @@ export function handJointSurfacesDescription(
   if (grades.length === 1) {
     sentences.push(
       `Определяется ${SCLEROSIS_ADJECTIVES[grades[0]]} субхондральный склероз ` +
-        `замыкательных пластинок${placeSuffix(grades[0])}`
+        `суставных поверхностей${placeSuffix(grades[0])}`
     )
   } else if (grades.length > 1) {
     const gradeParts = grades.map((grade) => `${SCLEROSIS_ADJECTIVES[grade]}${placeSuffix(grade)}`)
 
     sentences.push(
-      'Определяется субхондральный склероз замыкательных пластинок различной степени — ' +
+      'Определяется субхондральный склероз суставных поверхностей различной степени — ' +
         gradeParts.join(', ')
     )
   }

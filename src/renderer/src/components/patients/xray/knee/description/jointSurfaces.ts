@@ -137,7 +137,7 @@ export function jointSurfaceDescription(
     const parts = [...sharedSclerosedSides].map(([description, sides], index) => {
       const label = jointSpaceSidesLabel(sides)
       return index === 0
-        ? `Отмечается ${degreeOf(description)} субхондральный склероз замыкательных пластинок ` +
+        ? `Отмечается ${degreeOf(description)} субхондральный склероз суставных поверхностей ` +
             label
         : `${degreeOf(description)} ${label}`
     })
@@ -165,7 +165,7 @@ export function jointSurfaceDescription(
 
     if (jointParts.length > 0) {
       sentences.push(
-        'Отмечается асимметричный субхондральный склероз замыкательных пластинок ' +
+        'Отмечается асимметричный субхондральный склероз суставных поверхностей ' +
           `(${jointParts.join(', ')}).`
       )
     }
@@ -187,7 +187,7 @@ export function jointSurfaceDescription(
 
   if (untouchedParts.length > 0) {
     sentences.push(
-      `${upperFirstLetter(joinRussianList(untouchedParts))} замыкательные пластинки не изменены.`
+      `${upperFirstLetter(joinRussianList(untouchedParts))} суставные поверхности не изменены.`
     )
   }
 

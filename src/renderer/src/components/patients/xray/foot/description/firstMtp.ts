@@ -118,7 +118,7 @@ const LEVEL_LABEL = 'Плюснефаланговые суставы I паль�
 
 const LEVEL_NORMAL_DESCRIPTION =
   `${LEVEL_LABEL}: суставные щели равномерной высоты, не сужены. ` +
-  'Замыкательные пластинки не изменены.'
+  'Суставные поверхности не изменены.'
 
 const SIDE_ADVERBS: Record<FootFirstMtpSide, string> = { right: 'справа', left: 'слева' }
 
@@ -199,7 +199,7 @@ const surfaceKind = (signs: FootFirstMtpSideSigns): 'erosion' | SclerosisGrade |
   signs.erosion ? 'erosion' : signs.sclerosis
 
 export const sclerosisPhrase = (grade: SclerosisGrade): string =>
-  `${SCLEROSIS_ADJECTIVES[grade]} субхондральный склероз замыкательных пластинок`
+  `${SCLEROSIS_ADJECTIVES[grade]} субхондральный склероз суставных поверхностей`
 
 export const osteophytePhrase = (size: FootFirstMtpOsteophyteSize): string =>
   `${OSTEOPHYTE_ADJECTIVES[size]} краевые остеофиты`
@@ -315,7 +315,7 @@ const surfaceSentence = (
 
   return rightKind === leftKind
     ? `С обеих сторон определяется ${sclerosisPhrase(rightKind)}`
-    : 'Определяется субхондральный склероз замыкательных пластинок — ' +
+    : 'Определяется субхондральный склероз суставных поверхностей — ' +
         `${SCLEROSIS_ADJECTIVES[rightKind]} справа, ${SCLEROSIS_ADJECTIVES[leftKind]} слева`
 }
 
