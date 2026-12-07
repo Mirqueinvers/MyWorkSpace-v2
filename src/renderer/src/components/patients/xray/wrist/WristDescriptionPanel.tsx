@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import WristGeneralModal from './WristGeneralModal'
 import WristJointSpaceModal from './WristJointSpaceModal'
 import WristJointSurfacesModal from './WristJointSurfacesModal'
+import WristOsteophytesModal from './WristOsteophytesModal'
 
 export interface WristDescriptionPanelProps {
   onAddText: (text: string) => void
@@ -20,8 +21,9 @@ export default function WristDescriptionPanel({
   const [generalOpen, setGeneralOpen] = useState(false)
   const [jointSpaceOpen, setJointSpaceOpen] = useState(false)
   const [jointSurfacesOpen, setJointSurfacesOpen] = useState(false)
+  const [osteophytesOpen, setOsteophytesOpen] = useState(false)
 
-  const stackedOpen = generalOpen || jointSpaceOpen || jointSurfacesOpen
+  const stackedOpen = generalOpen || jointSpaceOpen || jointSurfacesOpen || osteophytesOpen
 
   useEffect(() => {
     onStackedOpenChange(stackedOpen)
@@ -43,6 +45,9 @@ export default function WristDescriptionPanel({
         >
           Суставные поверхности
         </button>
+        <button type="button" onClick={() => setOsteophytesOpen(true)} className={buttonClassName}>
+          Остеофиты
+        </button>
       </div>
 
       {generalOpen && (
@@ -58,6 +63,10 @@ export default function WristDescriptionPanel({
           onAddText={onAddText}
           onClose={() => setJointSurfacesOpen(false)}
         />
+      )}
+
+      {osteophytesOpen && (
+        <WristOsteophytesModal onAddText={onAddText} onClose={() => setOsteophytesOpen(false)} />
       )}
     </>
   )
