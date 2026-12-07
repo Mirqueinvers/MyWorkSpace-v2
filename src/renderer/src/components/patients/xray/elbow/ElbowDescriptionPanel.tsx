@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react'
+import NormalDescriptionButton from '../common/NormalDescriptionButton'
 import ParaarticularTissuesButton from '../common/ParaarticularTissuesButton'
+import {
+  ELBOW_NORMAL_DESCRIPTION,
+  ELBOW_NORMAL_DIAGNOSIS,
+  ELBOW_PARAARTICULAR_TISSUES_PHRASE
+} from './description/normal'
 import ElbowCystsModal from './ElbowCystsModal'
 import ElbowGeneralModal from './ElbowGeneralModal'
 import ElbowJointSpaceModal from './ElbowJointSpaceModal'
@@ -8,6 +14,7 @@ import ElbowOsteophytesModal from './ElbowOsteophytesModal'
 
 export interface ElbowDescriptionPanelProps {
   onAddText: (text: string) => void
+  onSetDiagnosis: (text: string) => void
   onStackedOpenChange: (open: boolean) => void
 }
 
@@ -16,11 +23,9 @@ const buttonClassName =
   'text-sm font-medium text-neutral-700 outline-none transition-colors duration-100 ' +
   'hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-sky-300'
 
-const PARAARTICULAR_TISSUES_PHRASE =
-  'Параартикулярные мягкие ткани не имеют рентген-позитивных признаков изменений.'
-
 export default function ElbowDescriptionPanel({
   onAddText,
+  onSetDiagnosis,
   onStackedOpenChange
 }: ElbowDescriptionPanelProps): React.JSX.Element {
   const [generalOpen, setGeneralOpen] = useState(false)
@@ -59,7 +64,17 @@ export default function ElbowDescriptionPanel({
           Остеофиты
         </button>
 
-        <ParaarticularTissuesButton phrase={PARAARTICULAR_TISSUES_PHRASE} onAddText={onAddText} />
+        <ParaarticularTissuesButton
+          phrase={ELBOW_PARAARTICULAR_TISSUES_PHRASE}
+          onAddText={onAddText}
+        />
+
+        <NormalDescriptionButton
+          description={ELBOW_NORMAL_DESCRIPTION}
+          diagnosis={ELBOW_NORMAL_DIAGNOSIS}
+          onAddText={onAddText}
+          onSetDiagnosis={onSetDiagnosis}
+        />
       </div>
 
       {generalOpen && (
