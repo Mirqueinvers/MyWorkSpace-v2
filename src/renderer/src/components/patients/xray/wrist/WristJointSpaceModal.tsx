@@ -45,14 +45,16 @@ interface WristJointSpaceMarker {
 const EMPTY_WRIST_JOINT_SPACE_MARKS: WristJointSpaceMarks = {
   rightRadiolunate: null,
   rightRadioscaphoid: null,
+  rightIntercarpal: null,
   leftRadiolunate: null,
-  leftRadioscaphoid: null
+  leftRadioscaphoid: null,
+  leftIntercarpal: null
 }
 
 /**
- * Both markers sit a centimetre below the centre of their half: the radiolunate one a centimetre
- * outwards (towards the edge of the window), the radioscaphoid one a centimetre inwards. The left
- * half is the mirrored shot, so its anchors are the right ones flipped.
+ * The anchors are tuned by hand against the picture: the two joint-space markers straddle the centre
+ * of their half, the intercarpal one sits two centimetres below the radiolunate and half a centimetre
+ * further out. The left half is the mirrored shot, so its anchors are the right ones flipped.
  */
 const RIGHT_WRIST_MARKERS: readonly WristJointSpaceMarker[] = [
   {
@@ -65,6 +67,12 @@ const RIGHT_WRIST_MARKERS: readonly WristJointSpaceMarker[] = [
     point: 'rightRadiolunate',
     label: 'Правая точка суставной щели луче-полулунного сустава',
     position: 'top-[calc(50%_+_0.4cm)] left-[calc(50%_-_2.1cm)]',
+    align: 'start'
+  },
+  {
+    point: 'rightIntercarpal',
+    label: 'Правая точка межзапястных суставов',
+    position: 'top-[calc(50%_+_2.4cm)] left-[calc(50%_-_2.6cm)]',
     align: 'start'
   }
 ]
@@ -80,6 +88,12 @@ const LEFT_WRIST_MARKERS: readonly WristJointSpaceMarker[] = [
     point: 'leftRadiolunate',
     label: 'Левая точка суставной щели луче-полулунного сустава',
     position: 'top-[calc(50%_+_0.4cm)] left-[calc(50%_+_2.1cm)]',
+    align: 'end'
+  },
+  {
+    point: 'leftIntercarpal',
+    label: 'Левая точка межзапястных суставов',
+    position: 'top-[calc(50%_+_2.4cm)] left-[calc(50%_+_2.6cm)]',
     align: 'end'
   }
 ]

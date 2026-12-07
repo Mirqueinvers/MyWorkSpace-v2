@@ -11,8 +11,8 @@ export const WRIST_JOINT_SPACE_NORMAL_DESCRIPTION = 'Суставные щели
 
 export type WristJointSpaceJoint = 'right' | 'left'
 
-/** The two parts of the radiocarpal joint the window marks on every wrist. */
-export type WristJointSpaceArea = 'radiolunate' | 'radioscaphoid'
+/** The parts of the carpal joint the window marks on every wrist. */
+export type WristJointSpaceArea = 'radiolunate' | 'radioscaphoid' | 'intercarpal'
 
 export interface WristJointSpacePointPlace {
   joint: WristJointSpaceJoint
@@ -24,7 +24,12 @@ export interface WristJointSpacePointNote extends WristJointSpacePointPlace {
 }
 
 export type WristJointSpacePointId =
-  'rightRadiolunate' | 'rightRadioscaphoid' | 'leftRadiolunate' | 'leftRadioscaphoid'
+  | 'rightRadiolunate'
+  | 'rightRadioscaphoid'
+  | 'rightIntercarpal'
+  | 'leftRadiolunate'
+  | 'leftRadioscaphoid'
+  | 'leftIntercarpal'
 
 export type WristJointSpaceMarks = Record<WristJointSpacePointId, WristJointSpaceDescription | null>
 
@@ -34,19 +39,27 @@ export const WRIST_JOINT_SPACE_POINT_PLACES: Record<
 > = {
   rightRadiolunate: { joint: 'right', area: 'radiolunate' },
   rightRadioscaphoid: { joint: 'right', area: 'radioscaphoid' },
+  rightIntercarpal: { joint: 'right', area: 'intercarpal' },
   leftRadiolunate: { joint: 'left', area: 'radiolunate' },
-  leftRadioscaphoid: { joint: 'left', area: 'radioscaphoid' }
+  leftRadioscaphoid: { joint: 'left', area: 'radioscaphoid' },
+  leftIntercarpal: { joint: 'left', area: 'intercarpal' }
 }
 
 export const WRIST_JOINT_SPACE_POINT_IDS: readonly WristJointSpacePointId[] = [
   'rightRadiolunate',
   'rightRadioscaphoid',
+  'rightIntercarpal',
   'leftRadiolunate',
-  'leftRadioscaphoid'
+  'leftRadioscaphoid',
+  'leftIntercarpal'
 ]
 
 const WRIST_JOINT_SPACE_JOINTS: readonly WristJointSpaceJoint[] = ['right', 'left']
-const WRIST_JOINT_SPACE_AREAS: readonly WristJointSpaceArea[] = ['radiolunate', 'radioscaphoid']
+const WRIST_JOINT_SPACE_AREAS: readonly WristJointSpaceArea[] = [
+  'radiolunate',
+  'radioscaphoid',
+  'intercarpal'
+]
 
 const WRIST_JOINT_SPACE_DEGREES: Record<WristJointSpaceDescription, string> = {
   Незначительно: 'незначительно',
@@ -57,12 +70,14 @@ const WRIST_JOINT_SPACE_DEGREES: Record<WristJointSpaceDescription, string> = {
 
 const WRIST_JOINT_SPACE_AREA_ADJECTIVES: Record<WristJointSpaceArea, string> = {
   radiolunate: 'луче-полулунном',
-  radioscaphoid: 'луче-ладьевидном'
+  radioscaphoid: 'луче-ладьевидном',
+  intercarpal: 'межзапястном'
 }
 
 const WRIST_JOINT_SPACE_AREA_PLURAL_ADJECTIVES: Record<WristJointSpaceArea, string> = {
   radiolunate: 'луче-полулунных',
-  radioscaphoid: 'луче-ладьевидных'
+  radioscaphoid: 'луче-ладьевидных',
+  intercarpal: 'межзапястных'
 }
 
 const WRIST_JOINT_SPACE_JOINT_ADVERBS: Record<WristJointSpaceJoint, string> = {
@@ -70,18 +85,26 @@ const WRIST_JOINT_SPACE_JOINT_ADVERBS: Record<WristJointSpaceJoint, string> = {
   left: 'слева'
 }
 
-/** `в луче-полулунном суставе`, `в луче-полулунных и луче-ладьевидных суставах`: the plural words name both wrists. */
+const joinParts = (parts: readonly string[]): string =>
+  parts.length > 2
+    ? `${parts.slice(0, -1).join(', ')} и ${parts[parts.length - 1]}`
+    : parts.join(' и ')
+
+/** `в луче-полулунном суставе`, `в луче-полулунных и межзапястных суставах`: the plural words name both wrists. */
 const areasLabel = (areas: readonly WristJointSpaceArea[], bothJoints: boolean): string => {
-  const adjectives = areas
-    .map(
+  // The intercarpal joints come as a group, so one mark on one wrist still reads in the plural.
+  const plural = bothJoints || areas.length > 1 || areas.includes('intercarpal')
+
+  const adjectives = joinParts(
+    areas.map(
       (area) =>
-        (bothJoints ? WRIST_JOINT_SPACE_AREA_PLURAL_ADJECTIVES : WRIST_JOINT_SPACE_AREA_ADJECTIVES)[
+        (plural ? WRIST_JOINT_SPACE_AREA_PLURAL_ADJECTIVES : WRIST_JOINT_SPACE_AREA_ADJECTIVES)[
           area
         ]
     )
-    .join(' и ')
+  )
 
-  return `в ${adjectives} ${bothJoints || areas.length > 1 ? 'суставах' : 'суставе'}`
+  return `в ${adjectives} ${plural ? 'суставах' : 'суставе'}`
 }
 
 export function wristJointSpaceDescription(notes: readonly WristJointSpacePointNote[]): string {
