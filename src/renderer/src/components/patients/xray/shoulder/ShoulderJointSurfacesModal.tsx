@@ -1,17 +1,15 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  SHOULDER_JOINT_SURFACE_POINT_IDS,
+  SHOULDER_JOINT_SURFACE_POINT_PLACES,
   SHOULDER_JOINT_SURFACE_SCLEROSIS_OPTIONS,
   shoulderJointSurfacesDescription,
   type ShoulderJointSurfaceMarks,
   type ShoulderJointSurfaceNote,
+  type ShoulderJointSurfacePointId,
   type ShoulderJointSurfaceSclerosis
 } from './description/jointSurfaces'
-import {
-  SHOULDER_JOINT_SPACE_POINT_IDS,
-  SHOULDER_JOINT_SPACE_POINT_PLACES,
-  type ShoulderJointSpacePointId
-} from './description/jointSpace'
 import MarkerSelect from '../../../ui/MarkerSelect'
 import shoulderImage from '../../../../assets/shoulder/plech.jpg'
 
@@ -36,16 +34,20 @@ const lateralisationMarkClassName =
 const imageClassName = 'h-full bg-neutral-100 bg-cover bg-center bg-no-repeat'
 
 interface ShoulderJointSurfaceMarker {
-  point: ShoulderJointSpacePointId
+  point: ShoulderJointSurfacePointId
   label: string
   /** The marker's own anchor inside its half of the window, so each one moves on its own. */
   position: string
-  /** The list opens away from the partner marker, which sits on the same vertical line. */
+  /**
+   * Which way the list grows: away from the point next to it, and towards the middle of the window
+   * when the marker itself sits near the outer edge, where the half would clip it.
+   */
   align: 'start' | 'end'
 }
 
 // The anchors of the joint space window, kept as they are: each shoulder is read at the same two
-// points, only the sclerosis is described instead of the narrowing.
+// points, only the sclerosis is described instead of the narrowing. The greater tubercle is the
+// third point — five centimetres lateral to the upper one, on its height.
 const RIGHT_SHOULDER_MARKERS: readonly ShoulderJointSurfaceMarker[] = [
   {
     point: 'rightUpperLateral',
@@ -58,6 +60,12 @@ const RIGHT_SHOULDER_MARKERS: readonly ShoulderJointSurfaceMarker[] = [
     label: 'Правая нижне-медиальная точка суставной поверхности',
     position: 'top-[calc(50%_+_0.4cm)] left-[calc(50%_-_0.45cm)]',
     align: 'end'
+  },
+  {
+    point: 'rightGreaterTubercle',
+    label: 'Правый большой бугорок плечевой кости',
+    position: 'top-[calc(50%_-_2.2cm)] left-[calc(50%_-_5.7cm)]',
+    align: 'start'
   }
 ]
 
@@ -73,6 +81,12 @@ const LEFT_SHOULDER_MARKERS: readonly ShoulderJointSurfaceMarker[] = [
     label: 'Левая нижне-медиальная точка суставной поверхности',
     position: 'top-[calc(50%_+_0.4cm)] left-[calc(50%_+_0.45cm)]',
     align: 'start'
+  },
+  {
+    point: 'leftGreaterTubercle',
+    label: 'Левый большой бугорок плечевой кости',
+    position: 'top-[calc(50%_-_2.2cm)] left-[calc(50%_+_5.7cm)]',
+    align: 'end'
   }
 ]
 
@@ -80,7 +94,9 @@ const EMPTY_MARKS: ShoulderJointSurfaceMarks = {
   rightUpperLateral: null,
   rightLowerMedial: null,
   leftUpperLateral: null,
-  leftLowerMedial: null
+  leftLowerMedial: null,
+  rightGreaterTubercle: null,
+  leftGreaterTubercle: null
 }
 
 export default function ShoulderJointSurfacesModal({
@@ -98,18 +114,18 @@ export default function ShoulderJointSurfacesModal({
   const [marks, setMarks] = useState<ShoulderJointSurfaceMarks>(EMPTY_MARKS)
 
   const setMark = (
-    point: ShoulderJointSpacePointId,
+    point: ShoulderJointSurfacePointId,
     sclerosis: ShoulderJointSurfaceSclerosis | null
   ): void => {
     setMarks((current) => ({ ...current, [point]: sclerosis }))
   }
 
   const addDescription = (): void => {
-    const notes = SHOULDER_JOINT_SPACE_POINT_IDS.flatMap((point): ShoulderJointSurfaceNote[] => {
+    const notes = SHOULDER_JOINT_SURFACE_POINT_IDS.flatMap((point): ShoulderJointSurfaceNote[] => {
       const description = marks[point]
       return description === null
         ? []
-        : [{ ...SHOULDER_JOINT_SPACE_POINT_PLACES[point], description }]
+        : [{ ...SHOULDER_JOINT_SURFACE_POINT_PLACES[point], description }]
     })
 
     onAddText(shoulderJointSurfacesDescription(notes))

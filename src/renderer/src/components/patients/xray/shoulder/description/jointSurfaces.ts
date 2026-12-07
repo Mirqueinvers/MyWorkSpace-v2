@@ -1,9 +1,10 @@
 import {
+  SHOULDER_JOINT_SPACE_POINT_IDS,
+  SHOULDER_JOINT_SPACE_POINT_PLACES,
   jointSectionsLabel,
   sectionsLabel,
   upperFirstLetter,
   type ShoulderJointSpacePointId,
-  type ShoulderJointSpacePointPlace,
   type ShoulderJointSpaceSection,
   type ShoulderJointSpaceSide
 } from './jointSpace'
@@ -11,8 +12,7 @@ import {
 export const SHOULDER_JOINT_SURFACE_SCLEROSIS_OPTIONS = [
   'Незначительный склероз',
   'Умеренный склероз',
-  'Выраженный склероз',
-  'Резко выраженный склероз'
+  'Выраженный склероз'
 ] as const
 
 export type ShoulderJointSurfaceSclerosis =
@@ -25,18 +25,42 @@ export const SHOULDER_JOINT_SURFACE_NORMAL_DESCRIPTION =
 const SHOULDER_JOINT_SURFACE_SCLEROSIS_DEGREES: Record<ShoulderJointSurfaceSclerosis, string> = {
   'Незначительный склероз': 'незначительный',
   'Умеренный склероз': 'умеренный',
-  'Выраженный склероз': 'выраженный',
-  'Резко выраженный склероз': 'резко выраженный'
+  'Выраженный склероз': 'выраженный'
 }
 
-export interface ShoulderJointSurfaceNote extends ShoulderJointSpacePointPlace {
+export type ShoulderJointSurfaceSection = ShoulderJointSpaceSection | 'greaterTubercle'
+
+export interface ShoulderJointSurfacePlace {
+  joint: ShoulderJointSpaceSide
+  section: ShoulderJointSurfaceSection
+}
+
+export type ShoulderJointSurfacePointId =
+  ShoulderJointSpacePointId | 'rightGreaterTubercle' | 'leftGreaterTubercle'
+
+export interface ShoulderJointSurfaceNote extends ShoulderJointSurfacePlace {
   description: ShoulderJointSurfaceSclerosis
 }
 
 export type ShoulderJointSurfaceMarks = Record<
-  ShoulderJointSpacePointId,
+  ShoulderJointSurfacePointId,
   ShoulderJointSurfaceSclerosis | null
 >
+
+export const SHOULDER_JOINT_SURFACE_POINT_PLACES: Record<
+  ShoulderJointSurfacePointId,
+  ShoulderJointSurfacePlace
+> = {
+  ...SHOULDER_JOINT_SPACE_POINT_PLACES,
+  rightGreaterTubercle: { joint: 'right', section: 'greaterTubercle' },
+  leftGreaterTubercle: { joint: 'left', section: 'greaterTubercle' }
+}
+
+export const SHOULDER_JOINT_SURFACE_POINT_IDS: readonly ShoulderJointSurfacePointId[] = [
+  ...SHOULDER_JOINT_SPACE_POINT_IDS,
+  'rightGreaterTubercle',
+  'leftGreaterTubercle'
+]
 
 const SHOULDER_JOINT_SURFACE_JOINTS: readonly ShoulderJointSpaceSide[] = ['right', 'left']
 const SHOULDER_JOINT_SURFACE_SECTIONS: readonly ShoulderJointSpaceSection[] = [
@@ -48,6 +72,22 @@ const SHOULDER_JOINT_SURFACE_JOINT_ADVERBS: Record<ShoulderJointSpaceSide, strin
   right: 'справа',
   left: 'слева'
 }
+
+const SHOULDER_GREATER_TUBERCLE_BOTH_JOINTS_LABEL = 'В области больших бугорков плечевых костей'
+
+const SHOULDER_GREATER_TUBERCLE_ONE_JOINT_LABELS: Record<ShoulderJointSpaceSide, string> = {
+  right: 'В области большого бугорка правой плечевой кости',
+  left: 'В области большого бугорка левой плечевой кости'
+}
+
+// The tubercles are not joint surfaces: they are described on their own, with the cortical contour
+// that goes with them.
+const greaterTubercleSentence = (
+  label: string,
+  description: ShoulderJointSurfaceSclerosis
+): string =>
+  `${label} определяется ${SHOULDER_JOINT_SURFACE_SCLEROSIS_DEGREES[description]} ` +
+  'субкортикальный склероз, кортикальный контур не ровный.'
 
 const joinParts = (parts: readonly string[]): string =>
   parts.length > 2
@@ -64,6 +104,10 @@ export function shoulderJointSurfacesDescription(
     section: ShoulderJointSpaceSection
   ): ShoulderJointSurfaceSclerosis | null =>
     notes.find((note) => note.joint === joint && note.section === section)?.description ?? null
+
+  const tubercleOf = (joint: ShoulderJointSpaceSide): ShoulderJointSurfaceSclerosis | null =>
+    notes.find((note) => note.joint === joint && note.section === 'greaterTubercle')?.description ??
+    null
 
   const degreeOf = (description: ShoulderJointSurfaceSclerosis): string =>
     SHOULDER_JOINT_SURFACE_SCLEROSIS_DEGREES[description]
@@ -148,6 +192,22 @@ export function shoulderJointSurfacesDescription(
     sentences.push(
       `${upperFirstLetter(joinParts(untouchedParts))} суставные поверхности не изменены.`
     )
+  }
+
+  const rightTubercle = tubercleOf('right')
+  const leftTubercle = tubercleOf('left')
+  if (rightTubercle !== null && rightTubercle === leftTubercle) {
+    sentences.push(
+      greaterTubercleSentence(SHOULDER_GREATER_TUBERCLE_BOTH_JOINTS_LABEL, rightTubercle)
+    )
+  } else {
+    for (const joint of SHOULDER_JOINT_SURFACE_JOINTS) {
+      const description = tubercleOf(joint)
+      if (description === null) continue
+      sentences.push(
+        greaterTubercleSentence(SHOULDER_GREATER_TUBERCLE_ONE_JOINT_LABELS[joint], description)
+      )
+    }
   }
 
   return sentences.join(' ')
