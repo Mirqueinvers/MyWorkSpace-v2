@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import ElbowGeneralModal from './ElbowGeneralModal'
+import ElbowJointSpaceModal from './ElbowJointSpaceModal'
 
 export interface ElbowDescriptionPanelProps {
   onAddText: (text: string) => void
@@ -16,10 +17,13 @@ export default function ElbowDescriptionPanel({
   onStackedOpenChange
 }: ElbowDescriptionPanelProps): React.JSX.Element {
   const [generalOpen, setGeneralOpen] = useState(false)
+  const [jointSpaceOpen, setJointSpaceOpen] = useState(false)
+
+  const stackedOpen = generalOpen || jointSpaceOpen
 
   useEffect(() => {
-    onStackedOpenChange(generalOpen)
-  }, [generalOpen, onStackedOpenChange])
+    onStackedOpenChange(stackedOpen)
+  }, [stackedOpen, onStackedOpenChange])
 
   return (
     <>
@@ -27,10 +31,17 @@ export default function ElbowDescriptionPanel({
         <button type="button" onClick={() => setGeneralOpen(true)} className={buttonClassName}>
           Общее
         </button>
+        <button type="button" onClick={() => setJointSpaceOpen(true)} className={buttonClassName}>
+          Суставные щели
+        </button>
       </div>
 
       {generalOpen && (
         <ElbowGeneralModal onAddText={onAddText} onClose={() => setGeneralOpen(false)} />
+      )}
+
+      {jointSpaceOpen && (
+        <ElbowJointSpaceModal onAddText={onAddText} onClose={() => setJointSpaceOpen(false)} />
       )}
     </>
   )
