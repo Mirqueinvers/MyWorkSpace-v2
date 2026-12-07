@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import ShoulderGeneralModal from './ShoulderGeneralModal'
+import ShoulderJointSpaceModal from './ShoulderJointSpaceModal'
 
 export interface ShoulderDescriptionPanelProps {
   onAddText: (text: string) => void
@@ -17,10 +18,13 @@ export default function ShoulderDescriptionPanel({
   onStackedOpenChange
 }: ShoulderDescriptionPanelProps): React.JSX.Element {
   const [generalOpen, setGeneralOpen] = useState(false)
+  const [jointSpaceOpen, setJointSpaceOpen] = useState(false)
+
+  const stackedOpen = generalOpen || jointSpaceOpen
 
   useEffect(() => {
-    onStackedOpenChange(generalOpen)
-  }, [generalOpen, onStackedOpenChange])
+    onStackedOpenChange(stackedOpen)
+  }, [stackedOpen, onStackedOpenChange])
 
   return (
     <>
@@ -28,10 +32,17 @@ export default function ShoulderDescriptionPanel({
         <button type="button" onClick={() => setGeneralOpen(true)} className={buttonClassName}>
           Общее
         </button>
+        <button type="button" onClick={() => setJointSpaceOpen(true)} className={buttonClassName}>
+          Суставная щель
+        </button>
       </div>
 
       {generalOpen && (
         <ShoulderGeneralModal onAddText={onAddText} onClose={() => setGeneralOpen(false)} />
+      )}
+
+      {jointSpaceOpen && (
+        <ShoulderJointSpaceModal onAddText={onAddText} onClose={() => setJointSpaceOpen(false)} />
       )}
     </>
   )
