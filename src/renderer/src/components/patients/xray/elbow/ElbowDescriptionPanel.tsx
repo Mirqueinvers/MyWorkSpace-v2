@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import ElbowCystsModal from './ElbowCystsModal'
 import ElbowGeneralModal from './ElbowGeneralModal'
 import ElbowJointSpaceModal from './ElbowJointSpaceModal'
 import ElbowJointSurfacesModal from './ElbowJointSurfacesModal'
@@ -20,8 +21,9 @@ export default function ElbowDescriptionPanel({
   const [generalOpen, setGeneralOpen] = useState(false)
   const [jointSpaceOpen, setJointSpaceOpen] = useState(false)
   const [jointSurfacesOpen, setJointSurfacesOpen] = useState(false)
+  const [cystsOpen, setCystsOpen] = useState(false)
 
-  const stackedOpen = generalOpen || jointSpaceOpen || jointSurfacesOpen
+  const stackedOpen = generalOpen || jointSpaceOpen || jointSurfacesOpen || cystsOpen
 
   useEffect(() => {
     onStackedOpenChange(stackedOpen)
@@ -43,6 +45,9 @@ export default function ElbowDescriptionPanel({
         >
           Суставные поверхности
         </button>
+        <button type="button" onClick={() => setCystsOpen(true)} className={buttonClassName}>
+          Кисты
+        </button>
       </div>
 
       {generalOpen && (
@@ -59,6 +64,8 @@ export default function ElbowDescriptionPanel({
           onClose={() => setJointSurfacesOpen(false)}
         />
       )}
+
+      {cystsOpen && <ElbowCystsModal onAddText={onAddText} onClose={() => setCystsOpen(false)} />}
     </>
   )
 }
