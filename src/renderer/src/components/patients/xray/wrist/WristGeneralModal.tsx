@@ -3,9 +3,11 @@ import { createPortal } from 'react-dom'
 import {
   WRIST_BONE_DESTRUCTION_OPTIONS,
   WRIST_CONGRUENCE_OPTIONS,
+  WRIST_OSTEOPOROSIS_OPTIONS,
   wristGeneralDescription,
   type WristBoneDestruction,
-  type WristCongruence
+  type WristCongruence,
+  type WristOsteoporosis
 } from './description/general'
 
 interface WristGeneralModalProps {
@@ -82,6 +84,7 @@ export default function WristGeneralModal({
 }: WristGeneralModalProps): React.JSX.Element {
   const [boneDestruction, setBoneDestruction] =
     useState<WristBoneDestruction>(DEFAULT_BONE_DESTRUCTION)
+  const [osteoporosis, setOsteoporosis] = useState<WristOsteoporosis | null>(null)
   const [congruence, setCongruence] = useState<WristCongruence>(DEFAULT_CONGRUENCE)
 
   useEffect(() => {
@@ -93,7 +96,7 @@ export default function WristGeneralModal({
   }, [onClose])
 
   const addDescription = (): void => {
-    const phrase = wristGeneralDescription({ boneDestruction, congruence })
+    const phrase = wristGeneralDescription({ boneDestruction, osteoporosis, congruence })
     // A whole conclusion block starts one blank line below the text above it.
     onAddText(`\n${phrase}`)
     onClose()
@@ -134,6 +137,13 @@ export default function WristGeneralModal({
               value={boneDestruction}
               options={WRIST_BONE_DESTRUCTION_OPTIONS}
               onChange={setBoneDestruction}
+            />
+            <ChoiceGroup
+              caption="Остеопороз"
+              value={osteoporosis}
+              options={WRIST_OSTEOPOROSIS_OPTIONS}
+              onChange={setOsteoporosis}
+              onClear={() => setOsteoporosis(null)}
             />
             <ChoiceGroup
               caption="Конгруэнтность"
