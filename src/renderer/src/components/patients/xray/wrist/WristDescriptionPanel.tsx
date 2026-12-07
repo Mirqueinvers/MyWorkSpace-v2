@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react'
+import NormalDescriptionButton from '../common/NormalDescriptionButton'
 import ParaarticularTissuesButton from '../common/ParaarticularTissuesButton'
+import {
+  WRIST_NORMAL_DESCRIPTION,
+  WRIST_NORMAL_DIAGNOSIS,
+  WRIST_PARAARTICULAR_TISSUES_PHRASE
+} from './description/normal'
 import WristGeneralModal from './WristGeneralModal'
 import WristJointSpaceModal from './WristJointSpaceModal'
 import WristJointSurfacesModal from './WristJointSurfacesModal'
@@ -8,6 +14,7 @@ import WristOsteophytesModal from './WristOsteophytesModal'
 
 export interface WristDescriptionPanelProps {
   onAddText: (text: string) => void
+  onSetDiagnosis: (text: string) => void
   onStackedOpenChange: (open: boolean) => void
 }
 
@@ -16,11 +23,9 @@ const buttonClassName =
   'text-sm font-medium text-neutral-700 outline-none transition-colors duration-100 ' +
   'hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-sky-300'
 
-const PARAARTICULAR_TISSUES_PHRASE =
-  'Параартикулярные мягкие ткани не имеют рентген-позитивных признаков изменений.'
-
 export default function WristDescriptionPanel({
   onAddText,
+  onSetDiagnosis,
   onStackedOpenChange
 }: WristDescriptionPanelProps): React.JSX.Element {
   const [generalOpen, setGeneralOpen] = useState(false)
@@ -59,7 +64,17 @@ export default function WristDescriptionPanel({
           Остеофиты
         </button>
 
-        <ParaarticularTissuesButton phrase={PARAARTICULAR_TISSUES_PHRASE} onAddText={onAddText} />
+        <ParaarticularTissuesButton
+          phrase={WRIST_PARAARTICULAR_TISSUES_PHRASE}
+          onAddText={onAddText}
+        />
+
+        <NormalDescriptionButton
+          description={WRIST_NORMAL_DESCRIPTION}
+          diagnosis={WRIST_NORMAL_DIAGNOSIS}
+          onAddText={onAddText}
+          onSetDiagnosis={onSetDiagnosis}
+        />
       </div>
 
       {generalOpen && (
