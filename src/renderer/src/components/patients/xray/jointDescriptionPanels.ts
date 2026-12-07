@@ -5,6 +5,7 @@ import FootDescriptionPanel from './foot/FootDescriptionPanel'
 import HandDescriptionPanel from './hand/HandDescriptionPanel'
 import HipDescriptionPanel from './hip/HipDescriptionPanel'
 import KneeDescriptionPanel from './knee/KneeDescriptionPanel'
+import ShoulderDescriptionPanel from './shoulder/ShoulderDescriptionPanel'
 import SpineDescriptionPanel, {
   CervicalSpineDescriptionPanel,
   ThoracicSpineDescriptionPanel,
@@ -28,6 +29,7 @@ export const JOINT_DESCRIPTION_PANELS: Readonly<
   'Тазобедренных суставов': HipDescriptionPanel,
   'Луче-запястных суставов': WristDescriptionPanel,
   'Локтевых суставов': ElbowDescriptionPanel,
+  'Плечевых суставов': ShoulderDescriptionPanel,
   'Поясничный отдел позвоночника': SpineDescriptionPanel,
   'Грудной отдел позвоночника': ThoracicSpineDescriptionPanel,
   'Грудопоясничный отдел позвоночника': ThoracolumbarSpineDescriptionPanel,
