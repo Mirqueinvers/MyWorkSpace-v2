@@ -98,13 +98,13 @@ const SHOULDER_JOINT_SPACE_NARROWING_LABELS: Record<
   Неравномерно: 'неравномерно'
 }
 
-const upperFirstLetter = (text: string): string =>
+export const upperFirstLetter = (text: string): string =>
   text.charAt(0).toLocaleUpperCase('ru') + text.slice(1)
 
-const sectionsLabel = (sections: readonly ShoulderJointSpaceSection[]): string =>
+export const sectionsLabel = (sections: readonly ShoulderJointSpaceSection[]): string =>
   `в ${sections.map((section) => SHOULDER_JOINT_SPACE_SECTION_PLURAL_ADJECTIVES[section]).join(' и ')} отделах`
 
-const jointSectionsLabel = (sections: readonly ShoulderJointSpaceSection[]): string => {
+export const jointSectionsLabel = (sections: readonly ShoulderJointSpaceSection[]): string => {
   const adjectives = sections
     .map((section) => SHOULDER_JOINT_SPACE_SECTION_ADJECTIVES[section])
     .join(' и ')
