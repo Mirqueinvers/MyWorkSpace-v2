@@ -132,7 +132,7 @@ const joinParts = (parts: readonly string[]): string =>
     ? `${parts.slice(0, -1).join(', ')} и ${parts[parts.length - 1]}`
     : parts.join(' и ')
 
-/** `в луче-полулунном суставе`, `в луче-полулунных и межзапястных суставах`: the plural words name both wrists. */
+/** `в луче-полулунном сочленении`, `в луче-полулунных и межзапястных сочленениях`: the plural words name both wrists. */
 const areasLabel = (areas: readonly WristJointSurfaceArea[], bothJoints: boolean): string => {
   const plural = bothJoints || areas.length > 1 || areas.some(isPluralArea)
 
@@ -145,7 +145,7 @@ const areasLabel = (areas: readonly WristJointSurfaceArea[], bothJoints: boolean
     )
   )
 
-  return `в ${adjectives} ${plural ? 'суставах' : 'суставе'}`
+  return `в ${adjectives} ${plural ? 'сочленениях' : 'сочленении'}`
 }
 
 /** The same label in the genitive the sclerosis phrase needs: `луче-полулунных суставов обеих кистей`. */
