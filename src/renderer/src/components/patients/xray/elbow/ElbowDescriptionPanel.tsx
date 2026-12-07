@@ -3,6 +3,7 @@ import ElbowCystsModal from './ElbowCystsModal'
 import ElbowGeneralModal from './ElbowGeneralModal'
 import ElbowJointSpaceModal from './ElbowJointSpaceModal'
 import ElbowJointSurfacesModal from './ElbowJointSurfacesModal'
+import ElbowOsteophytesModal from './ElbowOsteophytesModal'
 
 export interface ElbowDescriptionPanelProps {
   onAddText: (text: string) => void
@@ -22,8 +23,10 @@ export default function ElbowDescriptionPanel({
   const [jointSpaceOpen, setJointSpaceOpen] = useState(false)
   const [jointSurfacesOpen, setJointSurfacesOpen] = useState(false)
   const [cystsOpen, setCystsOpen] = useState(false)
+  const [osteophytesOpen, setOsteophytesOpen] = useState(false)
 
-  const stackedOpen = generalOpen || jointSpaceOpen || jointSurfacesOpen || cystsOpen
+  const stackedOpen =
+    generalOpen || jointSpaceOpen || jointSurfacesOpen || cystsOpen || osteophytesOpen
 
   useEffect(() => {
     onStackedOpenChange(stackedOpen)
@@ -48,6 +51,9 @@ export default function ElbowDescriptionPanel({
         <button type="button" onClick={() => setCystsOpen(true)} className={buttonClassName}>
           Кисты
         </button>
+        <button type="button" onClick={() => setOsteophytesOpen(true)} className={buttonClassName}>
+          Остеофиты
+        </button>
       </div>
 
       {generalOpen && (
@@ -66,6 +72,10 @@ export default function ElbowDescriptionPanel({
       )}
 
       {cystsOpen && <ElbowCystsModal onAddText={onAddText} onClose={() => setCystsOpen(false)} />}
+
+      {osteophytesOpen && (
+        <ElbowOsteophytesModal onAddText={onAddText} onClose={() => setOsteophytesOpen(false)} />
+      )}
     </>
   )
 }
