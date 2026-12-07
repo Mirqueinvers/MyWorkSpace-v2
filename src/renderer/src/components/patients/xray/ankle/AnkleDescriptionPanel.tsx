@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react'
+import NormalDescriptionButton from '../common/NormalDescriptionButton'
 import ParaarticularTissuesButton from '../common/ParaarticularTissuesButton'
+import {
+  ANKLE_NORMAL_DESCRIPTION,
+  ANKLE_NORMAL_DIAGNOSIS,
+  ANKLE_PARAARTICULAR_TISSUES_PHRASE
+} from './description/normal'
 import AnkleGeneralModal from './AnkleGeneralModal'
 import AnkleJointSpaceModal from './AnkleJointSpaceModal'
 import AnkleJointSurfacesModal from './AnkleJointSurfacesModal'
@@ -16,11 +22,9 @@ const buttonClassName =
   'text-sm font-medium text-neutral-700 outline-none transition-colors duration-100 ' +
   'hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-sky-300'
 
-const PARAARTICULAR_TISSUES_PHRASE =
-  'Параартикулярные мягкие ткани не имеют рентген-позитивных признаков изменений.'
-
 export default function AnkleDescriptionPanel({
   onAddText,
+  onSetDiagnosis,
   onStackedOpenChange
 }: AnkleDescriptionPanelProps): React.JSX.Element {
   const [generalOpen, setGeneralOpen] = useState(false)
@@ -54,7 +58,17 @@ export default function AnkleDescriptionPanel({
           Остеофиты
         </button>
 
-        <ParaarticularTissuesButton phrase={PARAARTICULAR_TISSUES_PHRASE} onAddText={onAddText} />
+        <ParaarticularTissuesButton
+          phrase={ANKLE_PARAARTICULAR_TISSUES_PHRASE}
+          onAddText={onAddText}
+        />
+
+        <NormalDescriptionButton
+          description={ANKLE_NORMAL_DESCRIPTION}
+          diagnosis={ANKLE_NORMAL_DIAGNOSIS}
+          onAddText={onAddText}
+          onSetDiagnosis={onSetDiagnosis}
+        />
       </div>
 
       {generalOpen && (
