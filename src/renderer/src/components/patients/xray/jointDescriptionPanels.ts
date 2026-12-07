@@ -9,6 +9,7 @@ import SpineDescriptionPanel, {
   ThoracicSpineDescriptionPanel,
   ThoracolumbarSpineDescriptionPanel
 } from './spine/SpineDescriptionPanel'
+import WristDescriptionPanel from './wrist/WristDescriptionPanel'
 
 export interface JointDescriptionPanelProps {
   onAddText: (text: string) => void
@@ -24,6 +25,7 @@ export const JOINT_DESCRIPTION_PANELS: Readonly<
   Кистей: HandDescriptionPanel,
   Стоп: FootDescriptionPanel,
   'Тазобедренных суставов': HipDescriptionPanel,
+  'Луче-запястных суставов': WristDescriptionPanel,
   'Поясничный отдел позвоночника': SpineDescriptionPanel,
   'Грудной отдел позвоночника': ThoracicSpineDescriptionPanel,
   'Грудопоясничный отдел позвоночника': ThoracolumbarSpineDescriptionPanel,
