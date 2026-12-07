@@ -1,0 +1,198 @@
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import {
+  WRIST_JOINT_SPACE_DESCRIPTIONS,
+  WRIST_JOINT_SPACE_POINT_IDS,
+  WRIST_JOINT_SPACE_POINT_PLACES,
+  wristJointSpaceDescription,
+  type WristJointSpaceDescription,
+  type WristJointSpaceMarks,
+  type WristJointSpacePointId,
+  type WristJointSpacePointNote
+} from './description/jointSpace'
+import MarkerSelect from '../../../ui/MarkerSelect'
+import wristImage from '../../../../assets/wrist/lzs.jpg'
+
+interface WristJointSpaceModalProps {
+  onAddText: (text: string) => void
+  onClose: () => void
+}
+
+const closeButtonClassName =
+  'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-sm leading-none ' +
+  'text-neutral-500 transition-colors duration-100 hover:bg-neutral-200 hover:text-neutral-900 ' +
+  'focus-visible:bg-neutral-200 focus-visible:text-neutral-900 focus-visible:outline-none'
+
+const addButtonClassName =
+  'rounded-md bg-sky-700 px-3 py-1 text-sm font-medium text-white outline-none transition-colors ' +
+  'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300'
+
+const lateralisationMarkClassName =
+  'pointer-events-none absolute top-3 z-10 flex h-12 w-12 items-center justify-center text-2xl ' +
+  'leading-none font-semibold text-white'
+
+const imageClassName = 'h-full bg-neutral-100 bg-cover bg-center bg-no-repeat'
+
+interface WristJointSpaceMarker {
+  point: WristJointSpacePointId
+  label: string
+  /** The marker's own anchor inside its half of the window, so each one moves on its own. */
+  position: string
+  /** The list opens away from the partner marker, which sits a centimetre to the other side. */
+  align: 'start' | 'end'
+}
+
+const EMPTY_WRIST_JOINT_SPACE_MARKS: WristJointSpaceMarks = {
+  rightRadiolunate: null,
+  rightRadioscaphoid: null,
+  leftRadiolunate: null,
+  leftRadioscaphoid: null
+}
+
+/**
+ * Both markers sit a centimetre below the centre of their half: the radiolunate one a centimetre
+ * outwards (towards the edge of the window), the radioscaphoid one a centimetre inwards. The left
+ * half is the mirrored shot, so its anchors are the right ones flipped.
+ */
+const RIGHT_WRIST_MARKERS: readonly WristJointSpaceMarker[] = [
+  {
+    point: 'rightRadioscaphoid',
+    label: 'Правая точка суставной щели луче-ладьевидного сустава',
+    position: 'top-[calc(50%_-_0.4cm)] left-[calc(50%_+_0.5cm)]',
+    align: 'end'
+  },
+  {
+    point: 'rightRadiolunate',
+    label: 'Правая точка суставной щели луче-полулунного сустава',
+    position: 'top-[calc(50%_+_0.4cm)] left-[calc(50%_-_2.1cm)]',
+    align: 'start'
+  }
+]
+
+const LEFT_WRIST_MARKERS: readonly WristJointSpaceMarker[] = [
+  {
+    point: 'leftRadioscaphoid',
+    label: 'Левая точка суставной щели луче-ладьевидного сустава',
+    position: 'top-[calc(50%_-_0.4cm)] left-[calc(50%_-_0.5cm)]',
+    align: 'start'
+  },
+  {
+    point: 'leftRadiolunate',
+    label: 'Левая точка суставной щели луче-полулунного сустава',
+    position: 'top-[calc(50%_+_0.4cm)] left-[calc(50%_+_2.1cm)]',
+    align: 'end'
+  }
+]
+
+export default function WristJointSpaceModal({
+  onAddText,
+  onClose
+}: WristJointSpaceModalProps): React.JSX.Element {
+  const [jointSpace, setJointSpace] = useState<WristJointSpaceMarks>(EMPTY_WRIST_JOINT_SPACE_MARKS)
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [onClose])
+
+  const setPointDescription = (
+    point: WristJointSpacePointId,
+    description: WristJointSpaceDescription | null
+  ): void => {
+    setJointSpace((current) => ({ ...current, [point]: description }))
+  }
+
+  const addDescription = (): void => {
+    const notes = WRIST_JOINT_SPACE_POINT_IDS.flatMap((point): WristJointSpacePointNote[] => {
+      const description = jointSpace[point]
+      return description === null ? [] : [{ ...WRIST_JOINT_SPACE_POINT_PLACES[point], description }]
+    })
+
+    onAddText(wristJointSpaceDescription(notes))
+    onClose()
+  }
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Суставные щели лучезапястных суставов"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-neutral-900/40 p-4"
+    >
+      <div className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
+        <header className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
+          <button
+            type="button"
+            aria-label="Добавить описание суставных щелей в текстовое поле"
+            onClick={addDescription}
+            className={`mr-auto ${addButtonClassName}`}
+          >
+            Добавить
+          </button>
+          <button
+            type="button"
+            aria-label="Закрыть"
+            title="Закрыть"
+            onClick={onClose}
+            className={closeButtonClassName}
+          >
+            ✕
+          </button>
+        </header>
+
+        <div className="relative flex min-h-0 flex-1">
+          <span aria-hidden="true" className={`${lateralisationMarkClassName} left-3`}>
+            R
+          </span>
+          <span aria-hidden="true" className={`${lateralisationMarkClassName} right-3`}>
+            L
+          </span>
+
+          {/* Mirrored copy of the same shot: the right wrist next to the left one. */}
+          <div className="relative h-full w-1/2">
+            <div
+              role="img"
+              aria-label="Рентгенограмма правого лучезапястного сустава"
+              className={`${imageClassName} -scale-x-100`}
+              style={{ backgroundImage: `url(${wristImage})` }}
+            />
+            {RIGHT_WRIST_MARKERS.map(({ point, label, position, align }) => (
+              <MarkerSelect
+                key={point}
+                label={label}
+                options={WRIST_JOINT_SPACE_DESCRIPTIONS}
+                value={jointSpace[point]}
+                onChange={(description) => setPointDescription(point, description)}
+                className={position}
+                align={align}
+              />
+            ))}
+          </div>
+          <div className="relative h-full w-1/2">
+            <div
+              role="img"
+              aria-label="Рентгенограмма левого лучезапястного сустава"
+              className={`${imageClassName} border-l border-neutral-200`}
+              style={{ backgroundImage: `url(${wristImage})` }}
+            />
+            {LEFT_WRIST_MARKERS.map(({ point, label, position, align }) => (
+              <MarkerSelect
+                key={point}
+                label={label}
+                options={WRIST_JOINT_SPACE_DESCRIPTIONS}
+                value={jointSpace[point]}
+                onChange={(description) => setPointDescription(point, description)}
+                className={position}
+                align={align}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body
+  )
+}

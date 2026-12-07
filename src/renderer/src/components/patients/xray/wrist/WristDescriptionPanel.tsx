@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import WristGeneralModal from './WristGeneralModal'
+import WristJointSpaceModal from './WristJointSpaceModal'
 
 export interface WristDescriptionPanelProps {
   onAddText: (text: string) => void
@@ -16,10 +17,13 @@ export default function WristDescriptionPanel({
   onStackedOpenChange
 }: WristDescriptionPanelProps): React.JSX.Element {
   const [generalOpen, setGeneralOpen] = useState(false)
+  const [jointSpaceOpen, setJointSpaceOpen] = useState(false)
+
+  const stackedOpen = generalOpen || jointSpaceOpen
 
   useEffect(() => {
-    onStackedOpenChange(generalOpen)
-  }, [generalOpen, onStackedOpenChange])
+    onStackedOpenChange(stackedOpen)
+  }, [stackedOpen, onStackedOpenChange])
 
   return (
     <>
@@ -27,10 +31,17 @@ export default function WristDescriptionPanel({
         <button type="button" onClick={() => setGeneralOpen(true)} className={buttonClassName}>
           Общее
         </button>
+        <button type="button" onClick={() => setJointSpaceOpen(true)} className={buttonClassName}>
+          Суставные щели
+        </button>
       </div>
 
       {generalOpen && (
         <WristGeneralModal onAddText={onAddText} onClose={() => setGeneralOpen(false)} />
+      )}
+
+      {jointSpaceOpen && (
+        <WristJointSpaceModal onAddText={onAddText} onClose={() => setJointSpaceOpen(false)} />
       )}
     </>
   )
