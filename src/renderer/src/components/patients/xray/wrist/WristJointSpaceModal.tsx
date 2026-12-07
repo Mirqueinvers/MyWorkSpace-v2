@@ -60,19 +60,19 @@ const RIGHT_WRIST_MARKERS: readonly WristJointSpaceMarker[] = [
   {
     point: 'rightRadioscaphoid',
     label: 'Правая точка суставной щели луче-ладьевидного сустава',
-    position: 'top-[calc(50%_-_0.4cm)] left-[calc(50%_+_0.5cm)]',
+    position: 'top-[calc(50%_+_0.5cm)] left-[calc(50%_+_2.3cm)]',
     align: 'end'
   },
   {
     point: 'rightRadiolunate',
     label: 'Правая точка суставной щели луче-полулунного сустава',
-    position: 'top-[calc(50%_+_0.4cm)] left-[calc(50%_-_2.1cm)]',
+    position: 'top-[calc(50%_-_0.3cm)] left-[calc(50%_-_0.5cm)]',
     align: 'start'
   },
   {
     point: 'rightIntercarpal',
     label: 'Правая точка межзапястных суставов',
-    position: 'top-[calc(50%_+_2.4cm)] left-[calc(50%_-_2.6cm)]',
+    position: 'top-[calc(50%_+_2.4cm)] left-[calc(50%_+_0.2cm)]',
     align: 'start'
   }
 ]
@@ -81,19 +81,19 @@ const LEFT_WRIST_MARKERS: readonly WristJointSpaceMarker[] = [
   {
     point: 'leftRadioscaphoid',
     label: 'Левая точка суставной щели луче-ладьевидного сустава',
-    position: 'top-[calc(50%_-_0.4cm)] left-[calc(50%_-_0.5cm)]',
+    position: 'top-[calc(50%_+_0.5cm)] left-[calc(50%_-_2.3cm)]',
     align: 'start'
   },
   {
     point: 'leftRadiolunate',
     label: 'Левая точка суставной щели луче-полулунного сустава',
-    position: 'top-[calc(50%_+_0.4cm)] left-[calc(50%_+_2.1cm)]',
+    position: 'top-[calc(50%_-_0.3cm)] left-[calc(50%_+_0.5cm)]',
     align: 'end'
   },
   {
     point: 'leftIntercarpal',
     label: 'Левая точка межзапястных суставов',
-    position: 'top-[calc(50%_+_2.4cm)] left-[calc(50%_+_2.6cm)]',
+    position: 'top-[calc(50%_+_2.4cm)] left-[calc(50%_-_0.2cm)]',
     align: 'end'
   }
 ]
@@ -165,12 +165,12 @@ export default function WristJointSpaceModal({
             L
           </span>
 
-          {/* Mirrored copy of the same shot: the right wrist next to the left one. */}
+          {/* The second half is the same shot mirrored, so the right wrist stands next to the left one. */}
           <div className="relative h-full w-1/2">
             <div
               role="img"
               aria-label="Рентгенограмма правого лучезапястного сустава"
-              className={`${imageClassName} -scale-x-100`}
+              className={imageClassName}
               style={{ backgroundImage: `url(${wristImage})` }}
             />
             {RIGHT_WRIST_MARKERS.map(({ point, label, position, align }) => (
@@ -189,7 +189,7 @@ export default function WristJointSpaceModal({
             <div
               role="img"
               aria-label="Рентгенограмма левого лучезапястного сустава"
-              className={`${imageClassName} border-l border-neutral-200`}
+              className={`${imageClassName} -scale-x-100 border-l border-neutral-200`}
               style={{ backgroundImage: `url(${wristImage})` }}
             />
             {LEFT_WRIST_MARKERS.map(({ point, label, position, align }) => (
