@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import AnkleDescriptionPanel from './ankle/AnkleDescriptionPanel'
+import ElbowDescriptionPanel from './elbow/ElbowDescriptionPanel'
 import FootDescriptionPanel from './foot/FootDescriptionPanel'
 import HandDescriptionPanel from './hand/HandDescriptionPanel'
 import HipDescriptionPanel from './hip/HipDescriptionPanel'
@@ -26,6 +27,7 @@ export const JOINT_DESCRIPTION_PANELS: Readonly<
   Стоп: FootDescriptionPanel,
   'Тазобедренных суставов': HipDescriptionPanel,
   'Луче-запястных суставов': WristDescriptionPanel,
+  'Локтевых суставов': ElbowDescriptionPanel,
   'Поясничный отдел позвоночника': SpineDescriptionPanel,
   'Грудной отдел позвоночника': ThoracicSpineDescriptionPanel,
   'Грудопоясничный отдел позвоночника': ThoracolumbarSpineDescriptionPanel,
