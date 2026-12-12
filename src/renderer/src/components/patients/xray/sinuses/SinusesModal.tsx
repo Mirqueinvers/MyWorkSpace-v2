@@ -1,5 +1,10 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import {
+  MAXILLARY_SINUS_DESCRIPTIONS,
+  type MaxillarySinusDescription
+} from './description/maxillary'
+import MarkerSelect from '../../../ui/MarkerSelect'
 import sinusesImage from '../../../../assets/sinuses/ppn.jpg'
 
 interface SinusesModalProps {
@@ -15,7 +20,21 @@ const lateralisationMarkClassName =
   'pointer-events-none absolute top-3 z-10 flex h-12 w-12 items-center justify-center text-2xl ' +
   'leading-none font-semibold text-white'
 
+type MaxillarySinusPoint = 'right' | 'left'
+
+type MaxillarySinusMarks = Record<MaxillarySinusPoint, MaxillarySinusDescription | null>
+
+const EMPTY_MAXILLARY_SINUS_MARKS: MaxillarySinusMarks = { right: null, left: null }
+
+// 2 cm below the centre of the frame and 3 cm outwards from it. A direct view shows the patient's
+// right sinus on the left of the picture, hence the mirrored anchors; the list grows outwards, away
+// from the centre, so the two panels never meet.
+const rightMaxillarySinusPosition = 'top-[calc(50%_+_2cm)] left-[calc(50%_-_3cm)]'
+const leftMaxillarySinusPosition = 'top-[calc(50%_+_2cm)] left-[calc(50%_+_3cm)]'
+
 export default function SinusesModal({ onClose }: SinusesModalProps): React.JSX.Element {
+  const [maxillarySinuses, setMaxillarySinuses] = useState(EMPTY_MAXILLARY_SINUS_MARKS)
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') onClose()
@@ -23,6 +42,13 @@ export default function SinusesModal({ onClose }: SinusesModalProps): React.JSX.
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
+
+  const setMaxillarySinus = (
+    point: MaxillarySinusPoint,
+    description: MaxillarySinusDescription | null
+  ): void => {
+    setMaxillarySinuses((current) => ({ ...current, [point]: description }))
+  }
 
   return createPortal(
     <div
@@ -59,6 +85,22 @@ export default function SinusesModal({ onClose }: SinusesModalProps): React.JSX.
             aria-label="Рентгенограмма придаточных пазух носа в прямой проекции"
             className="h-full w-full bg-neutral-100 bg-cover bg-center bg-no-repeat"
             style={{ backgroundImage: `url(${sinusesImage})` }}
+          />
+          <MarkerSelect
+            label="Верхнечелюстная пазуха справа"
+            options={MAXILLARY_SINUS_DESCRIPTIONS}
+            value={maxillarySinuses.right}
+            onChange={(description) => setMaxillarySinus('right', description)}
+            className={rightMaxillarySinusPosition}
+            align="end"
+          />
+          <MarkerSelect
+            label="Верхнечелюстная пазуха слева"
+            options={MAXILLARY_SINUS_DESCRIPTIONS}
+            value={maxillarySinuses.left}
+            onChange={(description) => setMaxillarySinus('left', description)}
+            className={leftMaxillarySinusPosition}
+            align="start"
           />
         </div>
       </div>
