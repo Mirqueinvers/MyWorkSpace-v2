@@ -27,7 +27,7 @@ const addButtonClassName =
 
 const lateralisationMarkClassName =
   'pointer-events-none absolute top-3 z-10 flex h-12 w-12 items-center justify-center text-2xl ' +
-  'leading-none font-semibold text-white'
+  'leading-none font-semibold text-black'
 
 interface CalcaneusMarker {
   point: CalcaneusPointId
@@ -45,34 +45,34 @@ const EMPTY_CALCANEUS_MARKS: CalcaneusMarks = {
   leftAchilles: null
 }
 
-// Both points are counted from the centre of the half the heel is drawn in: the plantar aponeurosis
-// lies 3 cm lower and 1 cm towards the seam (medially), the Achilles tendon 3 cm medially and half a
-// centimetre lower.
-const LEFT_CALCANEUS_MARKERS: readonly CalcaneusMarker[] = [
+// The left half shows the photo as it was taken — the right heel — and the right half is its mirror
+// image, the left heel, so both groups sit symmetrically about the seam. Offsets are counted from the
+// centre of the half; the panel grows away from the seam.
+const LEFT_HALF_CALCANEUS_MARKERS: readonly CalcaneusMarker[] = [
   {
-    point: 'leftPlantar',
-    label: 'Энтезофит подошвенной поверхности левой пяточной кости',
+    point: 'rightPlantar',
+    label: 'Энтезофит подошвенной поверхности правой пяточной кости',
     position: 'top-[calc(50%_+_2.5cm)] left-[calc(50%_+_0.5cm)]',
     align: 'end'
   },
   {
-    point: 'leftAchilles',
-    label: 'Энтезофит задней поверхности левой пяточной кости',
+    point: 'rightAchilles',
+    label: 'Энтезофит задней поверхности правой пяточной кости',
     position: 'top-[calc(50%_-_1cm)] left-[calc(50%_+_4.5cm)]',
     align: 'end'
   }
 ]
 
-const RIGHT_CALCANEUS_MARKERS: readonly CalcaneusMarker[] = [
+const RIGHT_HALF_CALCANEUS_MARKERS: readonly CalcaneusMarker[] = [
   {
-    point: 'rightPlantar',
-    label: 'Энтезофит подошвенной поверхности правой пяточной кости',
+    point: 'leftPlantar',
+    label: 'Энтезофит подошвенной поверхности левой пяточной кости',
     position: 'top-[calc(50%_+_2.5cm)] left-[calc(50%_-_0.5cm)]',
     align: 'start'
   },
   {
-    point: 'rightAchilles',
-    label: 'Энтезофит задней поверхности правой пяточной кости',
+    point: 'leftAchilles',
+    label: 'Энтезофит задней поверхности левой пяточной кости',
     position: 'top-[calc(50%_-_1cm)] left-[calc(50%_-_4.5cm)]',
     align: 'start'
   }
@@ -137,20 +137,20 @@ export default function FootCalcaneusModal({
 
         <div className="relative flex min-h-0 flex-1">
           <span aria-hidden="true" className={`${lateralisationMarkClassName} left-3`}>
-            L
+            R
           </span>
           <span aria-hidden="true" className={`${lateralisationMarkClassName} right-3`}>
-            R
+            L
           </span>
 
           <div className="relative h-full w-1/2">
             <div
               role="img"
-              aria-label="Рентгенограмма левой пяточной кости"
+              aria-label="Рентгенограмма правой пяточной кости"
               className="h-full border-r border-neutral-200 bg-neutral-100 bg-cover bg-no-repeat bg-[position:calc(50%_-_2.5cm)]"
               style={{ backgroundImage: `url(${calcaneusImage})` }}
             />
-            {LEFT_CALCANEUS_MARKERS.map(({ point, label, position, align }) => (
+            {LEFT_HALF_CALCANEUS_MARKERS.map(({ point, label, position, align }) => (
               <FootCalcaneusMarker
                 key={point}
                 label={label}
@@ -165,11 +165,11 @@ export default function FootCalcaneusModal({
           <div className="relative h-full w-1/2">
             <div
               role="img"
-              aria-label="Рентгенограмма правой пяточной кости"
+              aria-label="Рентгенограмма левой пяточной кости"
               className="h-full -scale-x-100 bg-neutral-100 bg-cover bg-no-repeat bg-[position:calc(50%_-_2.5cm)]"
               style={{ backgroundImage: `url(${calcaneusImage})` }}
             />
-            {RIGHT_CALCANEUS_MARKERS.map(({ point, label, position, align }) => (
+            {RIGHT_HALF_CALCANEUS_MARKERS.map(({ point, label, position, align }) => (
               <FootCalcaneusMarker
                 key={point}
                 label={label}

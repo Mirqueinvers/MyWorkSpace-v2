@@ -59,9 +59,9 @@ function calcaneusLocation(point: CalcaneusPointKind, side: CalcaneusSide | null
   if (point === 'achilles') {
     return side === null
       ? 'По задней поверхности обеих пяточных костей, в области прикрепления ахиллова сухожилия'
-      : `По задней поверхности пяточной кости, в области прикрепления ахиллова сухожилия ${
+      : `По задней поверхности ${
           CALCANEUS_SIDE_GENITIVES[side]
-        } пяточной кости`
+        } пяточной кости, в области прикрепления ахиллова сухожилия`
   }
 
   return side === null
