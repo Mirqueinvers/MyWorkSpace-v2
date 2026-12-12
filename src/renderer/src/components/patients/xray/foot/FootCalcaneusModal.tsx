@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import MarkerSelect from '../../../ui/MarkerSelect'
+import FootCalcaneusMarker from './FootCalcaneusMarker'
 import {
-  CALCANEUS_ENTHESOPHYTE_OPTIONS,
   CALCANEUS_POINT_IDS,
   calcaneusDescription,
-  type CalcaneusEnthesophyteOption,
+  type CalcaneusMark,
   type CalcaneusMarks,
   type CalcaneusPointId
 } from './description/calcaneus'
@@ -46,19 +45,20 @@ const EMPTY_CALCANEUS_MARKS: CalcaneusMarks = {
   leftAchilles: null
 }
 
-// Both points are counted from the centre of the half the heel is drawn in: the plantar ligament lies
-// 3 cm lower and 1 cm towards the seam (medially), the Achilles tendon 3 cm medially and a half higher.
+// Both points are counted from the centre of the half the heel is drawn in: the plantar aponeurosis
+// lies 3 cm lower and 1 cm towards the seam (medially), the Achilles tendon 3 cm medially and half a
+// centimetre lower.
 const LEFT_CALCANEUS_MARKERS: readonly CalcaneusMarker[] = [
   {
     point: 'leftPlantar',
     label: 'Энтезофит подошвенной поверхности левой пяточной кости',
-    position: 'top-[calc(50%_+_3cm)] left-[calc(50%_+_1cm)]',
+    position: 'top-[calc(50%_+_2.5cm)] left-[calc(50%_+_0.5cm)]',
     align: 'end'
   },
   {
     point: 'leftAchilles',
     label: 'Энтезофит задней поверхности левой пяточной кости',
-    position: 'top-[calc(50%_+_0.5cm)] left-[calc(50%_+_3cm)]',
+    position: 'top-[calc(50%_-_1cm)] left-[calc(50%_+_4.5cm)]',
     align: 'end'
   }
 ]
@@ -67,13 +67,13 @@ const RIGHT_CALCANEUS_MARKERS: readonly CalcaneusMarker[] = [
   {
     point: 'rightPlantar',
     label: 'Энтезофит подошвенной поверхности правой пяточной кости',
-    position: 'top-[calc(50%_+_3cm)] left-[calc(50%_-_1cm)]',
+    position: 'top-[calc(50%_+_2.5cm)] left-[calc(50%_-_0.5cm)]',
     align: 'start'
   },
   {
     point: 'rightAchilles',
     label: 'Энтезофит задней поверхности правой пяточной кости',
-    position: 'top-[calc(50%_+_0.5cm)] left-[calc(50%_-_3cm)]',
+    position: 'top-[calc(50%_-_1cm)] left-[calc(50%_-_4.5cm)]',
     align: 'start'
   }
 ]
@@ -84,11 +84,8 @@ export default function FootCalcaneusModal({
 }: FootCalcaneusModalProps): React.JSX.Element {
   const [marks, setMarks] = useState<CalcaneusMarks>(EMPTY_CALCANEUS_MARKS)
 
-  const setPointMark = (
-    point: CalcaneusPointId,
-    enthesophyte: CalcaneusEnthesophyteOption | null
-  ): void => {
-    setMarks((current) => ({ ...current, [point]: enthesophyte }))
+  const setPointMark = (point: CalcaneusPointId, mark: CalcaneusMark | null): void => {
+    setMarks((current) => ({ ...current, [point]: mark }))
   }
 
   const hasMarkedPoints = CALCANEUS_POINT_IDS.some((point) => marks[point] !== null)
@@ -154,12 +151,11 @@ export default function FootCalcaneusModal({
               style={{ backgroundImage: `url(${calcaneusImage})` }}
             />
             {LEFT_CALCANEUS_MARKERS.map(({ point, label, position, align }) => (
-              <MarkerSelect
+              <FootCalcaneusMarker
                 key={point}
                 label={label}
-                options={CALCANEUS_ENTHESOPHYTE_OPTIONS}
                 value={marks[point]}
-                onChange={(enthesophyte) => setPointMark(point, enthesophyte)}
+                onChange={(mark) => setPointMark(point, mark)}
                 className={position}
                 align={align}
               />
@@ -174,12 +170,11 @@ export default function FootCalcaneusModal({
               style={{ backgroundImage: `url(${calcaneusImage})` }}
             />
             {RIGHT_CALCANEUS_MARKERS.map(({ point, label, position, align }) => (
-              <MarkerSelect
+              <FootCalcaneusMarker
                 key={point}
                 label={label}
-                options={CALCANEUS_ENTHESOPHYTE_OPTIONS}
                 value={marks[point]}
-                onChange={(enthesophyte) => setPointMark(point, enthesophyte)}
+                onChange={(mark) => setPointMark(point, mark)}
                 className={position}
                 align={align}
               />
