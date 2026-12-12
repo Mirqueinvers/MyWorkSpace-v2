@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import ShoulderAcJointModal from './ShoulderAcJointModal'
 import ShoulderCystsModal from './ShoulderCystsModal'
 import ShoulderGeneralModal from './ShoulderGeneralModal'
 import ShoulderJointSpaceModal from './ShoulderJointSpaceModal'
@@ -21,13 +22,19 @@ export default function ShoulderDescriptionPanel({
   onStackedOpenChange
 }: ShoulderDescriptionPanelProps): React.JSX.Element {
   const [generalOpen, setGeneralOpen] = useState(false)
+  const [acJointOpen, setAcJointOpen] = useState(false)
   const [jointSpaceOpen, setJointSpaceOpen] = useState(false)
   const [jointSurfacesOpen, setJointSurfacesOpen] = useState(false)
   const [osteophytesOpen, setOsteophytesOpen] = useState(false)
   const [cystsOpen, setCystsOpen] = useState(false)
 
   const stackedOpen =
-    generalOpen || jointSpaceOpen || jointSurfacesOpen || osteophytesOpen || cystsOpen
+    generalOpen ||
+    acJointOpen ||
+    jointSpaceOpen ||
+    jointSurfacesOpen ||
+    osteophytesOpen ||
+    cystsOpen
 
   useEffect(() => {
     onStackedOpenChange(stackedOpen)
@@ -38,6 +45,9 @@ export default function ShoulderDescriptionPanel({
       <div className="flex flex-col gap-2">
         <button type="button" onClick={() => setGeneralOpen(true)} className={buttonClassName}>
           Общее
+        </button>
+        <button type="button" onClick={() => setAcJointOpen(true)} className={buttonClassName}>
+          АКС
         </button>
         <button type="button" onClick={() => setJointSpaceOpen(true)} className={buttonClassName}>
           Суставная щель
@@ -59,6 +69,10 @@ export default function ShoulderDescriptionPanel({
 
       {generalOpen && (
         <ShoulderGeneralModal onAddText={onAddText} onClose={() => setGeneralOpen(false)} />
+      )}
+
+      {acJointOpen && (
+        <ShoulderAcJointModal onAddText={onAddText} onClose={() => setAcJointOpen(false)} />
       )}
 
       {jointSpaceOpen && (
