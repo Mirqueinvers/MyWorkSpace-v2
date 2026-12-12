@@ -154,7 +154,8 @@ export default function SinusesModal({ onAddText, onClose }: SinusesModalProps):
   ].join('\n')
 
   const addDescription = (): void => {
-    onAddText(description)
+    // A whole conclusion block starts one blank line below the text above it.
+    onAddText(`\n${description}`)
     onClose()
   }
 
