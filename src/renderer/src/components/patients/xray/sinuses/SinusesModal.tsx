@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  MAXILLARY_SINUS_SIDES,
   maxillarySinusDescription,
   type MaxillarySinusMark,
   type MaxillarySinusMarks,
@@ -54,8 +53,6 @@ export default function SinusesModal({ onAddText, onClose }: SinusesModalProps):
 
   const description = maxillarySinusDescription(maxillarySinuses)
 
-  const hasAnyMark = MAXILLARY_SINUS_SIDES.some((side) => maxillarySinuses[side] !== null)
-
   const addDescription = (): void => {
     if (description === '') return
     onAddText(description)
@@ -74,13 +71,7 @@ export default function SinusesModal({ onAddText, onClose }: SinusesModalProps):
           <button
             type="button"
             aria-label="Добавить описание пазух в текстовое поле"
-            title={
-              description !== ''
-                ? undefined
-                : hasAnyMark
-                  ? 'Описание этой отметки пока не составлено'
-                  : 'Отметьте пазухи, чтобы добавить описание'
-            }
+            title={description === '' ? 'Описание этой отметки пока не составлено' : undefined}
             onClick={addDescription}
             disabled={description === ''}
             className={`mr-auto ${addButtonClassName}`}

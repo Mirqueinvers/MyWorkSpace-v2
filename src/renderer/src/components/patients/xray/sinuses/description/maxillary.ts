@@ -50,6 +50,10 @@ const BILATERAL_CATARRHAL_ORDINARY_FINDINGS =
   'пристеночного утолщения слизистой оболочки с волнистым внутренним контуром. Горизонтальных ' +
   'уровеней жидкости не определяется. Костные стенки пазух четкие, ровные.'
 
+/** A sinus with nothing marked on it is a normal one, and is dictated as such. */
+const NORMAL_FINDINGS =
+  'пневматизация не снижена, слизистая не утолщена, костные стенки не изменены.'
+
 const isCatarrhalOrdinary = (mark: MaxillarySinusMark | null): boolean =>
   mark?.kind === 'Катаральный' && mark.form === 'Обычный'
 
@@ -57,11 +61,17 @@ const isCatarrhalOrdinary = (mark: MaxillarySinusMark | null): boolean =>
 const isWorded = (mark: MaxillarySinusMark | null): boolean =>
   mark === null || isCatarrhalOrdinary(mark)
 
+const sinusDescription = (side: MaxillarySinusSide, mark: MaxillarySinusMark | null): string => {
+  const subject = `${MAXILLARY_SINUS_SIDE_ADJECTIVES[side]} верхнечелюстная пазуха: `
+  return subject + (mark === null ? NORMAL_FINDINGS : CATARRHAL_ORDINARY_FINDINGS)
+}
+
 /**
- * The description of what is marked. Both sinuses marked alike share one sentence — that is how the
- * findings are usually dictated; otherwise each marked sinus gets its own. Only the ordinary catarrh
- * is worded so far: while a mark has no sentence yet the result stays empty, because a description
- * that silently drops the cyst of the other sinus would read as the whole picture.
+ * The description of what is marked, the right sinus first and each sinus on a line of its own. Both
+ * sinuses marked alike share one sentence — that is how the findings are usually dictated; otherwise
+ * each gets its own, and an unmarked one is described as normal. Only the ordinary catarrh is worded so
+ * far: while a mark has no sentence yet the result stays empty, because a description that silently
+ * drops the cyst of the other sinus would read as the whole picture.
  */
 export function maxillarySinusDescription(marks: MaxillarySinusMarks): string {
   if (!MAXILLARY_SINUS_SIDES.every((side) => isWorded(marks[side]))) return ''
@@ -70,11 +80,5 @@ export function maxillarySinusDescription(marks: MaxillarySinusMarks): string {
     return `Верхнечелюстные пазухи с обеих сторон: ${BILATERAL_CATARRHAL_ORDINARY_FINDINGS}`
   }
 
-  return MAXILLARY_SINUS_SIDES.flatMap((side) =>
-    isCatarrhalOrdinary(marks[side])
-      ? [
-          `${MAXILLARY_SINUS_SIDE_ADJECTIVES[side]} верхнечелюстная пазуха: ${CATARRHAL_ORDINARY_FINDINGS}`
-        ]
-      : []
-  ).join(' ')
+  return MAXILLARY_SINUS_SIDES.map((side) => sinusDescription(side, marks[side])).join('\n')
 }
