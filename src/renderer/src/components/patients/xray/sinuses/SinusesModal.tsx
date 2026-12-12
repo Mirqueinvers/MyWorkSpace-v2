@@ -115,15 +115,10 @@ export default function SinusesModal({ onAddText, onClose }: SinusesModalProps):
     setFrontalSinuses((current) => ({ ...current, [side]: mark }))
   }
 
-  // The frontal pair joins the text only when something is marked on it: an untouched pair is dictated
-  // nowhere, while the maxillary one has always been dictated as normal.
-  const hasFrontalSinusMark = frontalSinuses.right !== null || frontalSinuses.left !== null
   const description = [
-    hasFrontalSinusMark ? frontalSinusDescription(frontalSinuses) : '',
+    frontalSinusDescription(frontalSinuses),
     maxillarySinusDescription(maxillarySinuses)
-  ]
-    .filter((part) => part !== '')
-    .join('\n')
+  ].join('\n')
 
   const addDescription = (): void => {
     onAddText(description)
