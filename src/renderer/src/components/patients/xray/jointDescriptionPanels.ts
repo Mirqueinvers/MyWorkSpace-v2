@@ -6,6 +6,7 @@ import HandDescriptionPanel from './hand/HandDescriptionPanel'
 import HipDescriptionPanel from './hip/HipDescriptionPanel'
 import KneeDescriptionPanel from './knee/KneeDescriptionPanel'
 import ShoulderDescriptionPanel from './shoulder/ShoulderDescriptionPanel'
+import SinusesDescriptionPanel from './sinuses/SinusesDescriptionPanel'
 import SpineDescriptionPanel, {
   CervicalSpineDescriptionPanel,
   ThoracicSpineDescriptionPanel,
@@ -33,5 +34,6 @@ export const JOINT_DESCRIPTION_PANELS: Readonly<
   'Поясничный отдел позвоночника': SpineDescriptionPanel,
   'Грудной отдел позвоночника': ThoracicSpineDescriptionPanel,
   'Грудопоясничный отдел позвоночника': ThoracolumbarSpineDescriptionPanel,
-  'Шейный отдел позвоночника': CervicalSpineDescriptionPanel
+  'Шейный отдел позвоночника': CervicalSpineDescriptionPanel,
+  'Придаточных пазух носа': SinusesDescriptionPanel
 }
