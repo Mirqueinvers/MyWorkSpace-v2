@@ -12,6 +12,11 @@ export function fieldValue(value: string): string {
   return value.trim().length === 0 ? '—' : value
 }
 
+/** A sub-option that opens a third level keeps its parent: `Пяточные кости — Правая`. */
+export function nestedStudyOptionLabel(option: string, leaf: string): string {
+  return `${option} — ${leaf}`
+}
+
 const STUDY_DESCRIPTION_DRAFTS: Record<string, Record<string, string> | undefined> = {
   'Коленных суставов': {
     'В прямой проекции': 'Рентгенография коленных суставов в прямой проекции',
@@ -38,7 +43,13 @@ const STUDY_DESCRIPTION_DRAFTS: Record<string, Record<string, string> | undefine
     'Правая прямая + боковая': 'Рентгенография правой стопы в прямой и боковой проекциях',
     'Левая прямая + боковая': 'Рентгенография левой стопы в прямой и боковой проекциях',
     'Продольное плоскостопие':
-      'Рентгенография стоп в боковой проекции с физиологической статической нагрузкой'
+      'Рентгенография стоп в боковой проекции с физиологической статической нагрузкой',
+    [nestedStudyOptionLabel('Пяточные кости', 'Обе')]:
+      'Рентгенография пяточных костей в боковой проекции',
+    [nestedStudyOptionLabel('Пяточные кости', 'Правая')]:
+      'Рентгенография правой пяточной кости в боковой проекции',
+    [nestedStudyOptionLabel('Пяточные кости', 'Левая')]:
+      'Рентгенография левой пяточной кости в боковой проекции'
   },
   'Поясничный отдел позвоночника': {
     'В прямой проекции': 'Рентгенография поясничного отдела позвоночника в прямой проекции',

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { nestedStudyOptionLabel } from './xray'
 
 interface PatientXrayStudyAreaModalProps {
   onClose: () => void
@@ -57,7 +58,8 @@ const STUDY_AREA_SUB_OPTIONS: Record<RefinedStudyAreaLabel, readonly string[]> =
     'В прямой и боковой проекциях',
     'Правая прямая + боковая',
     'Левая прямая + боковая',
-    'Продольное плоскостопие'
+    'Продольное плоскостопие',
+    'Пяточные кости'
   ],
   'Поясничный отдел позвоночника': ['В прямой проекции', 'В прямой и боковой проекциях'],
   'Грудной отдел позвоночника': ['В прямой проекции', 'В прямой и боковой проекциях'],
@@ -110,6 +112,18 @@ function subOptionsFor(area: StudyAreaLabel): readonly string[] {
   return area === UNIVERSAL_AREA_LABEL ? [] : STUDY_AREA_SUB_OPTIONS[area]
 }
 
+// A projection that opens a third level of its own — the side of the heel bones.
+const STUDY_AREA_NESTED_OPTIONS: Partial<
+  Record<RefinedStudyAreaLabel, Record<string, readonly string[]>>
+> = {
+  Стоп: { 'Пяточные кости': ['Обе', 'Правая', 'Левая'] }
+}
+
+function nestedOptionsFor(area: StudyAreaLabel, option: string): readonly string[] {
+  if (area === UNIVERSAL_AREA_LABEL) return []
+  return STUDY_AREA_NESTED_OPTIONS[area]?.[option] ?? []
+}
+
 function filterStudyAreas(query: string): readonly StudyAreaLabel[] {
   const needle = query.trim().toLocaleLowerCase('ru')
   if (needle.length === 0) return STUDY_AREA_PLACEHOLDERS
@@ -154,6 +168,31 @@ function BackIcon(): React.JSX.Element {
   )
 }
 
+interface ChoiceGridProps<T extends string> {
+  options: readonly T[]
+  onSelect: (option: T) => void
+}
+
+function ChoiceGrid<T extends string>({
+  options,
+  onSelect
+}: ChoiceGridProps<T>): React.JSX.Element {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {options.map((option) => (
+        <button
+          key={option}
+          type="button"
+          onClick={() => onSelect(option)}
+          className={choiceButtonClassName}
+        >
+          {option}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export default function PatientXrayStudyAreaModal({
   onClose,
   onSubOptionSelect
@@ -161,6 +200,8 @@ export default function PatientXrayStudyAreaModal({
   const [query, setQuery] = useState('')
   /** Open area — its second set replaced the list of areas; null while the list is on screen. */
   const [activeArea, setActiveArea] = useState<StudyAreaLabel | null>(null)
+  /** Open projection — it brings a third level of its own; null while the projections are on screen. */
+  const [activeOption, setActiveOption] = useState<string | null>(null)
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -172,47 +213,53 @@ export default function PatientXrayStudyAreaModal({
 
   const areas = filterStudyAreas(query)
   const subOptions = activeArea === null ? [] : subOptionsFor(activeArea)
+  const nestedOptions =
+    activeArea === null || activeOption === null ? [] : nestedOptionsFor(activeArea, activeOption)
 
   const selectArea = (area: StudyAreaLabel): void => {
     if (subOptionsFor(area).length === 0) return
     setActiveArea(area)
+    setActiveOption(null)
+  }
+
+  const selectSubOption = (option: string): void => {
+    if (activeArea === null) return
+    if (nestedOptionsFor(activeArea, option).length === 0) {
+      onSubOptionSelect(activeArea, option)
+      return
+    }
+    setActiveOption(option)
+  }
+
+  const selectNestedOption = (option: string): void => {
+    if (activeArea === null || activeOption === null) return
+    onSubOptionSelect(activeArea, nestedStudyOptionLabel(activeOption, option))
+  }
+
+  const goBack = (): void => {
+    if (activeOption !== null) setActiveOption(null)
+    else setActiveArea(null)
   }
 
   const search = (value: string): void => {
     setQuery(value)
     setActiveArea(null)
+    setActiveOption(null)
   }
 
-  const levelContent: React.JSX.Element =
-    activeArea !== null ? (
-      <div className="grid grid-cols-2 gap-2">
-        {subOptions.map((label, index) => (
-          <button
-            key={index}
-            type="button"
-            onClick={() => onSubOptionSelect(activeArea, label)}
-            className={choiceButtonClassName}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-    ) : areas.length === 0 ? (
-      <p className="text-sm italic text-neutral-400">Ничего не найдено.</p>
-    ) : (
-      <div className="grid grid-cols-2 gap-2">
-        {areas.map((label) => (
-          <button
-            key={label}
-            type="button"
-            onClick={() => selectArea(label)}
-            className={choiceButtonClassName}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-    )
+  let levelContent: React.JSX.Element
+  if (activeArea === null) {
+    levelContent =
+      areas.length === 0 ? (
+        <p className="text-sm italic text-neutral-400">Ничего не найдено.</p>
+      ) : (
+        <ChoiceGrid options={areas} onSelect={selectArea} />
+      )
+  } else if (activeOption === null) {
+    levelContent = <ChoiceGrid options={subOptions} onSelect={selectSubOption} />
+  } else {
+    levelContent = <ChoiceGrid options={nestedOptions} onSelect={selectNestedOption} />
+  }
 
   return createPortal(
     <div
@@ -226,13 +273,13 @@ export default function PatientXrayStudyAreaModal({
           {activeArea !== null && (
             <button
               type="button"
-              aria-label="Назад к областям"
-              title="Назад к областям"
-              onClick={() => setActiveArea(null)}
+              aria-label={activeOption === null ? 'Назад к областям' : 'Назад к проекциям'}
+              title={activeOption === null ? 'Назад к областям' : 'Назад к проекциям'}
+              onClick={goBack}
               className={backButtonClassName}
             >
               <BackIcon />
-              <span className="truncate">{activeArea}</span>
+              <span className="truncate">{activeOption ?? activeArea}</span>
             </button>
           )}
 

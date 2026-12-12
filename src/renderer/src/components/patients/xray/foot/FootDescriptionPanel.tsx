@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import NormalDescriptionButton from '../common/NormalDescriptionButton'
+import FootCalcaneusModal from './FootCalcaneusModal'
 import FootLongitudinalFlatfootModal from './FootLongitudinalFlatfootModal'
 import FootModal from './FootModal'
 import { FOOT_NORMAL_DESCRIPTION, FOOT_NORMAL_DIAGNOSIS } from './description/normal'
@@ -21,9 +22,10 @@ export default function FootDescriptionPanel({
   onStackedOpenChange
 }: FootDescriptionPanelProps): React.JSX.Element {
   const [feetOpen, setFeetOpen] = useState(false)
+  const [calcaneusOpen, setCalcaneusOpen] = useState(false)
   const [longitudinalFlatfootOpen, setLongitudinalFlatfootOpen] = useState(false)
 
-  const stackedOpen = feetOpen || longitudinalFlatfootOpen
+  const stackedOpen = feetOpen || calcaneusOpen || longitudinalFlatfootOpen
 
   useEffect(() => {
     onStackedOpenChange(stackedOpen)
@@ -34,6 +36,10 @@ export default function FootDescriptionPanel({
       <div className="flex flex-col gap-2">
         <button type="button" onClick={() => setFeetOpen(true)} className={buttonClassName}>
           Стопы
+        </button>
+
+        <button type="button" onClick={() => setCalcaneusOpen(true)} className={buttonClassName}>
+          Пяточные кости
         </button>
 
         <button
@@ -53,6 +59,8 @@ export default function FootDescriptionPanel({
       </div>
 
       {feetOpen && <FootModal onAddText={onAddText} onClose={() => setFeetOpen(false)} />}
+
+      {calcaneusOpen && <FootCalcaneusModal onClose={() => setCalcaneusOpen(false)} />}
 
       {longitudinalFlatfootOpen && (
         <FootLongitudinalFlatfootModal
