@@ -103,7 +103,8 @@ export default function FootCalcaneusModal({
   const hasMarkedPoints = CALCANEUS_POINT_IDS.some((point) => marks[point] !== null)
 
   const addDescription = (): void => {
-    onAddText(calcaneusDescription(marks, { boneDestruction, osteoporosis, softTissues }))
+    // The window opens a new part of the protocol, so the block starts one blank line below the text.
+    onAddText(`\n${calcaneusDescription(marks, { boneDestruction, osteoporosis, softTissues })}`)
     onClose()
   }
 
