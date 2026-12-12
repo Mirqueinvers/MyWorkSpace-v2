@@ -1,12 +1,24 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  MAXILLARY_SINUS_CATARRHAL_FORMS,
+  MAXILLARY_SINUS_EXUDATIVE_LEVELS,
   maxillarySinusDescription,
+  maxillarySinusMarkLabel,
   type MaxillarySinusMark,
   type MaxillarySinusMarks,
   type MaxillarySinusSide
 } from './description/maxillary'
-import MaxillarySinusMarker from './MaxillarySinusMarker'
+import {
+  FRONTAL_SINUS_CATARRHAL_FORMS,
+  FRONTAL_SINUS_EXUDATIVE_LEVELS,
+  frontalSinusDescription,
+  frontalSinusMarkLabel,
+  type FrontalSinusMark,
+  type FrontalSinusMarks,
+  type FrontalSinusSide
+} from './description/frontal'
+import SinusMarker, { type SinusMarkGroup, type SinusMarkOption } from './SinusMarker'
 import sinusesImage from '../../../../assets/sinuses/ppn.jpg'
 
 interface SinusesModalProps {
@@ -28,15 +40,64 @@ const lateralisationMarkClassName =
   'leading-none font-semibold text-white'
 
 const EMPTY_MAXILLARY_SINUS_MARKS: MaxillarySinusMarks = { right: null, left: null }
+const EMPTY_FRONTAL_SINUS_MARKS: FrontalSinusMarks = { right: null, left: null }
 
-// 2 cm below the centre of the frame and 3 cm outwards from it. A direct view shows the patient's
-// right sinus on the left of the picture, hence the mirrored anchors; the list grows outwards, away
-// from the centre, so the two panels never meet.
+/** Catarrh and exudate offer the same options for both pairs; only the wording of the two differs. */
+const maxillarySinusGroups: SinusMarkGroup<MaxillarySinusMark>[] = [
+  {
+    caption: 'Катаральный',
+    options: MAXILLARY_SINUS_CATARRHAL_FORMS.map<SinusMarkOption<MaxillarySinusMark>>((form) => ({
+      label: form,
+      mark: { kind: 'Катаральный', form }
+    }))
+  },
+  {
+    caption: 'Экссудативный',
+    options: MAXILLARY_SINUS_EXUDATIVE_LEVELS.map<SinusMarkOption<MaxillarySinusMark>>((level) => ({
+      label: level,
+      mark: { kind: 'Экссудативный', level }
+    }))
+  }
+]
+
+const maxillarySinusMarks: SinusMarkOption<MaxillarySinusMark>[] = [
+  { label: 'Киста', mark: { kind: 'Киста' } }
+]
+
+const frontalSinusGroups: SinusMarkGroup<FrontalSinusMark>[] = [
+  {
+    caption: 'Катаральный',
+    options: FRONTAL_SINUS_CATARRHAL_FORMS.map<SinusMarkOption<FrontalSinusMark>>((form) => ({
+      label: form,
+      mark: { kind: 'Катаральный', form }
+    }))
+  },
+  {
+    caption: 'Экссудативный',
+    options: FRONTAL_SINUS_EXUDATIVE_LEVELS.map<SinusMarkOption<FrontalSinusMark>>((level) => ({
+      label: level,
+      mark: { kind: 'Экссудативный', level }
+    }))
+  }
+]
+
+const frontalSinusMarks: SinusMarkOption<FrontalSinusMark>[] = [
+  { label: 'Гипоплазия', mark: { kind: 'Гипоплазия' } },
+  { label: 'Аплазия', mark: { kind: 'Аплазия' } }
+]
+
+// The maxillary pair sits 2 cm below the centre of the frame, the frontal one 6 cm above it; both are
+// 3 cm outwards from the centre. A direct view shows the patient's right sinus on the left of the
+// picture, hence the mirrored anchors; the list grows outwards, away from the centre, so the panels of
+// one pair never meet.
 const rightMaxillarySinusPosition = 'top-[calc(50%_+_2cm)] left-[calc(50%_-_3cm)]'
 const leftMaxillarySinusPosition = 'top-[calc(50%_+_2cm)] left-[calc(50%_+_3cm)]'
+const rightFrontalSinusPosition = 'top-[calc(50%_-_4cm)] left-[calc(50%_-_3cm)]'
+const leftFrontalSinusPosition = 'top-[calc(50%_-_4cm)] left-[calc(50%_+_3cm)]'
 
 export default function SinusesModal({ onAddText, onClose }: SinusesModalProps): React.JSX.Element {
   const [maxillarySinuses, setMaxillarySinuses] = useState(EMPTY_MAXILLARY_SINUS_MARKS)
+  const [frontalSinuses, setFrontalSinuses] = useState(EMPTY_FRONTAL_SINUS_MARKS)
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -50,7 +111,19 @@ export default function SinusesModal({ onAddText, onClose }: SinusesModalProps):
     setMaxillarySinuses((current) => ({ ...current, [side]: mark }))
   }
 
-  const description = maxillarySinusDescription(maxillarySinuses)
+  const setFrontalSinus = (side: FrontalSinusSide, mark: FrontalSinusMark | null): void => {
+    setFrontalSinuses((current) => ({ ...current, [side]: mark }))
+  }
+
+  // The frontal pair joins the text only when something is marked on it: an untouched pair is dictated
+  // nowhere, while the maxillary one has always been dictated as normal.
+  const hasFrontalSinusMark = frontalSinuses.right !== null || frontalSinuses.left !== null
+  const description = [
+    hasFrontalSinusMark ? frontalSinusDescription(frontalSinuses) : '',
+    maxillarySinusDescription(maxillarySinuses)
+  ]
+    .filter((part) => part !== '')
+    .join('\n')
 
   const addDescription = (): void => {
     onAddText(description)
@@ -101,18 +174,44 @@ export default function SinusesModal({ onAddText, onClose }: SinusesModalProps):
             className="h-full w-full bg-neutral-100 bg-cover bg-center bg-no-repeat"
             style={{ backgroundImage: `url(${sinusesImage})` }}
           />
-          <MaxillarySinusMarker
+          <SinusMarker
             label="Верхнечелюстная пазуха справа"
             value={maxillarySinuses.right}
             onChange={(mark) => setMaxillarySinus('right', mark)}
+            groups={maxillarySinusGroups}
+            marks={maxillarySinusMarks}
+            summary={maxillarySinusMarkLabel}
             className={rightMaxillarySinusPosition}
             align="end"
           />
-          <MaxillarySinusMarker
+          <SinusMarker
             label="Верхнечелюстная пазуха слева"
             value={maxillarySinuses.left}
             onChange={(mark) => setMaxillarySinus('left', mark)}
+            groups={maxillarySinusGroups}
+            marks={maxillarySinusMarks}
+            summary={maxillarySinusMarkLabel}
             className={leftMaxillarySinusPosition}
+            align="start"
+          />
+          <SinusMarker
+            label="Лобная пазуха справа"
+            value={frontalSinuses.right}
+            onChange={(mark) => setFrontalSinus('right', mark)}
+            groups={frontalSinusGroups}
+            marks={frontalSinusMarks}
+            summary={frontalSinusMarkLabel}
+            className={rightFrontalSinusPosition}
+            align="end"
+          />
+          <SinusMarker
+            label="Лобная пазуха слева"
+            value={frontalSinuses.left}
+            onChange={(mark) => setFrontalSinus('left', mark)}
+            groups={frontalSinusGroups}
+            marks={frontalSinusMarks}
+            summary={frontalSinusMarkLabel}
+            className={leftFrontalSinusPosition}
             align="start"
           />
         </div>

@@ -1,14 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import { MarkerFrame } from '../../../ui/MarkerSelect'
 import { MARKER_SIZE, closedRadiusClassName } from '../../../ui/markerGeometry'
-import {
-  MAXILLARY_SINUS_CATARRHAL_FORMS,
-  MAXILLARY_SINUS_EXUDATIVE_LEVELS,
-  maxillarySinusMarkLabel,
-  type MaxillarySinusCatarrhalForm,
-  type MaxillarySinusExudativeLevel,
-  type MaxillarySinusMark
-} from './description/maxillary'
 
 /** The list's `w-52` of MarkerSelect: the rows keep the same paddings, so they keep the same width. */
 const PANEL_WIDTH = '13rem'
@@ -24,13 +16,25 @@ const PANEL_PADDING = '0.25rem'
 const PANEL_CHROME = '0.125rem'
 const CONTOUR_CHROME = '0.125rem'
 
-const groupHeight = (rows: number): string =>
-  `calc(${CAPTION_HEIGHT} + ${CAPTION_GAP} + ${rows} * ${ROW_HEIGHT} + ${CONTOUR_CHROME})`
+/** One row of the panel and the mark it picks. */
+export interface SinusMarkOption<M> {
+  label: string
+  mark: M
+}
 
-const PANEL_HEIGHT =
-  `calc(${groupHeight(MAXILLARY_SINUS_CATARRHAL_FORMS.length)} + ${GROUP_GAP} + ` +
-  `${groupHeight(MAXILLARY_SINUS_EXUDATIVE_LEVELS.length)} + ${GROUP_GAP} + ${ROW_HEIGHT} + ` +
-  `2 * ${PANEL_PADDING} + ${PANEL_CHROME})`
+/** A caption over the contour holding the options that belong to one diagnosis. */
+export interface SinusMarkGroup<M> {
+  caption: string
+  options: SinusMarkOption<M>[]
+}
+
+/** Every caption with its contour, every row, and the `gap-2` between two of the panel's children. */
+const panelHeight = (groups: number, groupRows: number, markRows: number): string =>
+  'calc(' +
+  `${groups} * (${CAPTION_HEIGHT} + ${CAPTION_GAP} + ${CONTOUR_CHROME})` +
+  ` + ${groups + markRows - 1} * ${GROUP_GAP}` +
+  ` + ${groupRows + markRows} * ${ROW_HEIGHT}` +
+  ` + 2 * ${PANEL_PADDING} + ${PANEL_CHROME})`
 
 const panelClassName = (open: boolean, align: 'start' | 'end'): string =>
   'absolute top-0 z-10 flex flex-col gap-2 overflow-hidden border ' +
@@ -115,41 +119,59 @@ function SinusGroup({ caption, children }: SinusGroupProps): React.JSX.Element {
   )
 }
 
-interface MaxillarySinusMarkerProps {
+interface SinusMarkerProps<M> {
   /** Russian name of the sinus, the only thing that identifies the marker to a screen reader. */
   label: string
-  value: MaxillarySinusMark | null
-  onChange: (value: MaxillarySinusMark | null) => void
+  value: M | null
+  onChange: (value: M | null) => void
+  /** The diagnoses of this sinus, each a caption over the options it holds. */
+  groups: SinusMarkGroup<M>[]
+  /** Marks that have no variations of their own: one row each, below the groups. */
+  marks: SinusMarkOption<M>[]
+  /**
+   * The name of a mark: the picked summary for screen readers, and what tells the picked row from the
+   * rest — so two marks of one sinus must never share it.
+   */
+  summary: (mark: M) => string
   className?: string
   align?: 'start' | 'end'
 }
 
 /**
- * A marker whose list is three parts rather than a flat set of values: the forms of a catarrh and the
- * levels of an exudate are each drawn inside their own contour under the caption naming the
- * diagnosis, and the cyst stands alone. `MarkerFrame` is shared with MarkerSelect, so hover, focus,
- * Escape and the morph behave the same way; only the panel is this marker's own.
+ * A marker over a sinus whose list is several parts rather than a flat set of values: each diagnosis
+ * gets a caption and a contour over the options it offers, and the marks without variations stand
+ * alone below them. The frame is shared with MarkerSelect, so hover, focus, Escape and the morph
+ * behave the same way; only the panel is this marker's own. Both pairs of the picture use it — the
+ * maxillary sinuses and the frontal ones differ in the marks they offer, not in how they are drawn.
  */
-export default function MaxillarySinusMarker({
+export default function SinusMarker<M>({
   label,
   value,
   onChange,
+  groups,
+  marks,
+  summary,
   className = '',
   align = 'start'
-}: MaxillarySinusMarkerProps): React.JSX.Element {
-  const pick = (mark: MaxillarySinusMark, isSelected: boolean): void =>
-    onChange(isSelected ? null : mark)
+}: SinusMarkerProps<M>): React.JSX.Element {
+  const rows = groups.reduce((count, group) => count + group.options.length, 0)
 
-  const isCatarrhal = (form: MaxillarySinusCatarrhalForm): boolean =>
-    value?.kind === 'Катаральный' && value.form === form
+  const isPicked = (option: SinusMarkOption<M>): boolean =>
+    value !== null && summary(value) === summary(option.mark)
 
-  const isExudative = (level: MaxillarySinusExudativeLevel): boolean =>
-    value?.kind === 'Экссудативный' && value.level === level
+  const renderRow = (option: SinusMarkOption<M>): React.JSX.Element => (
+    <SinusOptionRow
+      key={option.label}
+      label={option.label}
+      isSelected={isPicked(option)}
+      onPick={() => onChange(isPicked(option) ? null : option.mark)}
+    />
+  )
 
   return (
     <MarkerFrame
       label={label}
-      pickedSummary={value === null ? null : maxillarySinusMarkLabel(value)}
+      pickedSummary={value === null ? null : summary(value)}
       isPicked={value !== null}
       size="default"
       className={className}
@@ -164,42 +186,17 @@ export default function MaxillarySinusMarker({
           className={panelClassName(open, align)}
           style={{
             width: open ? PANEL_WIDTH : MARKER_SIZE.default.width,
-            height: open ? PANEL_HEIGHT : MARKER_SIZE.default.height
+            height: open
+              ? panelHeight(groups.length, rows, marks.length)
+              : MARKER_SIZE.default.height
           }}
         >
-          <SinusGroup caption="Катаральный">
-            {MAXILLARY_SINUS_CATARRHAL_FORMS.map((form) => {
-              const isSelected = isCatarrhal(form)
-              return (
-                <SinusOptionRow
-                  key={form}
-                  label={form}
-                  isSelected={isSelected}
-                  onPick={() => pick({ kind: 'Катаральный', form }, isSelected)}
-                />
-              )
-            })}
-          </SinusGroup>
-
-          <SinusGroup caption="Экссудативный">
-            {MAXILLARY_SINUS_EXUDATIVE_LEVELS.map((level) => {
-              const isSelected = isExudative(level)
-              return (
-                <SinusOptionRow
-                  key={level}
-                  label={level}
-                  isSelected={isSelected}
-                  onPick={() => pick({ kind: 'Экссудативный', level }, isSelected)}
-                />
-              )
-            })}
-          </SinusGroup>
-
-          <SinusOptionRow
-            label="Киста"
-            isSelected={value?.kind === 'Киста'}
-            onPick={() => pick({ kind: 'Киста' }, value?.kind === 'Киста')}
-          />
+          {groups.map((group) => (
+            <SinusGroup key={group.caption} caption={group.caption}>
+              {group.options.map(renderRow)}
+            </SinusGroup>
+          ))}
+          {marks.map(renderRow)}
         </div>
       )}
     </MarkerFrame>
