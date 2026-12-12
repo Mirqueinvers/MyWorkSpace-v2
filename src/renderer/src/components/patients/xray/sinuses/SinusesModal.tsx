@@ -21,8 +21,7 @@ const closeButtonClassName =
 
 const addButtonClassName =
   'rounded-md bg-sky-700 px-3 py-1 text-sm font-medium text-white outline-none transition-colors ' +
-  'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300 ' +
-  'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-sky-700'
+  'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300'
 
 const lateralisationMarkClassName =
   'pointer-events-none absolute top-3 z-10 flex h-12 w-12 items-center justify-center text-2xl ' +
@@ -54,7 +53,6 @@ export default function SinusesModal({ onAddText, onClose }: SinusesModalProps):
   const description = maxillarySinusDescription(maxillarySinuses)
 
   const addDescription = (): void => {
-    if (description === '') return
     onAddText(description)
     onClose()
   }
@@ -71,9 +69,7 @@ export default function SinusesModal({ onAddText, onClose }: SinusesModalProps):
           <button
             type="button"
             aria-label="Добавить описание пазух в текстовое поле"
-            title={description === '' ? 'Описание этой отметки пока не составлено' : undefined}
             onClick={addDescription}
-            disabled={description === ''}
             className={`mr-auto ${addButtonClassName}`}
           >
             Добавить

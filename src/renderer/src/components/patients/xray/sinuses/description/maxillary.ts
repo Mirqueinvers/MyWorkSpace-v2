@@ -86,38 +86,72 @@ const CYST_WORDING: MarkWording = {
     'стенки пазух четкие, ровные.'
 }
 
-const markWording = (mark: MaxillarySinusMark | null): MarkWording | null => {
-  if (mark === null) return null
+/** How much of the sinus the fluid fills, the way the dictation names it. */
+const EXUDATIVE_LEVEL_PHRASES: Record<MaxillarySinusExudativeLevel, string> = {
+  '1/3': 'нижней трети',
+  '1/2': 'средней трети',
+  '2/3': 'верхней трети'
+}
+
+// The exudate is the only mark whose text names the level, and its bilateral sentence names the level
+// of each sinus, so its wording is built rather than stored.
+const exudativeFindings = (level: MaxillarySinusExudativeLevel): string =>
+  'обычной формы и размеров. В нижних отделах пазухи определяется интенсивное гомогенное ' +
+  'снижение пневматизации с четким горизонтальным уровнем жидкости до ' +
+  `${EXUDATIVE_LEVEL_PHRASES[level]} объема пазухи (на фоне умеренного пристеночного утолщения ` +
+  'слизистой оболочки). Костные стенки пазухи четкие, ровные, без признаков деструкции.'
+
+const exudativeBilateral = (
+  right: MaxillarySinusExudativeLevel,
+  left: MaxillarySinusExudativeLevel
+): string =>
+  'Верхнечелюстные пазухи: обычной формы и размеров. В обеих верхнечелюстных пазухах ' +
+  'определяется интенсивное гомогенное снижение пневматизации с четкими горизонтальными ' +
+  `уровнями жидкости: справа до ${EXUDATIVE_LEVEL_PHRASES[right]} пазухи, слева — до ` +
+  `${EXUDATIVE_LEVEL_PHRASES[left]} пазухи (на фоне пристеночного утолщения слизистой оболочки ` +
+  'обеих пазух). Костные стенки пазух четкие, ровные, без признаков деструкции.'
+
+/** The findings for one sinus: those of its own mark, or «normal» while it is unmarked. */
+const sinusFindings = (mark: MaxillarySinusMark | null): string => {
+  if (mark === null) return NORMAL_FINDINGS
   switch (mark.kind) {
     case 'Катаральный':
-      return CATARRH_WORDINGS[mark.form]
-    case 'Киста':
-      return CYST_WORDING
+      return CATARRH_WORDINGS[mark.form].unilateral
     case 'Экссудативный':
-      return null
+      return exudativeFindings(mark.level)
+    case 'Киста':
+      return CYST_WORDING.unilateral
   }
 }
 
-/** A sinus is worded when nothing is marked on it, or when its mark has a sentence of its own. */
-const isWorded = (mark: MaxillarySinusMark | null): boolean =>
-  mark === null || markWording(mark) !== null
+/**
+ * The sentence for two sinuses dictated together, or null when each needs a line of its own. The
+ * exudate always reads as one sentence, since it names the level of both sinuses in it.
+ */
+const bilateralDescription = (marks: MaxillarySinusMarks): string | null => {
+  const { right, left } = marks
 
-const sinusDescription = (side: MaxillarySinusSide, mark: MaxillarySinusMark | null): string =>
-  `${MAXILLARY_SINUS_SIDE_ADJECTIVES[side]} верхнечелюстная пазуха: ` +
-  (markWording(mark)?.unilateral ?? NORMAL_FINDINGS)
+  if (right?.kind === 'Экссудативный' && left?.kind === 'Экссудативный') {
+    return exudativeBilateral(right.level, left.level)
+  }
+  if (right?.kind === 'Катаральный' && left?.kind === 'Катаральный' && right.form === left.form) {
+    return CATARRH_WORDINGS[right.form].bilateral
+  }
+  if (right?.kind === 'Киста' && left?.kind === 'Киста') return CYST_WORDING.bilateral
+
+  return null
+}
 
 /**
- * The description of what is marked, the right sinus first and each sinus on a line of its own. Two
- * sinuses carrying the same mark share one sentence — that is how the findings are usually dictated;
- * otherwise each gets its own, and an unmarked one is described as normal. A mark is written only while
- * it has a wording of its own, the exudate having none yet: otherwise the result stays empty, because a
- * description that silently drops the exudate of the other sinus would read as the whole picture.
+ * The description of what is marked, the right sinus first and each sinus on a line of its own — except
+ * for the pairs dictated as one sentence, where the findings of both sinuses are usually read together.
  */
 export function maxillarySinusDescription(marks: MaxillarySinusMarks): string {
-  if (!MAXILLARY_SINUS_SIDES.every((side) => isWorded(marks[side]))) return ''
+  const bilateral = bilateralDescription(marks)
+  if (bilateral !== null) return bilateral
 
-  const right = markWording(marks.right)
-  if (right !== null && right === markWording(marks.left)) return right.bilateral
-
-  return MAXILLARY_SINUS_SIDES.map((side) => sinusDescription(side, marks[side])).join('\n')
+  return MAXILLARY_SINUS_SIDES.map(
+    (side) =>
+      `${MAXILLARY_SINUS_SIDE_ADJECTIVES[side]} верхнечелюстная пазуха: ${sinusFindings(marks[side])}`
+  ).join('\n')
 }
