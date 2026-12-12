@@ -21,6 +21,25 @@ export interface CalcaneusMark {
   size: string
 }
 
+export const CALCANEUS_BONE_DESTRUCTION_OPTIONS = ['Не выявлены', 'Выявлены'] as const
+
+export const CALCANEUS_OSTEOPOROSIS_OPTIONS = ['Не выявлено', 'Диффузный', 'Пятнистый'] as const
+
+export const CALCANEUS_SOFT_TISSUES_OPTIONS = ['Не изменены', 'Изменены'] as const
+
+export type CalcaneusBoneDestruction = (typeof CALCANEUS_BONE_DESTRUCTION_OPTIONS)[number]
+
+export type CalcaneusOsteoporosis = (typeof CALCANEUS_OSTEOPOROSIS_OPTIONS)[number]
+
+export type CalcaneusSoftTissues = (typeof CALCANEUS_SOFT_TISSUES_OPTIONS)[number]
+
+/** What the «Общее» capsule carries: the findings that belong to both heels at once. */
+export interface CalcaneusGeneralCharacteristics {
+  boneDestruction: CalcaneusBoneDestruction
+  osteoporosis: CalcaneusOsteoporosis
+  softTissues: CalcaneusSoftTissues
+}
+
 export const CALCANEUS_SIDES: readonly CalcaneusSide[] = ['right', 'left']
 
 export const CALCANEUS_POINT_KINDS: readonly CalcaneusPointKind[] = ['plantar', 'achilles']
@@ -58,17 +77,17 @@ const CALCANEUS_ENTHESOPHYTE_PHRASES: Record<
 function calcaneusLocation(point: CalcaneusPointKind, side: CalcaneusSide | null): string {
   if (point === 'achilles') {
     return side === null
-      ? 'По задней поверхности обеих пяточных костей, в области прикрепления ахиллова сухожилия'
+      ? 'По задней поверхности обеих пяточных костей, в области прикрепления ахиллова сухожилия,'
       : `По задней поверхности ${
           CALCANEUS_SIDE_GENITIVES[side]
-        } пяточной кости, в области прикрепления ахиллова сухожилия`
+        } пяточной кости, в области прикрепления ахиллова сухожилия,`
   }
 
   return side === null
-    ? 'На подошвенной поверхности обеих пяточных костей, в области прикрепления подошвенного апоневроза'
+    ? 'На подошвенной поверхности обеих пяточных костей, в области прикрепления подошвенного апоневроза,'
     : `На подошвенной поверхности ${
         CALCANEUS_SIDE_GENITIVES[side]
-      } пяточной кости, в области прикрепления подошвенного апоневроза`
+      } пяточной кости, в области прикрепления подошвенного апоневроза,`
 }
 
 const sizeClause = (mark: CalcaneusMark): string =>
@@ -82,12 +101,28 @@ const pairSizeClause = (right: CalcaneusMark, left: CalcaneusMark): string => {
   return `: справа размерами до ${right.size} мм, слева размерами до ${left.size} мм`
 }
 
+const CALCANEUS_BONE_DESTRUCTION_SENTENCES: Record<CalcaneusBoneDestruction, string> = {
+  'Не выявлены': 'Костно-деструктивных и костно-травматических изменений не выявлено.',
+  Выявлены: 'Определяются костно-деструктивные и костно-травматические изменения.'
+}
+
+const CALCANEUS_OSTEOPOROSIS_PATTERNS: Record<CalcaneusOsteoporosis, string | null> = {
+  'Не выявлено': null,
+  Диффузный: 'диффузное',
+  Пятнистый: 'очаговое'
+}
+
+const CALCANEUS_SOFT_TISSUES_SENTENCES: Record<CalcaneusSoftTissues, string> = {
+  'Не изменены': 'Окружающие мягкие ткани не имеют рентген-позитивных признаков изменений.',
+  Изменены: 'Определяются изменения окружающих мягких тканей.'
+}
+
 /**
  * One sentence per enthesis: both heels marked the same way read as a single sentence about the pair
  * (plural enthesophytes), a heel marked alone is named with its side. The plantar aponeurosis comes
  * before the Achilles tendon, and the right heel before the left one.
  */
-export function calcaneusDescription(marks: CalcaneusMarks): string {
+function calcaneusEnthesophyteDescription(marks: CalcaneusMarks): string {
   const sentences: string[] = []
 
   for (const point of CALCANEUS_POINT_KINDS) {
@@ -112,4 +147,26 @@ export function calcaneusDescription(marks: CalcaneusMarks): string {
   }
 
   return sentences.join('\n')
+}
+
+/**
+ * The whole text of the window: the bone state, the osteoporosis and the enthesophytes of the marked
+ * points, with the soft tissues closing it — that clause comes last whatever precedes it.
+ */
+export function calcaneusDescription(
+  marks: CalcaneusMarks,
+  general: CalcaneusGeneralCharacteristics
+): string {
+  const pattern = CALCANEUS_OSTEOPOROSIS_PATTERNS[general.osteoporosis]
+
+  return [
+    CALCANEUS_BONE_DESTRUCTION_SENTENCES[general.boneDestruction],
+    ...(pattern === null
+      ? []
+      : [`Определяется ${pattern} снижение плотности костной ткани пяточных костей.`]),
+    calcaneusEnthesophyteDescription(marks),
+    CALCANEUS_SOFT_TISSUES_SENTENCES[general.softTissues]
+  ]
+    .filter((part) => part !== '')
+    .join('\n')
 }

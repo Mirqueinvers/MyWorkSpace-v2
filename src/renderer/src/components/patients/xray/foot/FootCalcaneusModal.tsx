@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import FootCalcaneusGeneralMarker from './FootCalcaneusGeneralMarker'
 import FootCalcaneusMarker from './FootCalcaneusMarker'
 import {
   CALCANEUS_POINT_IDS,
   calcaneusDescription,
+  type CalcaneusBoneDestruction,
   type CalcaneusMark,
   type CalcaneusMarks,
-  type CalcaneusPointId
+  type CalcaneusOsteoporosis,
+  type CalcaneusPointId,
+  type CalcaneusSoftTissues
 } from './description/calcaneus'
 import calcaneusImage from '../../../../assets/foot/piatka.jpg'
 
@@ -44,6 +48,10 @@ const EMPTY_CALCANEUS_MARKS: CalcaneusMarks = {
   leftPlantar: null,
   leftAchilles: null
 }
+
+const DEFAULT_BONE_DESTRUCTION: CalcaneusBoneDestruction = 'Не выявлены'
+const DEFAULT_OSTEOPOROSIS: CalcaneusOsteoporosis = 'Не выявлено'
+const DEFAULT_SOFT_TISSUES: CalcaneusSoftTissues = 'Не изменены'
 
 // The left half shows the photo as it was taken — the right heel — and the right half is its mirror
 // image, the left heel, so both groups sit symmetrically about the seam. Offsets are counted from the
@@ -83,6 +91,10 @@ export default function FootCalcaneusModal({
   onClose
 }: FootCalcaneusModalProps): React.JSX.Element {
   const [marks, setMarks] = useState<CalcaneusMarks>(EMPTY_CALCANEUS_MARKS)
+  const [boneDestruction, setBoneDestruction] =
+    useState<CalcaneusBoneDestruction>(DEFAULT_BONE_DESTRUCTION)
+  const [osteoporosis, setOsteoporosis] = useState<CalcaneusOsteoporosis>(DEFAULT_OSTEOPOROSIS)
+  const [softTissues, setSoftTissues] = useState<CalcaneusSoftTissues>(DEFAULT_SOFT_TISSUES)
 
   const setPointMark = (point: CalcaneusPointId, mark: CalcaneusMark | null): void => {
     setMarks((current) => ({ ...current, [point]: mark }))
@@ -91,10 +103,7 @@ export default function FootCalcaneusModal({
   const hasMarkedPoints = CALCANEUS_POINT_IDS.some((point) => marks[point] !== null)
 
   const addDescription = (): void => {
-    const text = calcaneusDescription(marks)
-    if (text.length === 0) return
-
-    onAddText(text)
+    onAddText(calcaneusDescription(marks, { boneDestruction, osteoporosis, softTissues }))
     onClose()
   }
 
@@ -136,6 +145,16 @@ export default function FootCalcaneusModal({
         </header>
 
         <div className="relative flex min-h-0 flex-1">
+          <FootCalcaneusGeneralMarker
+            boneDestruction={boneDestruction}
+            onBoneDestructionChange={setBoneDestruction}
+            osteoporosis={osteoporosis}
+            onOsteoporosisChange={setOsteoporosis}
+            softTissues={softTissues}
+            onSoftTissuesChange={setSoftTissues}
+            className="top-[calc(1.5rem_+_0.5cm)] left-1/2 z-20"
+          />
+
           <span aria-hidden="true" className={`${lateralisationMarkClassName} left-3`}>
             R
           </span>
