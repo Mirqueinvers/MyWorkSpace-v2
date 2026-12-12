@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react'
+import NormalDescriptionButton from '../common/NormalDescriptionButton'
+import ParaarticularTissuesButton from '../common/ParaarticularTissuesButton'
 import ShoulderAcJointModal from './ShoulderAcJointModal'
 import ShoulderCystsModal from './ShoulderCystsModal'
 import ShoulderGeneralModal from './ShoulderGeneralModal'
 import ShoulderJointSpaceModal from './ShoulderJointSpaceModal'
 import ShoulderJointSurfacesModal from './ShoulderJointSurfacesModal'
 import ShoulderOsteophytesModal from './ShoulderOsteophytesModal'
+import {
+  SHOULDER_NORMAL_DESCRIPTION,
+  SHOULDER_NORMAL_DIAGNOSIS,
+  SHOULDER_PARAARTICULAR_TISSUES_PHRASE
+} from './description/normal'
 
 export interface ShoulderDescriptionPanelProps {
   onAddText: (text: string) => void
@@ -19,6 +26,7 @@ const buttonClassName =
 
 export default function ShoulderDescriptionPanel({
   onAddText,
+  onSetDiagnosis,
   onStackedOpenChange
 }: ShoulderDescriptionPanelProps): React.JSX.Element {
   const [generalOpen, setGeneralOpen] = useState(false)
@@ -65,6 +73,18 @@ export default function ShoulderDescriptionPanel({
         <button type="button" onClick={() => setAcJointOpen(true)} className={buttonClassName}>
           АКС
         </button>
+
+        <ParaarticularTissuesButton
+          phrase={SHOULDER_PARAARTICULAR_TISSUES_PHRASE}
+          onAddText={onAddText}
+        />
+
+        <NormalDescriptionButton
+          description={SHOULDER_NORMAL_DESCRIPTION}
+          diagnosis={SHOULDER_NORMAL_DIAGNOSIS}
+          onAddText={onAddText}
+          onSetDiagnosis={onSetDiagnosis}
+        />
       </div>
 
       {generalOpen && (
