@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { MaxillarySinusMark } from './description/maxillary'
+import {
+  MAXILLARY_SINUS_SIDES,
+  maxillarySinusDescription,
+  type MaxillarySinusMark,
+  type MaxillarySinusMarks,
+  type MaxillarySinusSide
+} from './description/maxillary'
 import MaxillarySinusMarker from './MaxillarySinusMarker'
 import sinusesImage from '../../../../assets/sinuses/ppn.jpg'
 
 interface SinusesModalProps {
+  onAddText: (text: string) => void
   onClose: () => void
 }
 
@@ -13,13 +20,14 @@ const closeButtonClassName =
   'text-neutral-500 transition-colors duration-100 hover:bg-neutral-200 hover:text-neutral-900 ' +
   'focus-visible:bg-neutral-200 focus-visible:text-neutral-900 focus-visible:outline-none'
 
+const addButtonClassName =
+  'rounded-md bg-sky-700 px-3 py-1 text-sm font-medium text-white outline-none transition-colors ' +
+  'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300 ' +
+  'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-sky-700'
+
 const lateralisationMarkClassName =
   'pointer-events-none absolute top-3 z-10 flex h-12 w-12 items-center justify-center text-2xl ' +
   'leading-none font-semibold text-white'
-
-type MaxillarySinusPoint = 'right' | 'left'
-
-type MaxillarySinusMarks = Record<MaxillarySinusPoint, MaxillarySinusMark | null>
 
 const EMPTY_MAXILLARY_SINUS_MARKS: MaxillarySinusMarks = { right: null, left: null }
 
@@ -29,7 +37,7 @@ const EMPTY_MAXILLARY_SINUS_MARKS: MaxillarySinusMarks = { right: null, left: nu
 const rightMaxillarySinusPosition = 'top-[calc(50%_+_2cm)] left-[calc(50%_-_3cm)]'
 const leftMaxillarySinusPosition = 'top-[calc(50%_+_2cm)] left-[calc(50%_+_3cm)]'
 
-export default function SinusesModal({ onClose }: SinusesModalProps): React.JSX.Element {
+export default function SinusesModal({ onAddText, onClose }: SinusesModalProps): React.JSX.Element {
   const [maxillarySinuses, setMaxillarySinuses] = useState(EMPTY_MAXILLARY_SINUS_MARKS)
 
   useEffect(() => {
@@ -40,8 +48,18 @@ export default function SinusesModal({ onClose }: SinusesModalProps): React.JSX.
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
 
-  const setMaxillarySinus = (point: MaxillarySinusPoint, mark: MaxillarySinusMark | null): void => {
-    setMaxillarySinuses((current) => ({ ...current, [point]: mark }))
+  const setMaxillarySinus = (side: MaxillarySinusSide, mark: MaxillarySinusMark | null): void => {
+    setMaxillarySinuses((current) => ({ ...current, [side]: mark }))
+  }
+
+  const description = maxillarySinusDescription(maxillarySinuses)
+
+  const hasAnyMark = MAXILLARY_SINUS_SIDES.some((side) => maxillarySinuses[side] !== null)
+
+  const addDescription = (): void => {
+    if (description === '') return
+    onAddText(description)
+    onClose()
   }
 
   return createPortal(
@@ -52,13 +70,29 @@ export default function SinusesModal({ onClose }: SinusesModalProps): React.JSX.
       className="fixed inset-0 z-[60] flex items-center justify-center bg-neutral-900/40 p-4"
     >
       <div className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
-        <header className="flex shrink-0 items-center border-b border-neutral-100 px-4 py-2.5">
+        <header className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
+          <button
+            type="button"
+            aria-label="Добавить описание пазух в текстовое поле"
+            title={
+              description !== ''
+                ? undefined
+                : hasAnyMark
+                  ? 'Описание этой отметки пока не составлено'
+                  : 'Отметьте пазухи, чтобы добавить описание'
+            }
+            onClick={addDescription}
+            disabled={description === ''}
+            className={`mr-auto ${addButtonClassName}`}
+          >
+            Добавить
+          </button>
           <button
             type="button"
             aria-label="Закрыть"
             title="Закрыть"
             onClick={onClose}
-            className={`ml-auto ${closeButtonClassName}`}
+            className={closeButtonClassName}
           >
             ✕
           </button>

@@ -13,6 +13,7 @@ const buttonClassName =
   'hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-sky-300'
 
 export default function SinusesDescriptionPanel({
+  onAddText,
   onStackedOpenChange
 }: SinusesDescriptionPanelProps): React.JSX.Element {
   const [sinusesOpen, setSinusesOpen] = useState(false)
@@ -29,7 +30,7 @@ export default function SinusesDescriptionPanel({
         </button>
       </div>
 
-      {sinusesOpen && <SinusesModal onClose={() => setSinusesOpen(false)} />}
+      {sinusesOpen && <SinusesModal onAddText={onAddText} onClose={() => setSinusesOpen(false)} />}
     </>
   )
 }
