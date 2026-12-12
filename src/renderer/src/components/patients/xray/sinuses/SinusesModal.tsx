@@ -18,6 +18,11 @@ import {
   type FrontalSinusMarks,
   type FrontalSinusSide
 } from './description/frontal'
+import {
+  NASAL_SEPTUM_DEVIATIONS,
+  nasalSeptumDescription,
+  type NasalSeptumMark
+} from './description/septum'
 import SinusMarker, { type SinusMarkGroup, type SinusMarkOption } from './SinusMarker'
 import sinusesImage from '../../../../assets/sinuses/ppn.jpg'
 
@@ -86,18 +91,24 @@ const frontalSinusMarks: SinusMarkOption<FrontalSinusMark>[] = [
   { label: 'Аплазия', mark: { kind: 'Аплазия' } }
 ]
 
+const nasalSeptumMarks: SinusMarkOption<NasalSeptumMark>[] = NASAL_SEPTUM_DEVIATIONS.map(
+  (deviation) => ({ label: deviation, mark: deviation })
+)
+
 // The maxillary pair sits 2 cm below the centre of the frame, the frontal one 6 cm above it; both are
-// 3 cm outwards from the centre. A direct view shows the patient's right sinus on the left of the
-// picture, hence the mirrored anchors; the list grows outwards, away from the centre, so the panels of
-// one pair never meet.
+// 3 cm outwards from the centre, and the septum is the midline 1 cm below it. A direct view shows the
+// patient's right sinus on the left of the picture, hence the mirrored anchors; the list grows
+// outwards, away from the centre, so the panels of one pair never meet.
 const rightMaxillarySinusPosition = 'top-[calc(50%_+_2cm)] left-[calc(50%_-_3cm)]'
 const leftMaxillarySinusPosition = 'top-[calc(50%_+_2cm)] left-[calc(50%_+_3cm)]'
 const rightFrontalSinusPosition = 'top-[calc(50%_-_4cm)] left-[calc(50%_-_3cm)]'
 const leftFrontalSinusPosition = 'top-[calc(50%_-_4cm)] left-[calc(50%_+_3cm)]'
+const nasalSeptumPosition = 'top-[calc(50%_+_1cm)] left-1/2'
 
 export default function SinusesModal({ onAddText, onClose }: SinusesModalProps): React.JSX.Element {
   const [maxillarySinuses, setMaxillarySinuses] = useState(EMPTY_MAXILLARY_SINUS_MARKS)
   const [frontalSinuses, setFrontalSinuses] = useState(EMPTY_FRONTAL_SINUS_MARKS)
+  const [nasalSeptum, setNasalSeptum] = useState<NasalSeptumMark | null>(null)
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -117,7 +128,8 @@ export default function SinusesModal({ onAddText, onClose }: SinusesModalProps):
 
   const description = [
     frontalSinusDescription(frontalSinuses),
-    maxillarySinusDescription(maxillarySinuses)
+    maxillarySinusDescription(maxillarySinuses),
+    nasalSeptumDescription(nasalSeptum)
   ].join('\n')
 
   const addDescription = (): void => {
@@ -208,6 +220,15 @@ export default function SinusesModal({ onAddText, onClose }: SinusesModalProps):
             summary={frontalSinusMarkLabel}
             className={leftFrontalSinusPosition}
             align="start"
+          />
+          <SinusMarker
+            label="Носовая перегородка"
+            value={nasalSeptum}
+            onChange={setNasalSeptum}
+            groups={[]}
+            marks={nasalSeptumMarks}
+            summary={(mark) => mark}
+            className={nasalSeptumPosition}
           />
         </div>
       </div>

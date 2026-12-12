@@ -120,7 +120,7 @@ function SinusGroup({ caption, children }: SinusGroupProps): React.JSX.Element {
 }
 
 interface SinusMarkerProps<M> {
-  /** Russian name of the sinus, the only thing that identifies the marker to a screen reader. */
+  /** Russian name of the marker's place on the picture, the only thing that identifies it to a screen reader. */
   label: string
   value: M | null
   onChange: (value: M | null) => void
@@ -141,8 +141,9 @@ interface SinusMarkerProps<M> {
  * A marker over a sinus whose list is several parts rather than a flat set of values: each diagnosis
  * gets a caption and a contour over the options it offers, and the marks without variations stand
  * alone below them. The frame is shared with MarkerSelect, so hover, focus, Escape and the morph
- * behave the same way; only the panel is this marker's own. Both pairs of the picture use it — the
- * maxillary sinuses and the frontal ones differ in the marks they offer, not in how they are drawn.
+ * behave the same way; only the panel is this marker's own. Every marker of the picture is built on
+ * it — the two sinus pairs and the nasal septum differ in the marks they offer, not in how they are
+ * drawn.
  */
 export default function SinusMarker<M>({
   label,

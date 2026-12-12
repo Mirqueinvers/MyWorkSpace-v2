@@ -44,13 +44,19 @@ const FRONTAL_SINUS_SIDE_ADJECTIVES: Record<FrontalSinusSide, string> = {
 
 /** A sinus with nothing marked on it is a normal one, and is dictated as such. */
 const NORMAL_FINDINGS =
-  'пневматизация не снижена, слизистая не утолщена, костные стенки не изменены.'
+  'обычной формы и размеров, пневматизация не снижена, слизистая не утолщена, костные стенки не изменены.'
 
 interface MarkWording {
   /** The findings after «Правая/Левая лобная пазуха: ». */
   unilateral: string
   /** The whole sentence standing in for two sinuses carrying the same mark. */
   bilateral: string
+}
+
+/** A pair with nothing marked on it is dictated as one normal sentence, like any other equal pair. */
+const NORMAL_WORDING: MarkWording = {
+  unilateral: NORMAL_FINDINGS,
+  bilateral: `Лобные пазухи: ${NORMAL_FINDINGS}`
 }
 
 const CATARRH_WORDINGS: Record<FrontalSinusCatarrhalForm, MarkWording> = {
@@ -117,7 +123,7 @@ const exudativeBilateral = (
 
 /** The findings for one sinus: those of its own mark, or «normal» while it is unmarked. */
 const sinusFindings = (mark: FrontalSinusMark | null): string => {
-  if (mark === null) return NORMAL_FINDINGS
+  if (mark === null) return NORMAL_WORDING.unilateral
   switch (mark.kind) {
     case 'Катаральный':
       return CATARRH_WORDINGS[mark.form].unilateral
@@ -136,6 +142,8 @@ const sinusFindings = (mark: FrontalSinusMark | null): string => {
  */
 const bilateralDescription = (marks: FrontalSinusMarks): string | null => {
   const { right, left } = marks
+
+  if (right === null && left === null) return NORMAL_WORDING.bilateral
 
   if (right?.kind === 'Экссудативный' && left?.kind === 'Экссудативный') {
     return exudativeBilateral(right.level, left.level)
