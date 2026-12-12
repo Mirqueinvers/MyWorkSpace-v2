@@ -23,6 +23,13 @@ import {
   nasalSeptumDescription,
   type NasalSeptumMark
 } from './description/septum'
+import {
+  NASAL_PASSAGE_EDEMAS,
+  nasalPassageDescription,
+  type NasalPassageEdema,
+  type NasalPassageMarks,
+  type NasalPassageSide
+} from './description/passages'
 import SinusMarker, { type SinusMarkGroup, type SinusMarkOption } from './SinusMarker'
 import sinusesImage from '../../../../assets/sinuses/ppn.jpg'
 
@@ -46,6 +53,7 @@ const lateralisationMarkClassName =
 
 const EMPTY_MAXILLARY_SINUS_MARKS: MaxillarySinusMarks = { right: null, left: null }
 const EMPTY_FRONTAL_SINUS_MARKS: FrontalSinusMarks = { right: null, left: null }
+const EMPTY_NASAL_PASSAGE_MARKS: NasalPassageMarks = { right: null, left: null }
 
 /** Catarrh and exudate offer the same options for both pairs; only the wording of the two differs. */
 const maxillarySinusGroups: SinusMarkGroup<MaxillarySinusMark>[] = [
@@ -95,20 +103,28 @@ const nasalSeptumMarks: SinusMarkOption<NasalSeptumMark>[] = NASAL_SEPTUM_DEVIAT
   (deviation) => ({ label: deviation, mark: deviation })
 )
 
-// The maxillary pair sits 2 cm below the centre of the frame, the frontal one 6 cm above it; both are
-// 3 cm outwards from the centre, and the septum is the midline 1 cm below it. A direct view shows the
-// patient's right sinus on the left of the picture, hence the mirrored anchors; the list grows
-// outwards, away from the centre, so the panels of one pair never meet.
+const nasalPassageMarks: SinusMarkOption<NasalPassageEdema>[] = NASAL_PASSAGE_EDEMAS.map(
+  (edema) => ({ label: edema, mark: edema })
+)
+
+// The anchors are tuned by eye on the picture: the maxillary pair in its own row, the frontal pair far
+// above it, the septum on the midline between them, and the nasal passages flanking the septum one
+// centimetre below and one outwards from it. A direct view shows the patient's right sinus on the left
+// of the picture, hence the mirrored anchors; the list grows outwards, away from the centre, so the
+// panels of one pair never meet.
 const rightMaxillarySinusPosition = 'top-[calc(50%_+_1.7cm)] left-[calc(50%_-_4.3cm)]'
 const leftMaxillarySinusPosition = 'top-[calc(50%_+_1.7cm)] left-[calc(50%_+_4.3cm)]'
 const rightFrontalSinusPosition = 'top-[calc(50%_-_6cm)] left-[calc(50%_-_1.8cm)]'
 const leftFrontalSinusPosition = 'top-[calc(50%_-_6cm)] left-[calc(50%_+_1.4cm)]'
 const nasalSeptumPosition = 'top-[calc(50%_+_0.2cm)] left-1/2'
+const rightNasalPassagePosition = 'top-[calc(50%_+_1.8cm)] left-[calc(50%_-_1.3cm)]'
+const leftNasalPassagePosition = 'top-[calc(50%_+_1.8cm)] left-[calc(50%_+_1.3cm)]'
 
 export default function SinusesModal({ onAddText, onClose }: SinusesModalProps): React.JSX.Element {
   const [maxillarySinuses, setMaxillarySinuses] = useState(EMPTY_MAXILLARY_SINUS_MARKS)
   const [frontalSinuses, setFrontalSinuses] = useState(EMPTY_FRONTAL_SINUS_MARKS)
   const [nasalSeptum, setNasalSeptum] = useState<NasalSeptumMark | null>(null)
+  const [nasalPassages, setNasalPassages] = useState(EMPTY_NASAL_PASSAGE_MARKS)
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -126,10 +142,15 @@ export default function SinusesModal({ onAddText, onClose }: SinusesModalProps):
     setFrontalSinuses((current) => ({ ...current, [side]: mark }))
   }
 
+  const setNasalPassage = (side: NasalPassageSide, mark: NasalPassageEdema | null): void => {
+    setNasalPassages((current) => ({ ...current, [side]: mark }))
+  }
+
   const description = [
     frontalSinusDescription(frontalSinuses),
     maxillarySinusDescription(maxillarySinuses),
-    nasalSeptumDescription(nasalSeptum)
+    nasalSeptumDescription(nasalSeptum),
+    nasalPassageDescription(nasalPassages)
   ].join('\n')
 
   const addDescription = (): void => {
@@ -229,6 +250,26 @@ export default function SinusesModal({ onAddText, onClose }: SinusesModalProps):
             marks={nasalSeptumMarks}
             summary={(mark) => mark}
             className={nasalSeptumPosition}
+          />
+          <SinusMarker
+            label="Правый носовой ход"
+            value={nasalPassages.right}
+            onChange={(mark) => setNasalPassage('right', mark)}
+            groups={[]}
+            marks={nasalPassageMarks}
+            summary={(mark) => mark}
+            className={rightNasalPassagePosition}
+            align="end"
+          />
+          <SinusMarker
+            label="Левый носовой ход"
+            value={nasalPassages.left}
+            onChange={(mark) => setNasalPassage('left', mark)}
+            groups={[]}
+            marks={nasalPassageMarks}
+            summary={(mark) => mark}
+            className={leftNasalPassagePosition}
+            align="start"
           />
         </div>
       </div>
