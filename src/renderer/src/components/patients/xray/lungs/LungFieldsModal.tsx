@@ -1,10 +1,14 @@
 import { Fragment, useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  DEFAULT_LUNG_FIELD_VOLUMES,
+  LUNG_FIELD_SIDE_NAMES,
   LUNG_FIELD_VOLUME_HINTS,
   LUNG_FIELD_VOLUMES,
   lungFieldsDescription,
-  type LungFieldVolume
+  type LungFieldSide,
+  type LungFieldVolume,
+  type LungFieldVolumes
 } from './description/fields'
 
 interface LungFieldsModalProps {
@@ -25,7 +29,9 @@ const lateralisationMarkClassName =
   'pointer-events-none absolute top-3 z-10 flex h-12 w-12 items-center justify-center text-2xl ' +
   'leading-none font-semibold text-neutral-900'
 
-const DEFAULT_VOLUME: LungFieldVolume = 'Норма'
+const choiceCardClassName =
+  'absolute top-1/2 z-10 flex w-72 -translate-y-1/2 flex-col gap-2.5 rounded-lg border ' +
+  'border-neutral-200 bg-white p-3 shadow-lg shadow-neutral-900/10'
 
 const choiceButtonClassName = (isPicked: boolean): string =>
   'min-w-0 flex-1 cursor-pointer rounded-md border px-2 py-1 text-xs leading-none whitespace-nowrap ' +
@@ -38,10 +44,20 @@ const choiceButtonClassName = (isPicked: boolean): string =>
 interface HintMarkProps {
   option: LungFieldVolume
   hint: string
+  /** The edge of the badge the note hangs from: `end` opens it leftwards, `start` rightwards. */
+  align: 'start' | 'end'
 }
 
 // The note is a tooltip for the eye only (`aria-hidden`), the screen reader reads it from the label.
-function HintMark({ option, hint }: HintMarkProps): React.JSX.Element {
+function HintMark({ option, hint, align }: HintMarkProps): React.JSX.Element {
+  const tooltipClassName =
+    (align === 'end' ? 'right-0 ' : 'left-0 ') +
+    'pointer-events-none invisible absolute top-full z-20 mt-1.5 w-64 rounded-md border ' +
+    'border-neutral-200 bg-white p-2 text-left text-[0.7rem] leading-snug font-normal ' +
+    'text-neutral-700 wrap-anywhere opacity-0 shadow-lg shadow-neutral-900/10 ' +
+    'transition-opacity duration-100 group-hover:visible group-hover:opacity-100 ' +
+    'group-focus-within:visible group-focus-within:opacity-100'
+
   return (
     <span className="group relative inline-flex shrink-0">
       <button
@@ -56,16 +72,7 @@ function HintMark({ option, hint }: HintMarkProps): React.JSX.Element {
       >
         ?
       </button>
-      <span
-        aria-hidden="true"
-        className={
-          'pointer-events-none invisible absolute top-full right-0 z-20 mt-1.5 w-64 rounded-md ' +
-          'border border-neutral-200 bg-white p-2 text-left text-[0.7rem] leading-snug font-normal ' +
-          'text-neutral-700 wrap-anywhere opacity-0 shadow-lg shadow-neutral-900/10 ' +
-          'transition-opacity duration-100 group-hover:visible group-hover:opacity-100 ' +
-          'group-focus-within:visible group-focus-within:opacity-100'
-        }
-      >
+      <span aria-hidden="true" className={tooltipClassName}>
         {hint}
       </span>
     </span>
@@ -74,12 +81,18 @@ function HintMark({ option, hint }: HintMarkProps): React.JSX.Element {
 
 interface VolumeChoiceProps {
   caption: string
-  options: readonly LungFieldVolume[]
   value: LungFieldVolume
   onChange: (value: LungFieldVolume) => void
+  /** The side the note opens to: the plaque of the left half has its room on the right. */
+  hintAlign: 'start' | 'end'
 }
 
-function VolumeChoice({ caption, options, value, onChange }: VolumeChoiceProps): React.JSX.Element {
+function VolumeChoice({
+  caption,
+  value,
+  onChange,
+  hintAlign
+}: VolumeChoiceProps): React.JSX.Element {
   const captionId = useId()
 
   return (
@@ -88,7 +101,7 @@ function VolumeChoice({ caption, options, value, onChange }: VolumeChoiceProps):
         {caption}
       </span>
       <div className="flex items-center gap-1">
-        {options.map((option) => {
+        {LUNG_FIELD_VOLUMES.map((option) => {
           const hint = LUNG_FIELD_VOLUME_HINTS[option]
 
           return (
@@ -101,7 +114,7 @@ function VolumeChoice({ caption, options, value, onChange }: VolumeChoiceProps):
               >
                 {option}
               </button>
-              {hint !== undefined && <HintMark option={option} hint={hint} />}
+              {hint !== undefined && <HintMark option={option} hint={hint} align={hintAlign} />}
             </Fragment>
           )
         })}
@@ -114,7 +127,10 @@ export default function LungFieldsModal({
   onAddText,
   onClose
 }: LungFieldsModalProps): React.JSX.Element {
-  const [volume, setVolume] = useState<LungFieldVolume>(DEFAULT_VOLUME)
+  const [volumes, setVolumes] = useState<LungFieldVolumes>(DEFAULT_LUNG_FIELD_VOLUMES)
+
+  const setSideVolume = (side: LungFieldSide, volume: LungFieldVolume): void =>
+    setVolumes((current) => ({ ...current, [side]: volume }))
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -126,7 +142,7 @@ export default function LungFieldsModal({
 
   const addDescription = (): void => {
     // A whole conclusion block starts one blank line below the text above it.
-    onAddText(`\n${lungFieldsDescription(volume)}`)
+    onAddText(`\n${lungFieldsDescription(volumes)}`)
     onClose()
   }
 
@@ -158,8 +174,8 @@ export default function LungFieldsModal({
           </button>
         </header>
 
-        {/* No radiograph of the lung fields yet: the window is the settings card over the bare picture
-            area that still carries the laterality signs. */}
+        {/* No radiograph of the lung fields yet: the plaques sit over the bare picture area that still
+            carries the laterality signs. */}
         <div className="relative min-h-0 flex-1 bg-neutral-100">
           <span aria-hidden="true" className={`${lateralisationMarkClassName} left-3`}>
             R
@@ -168,12 +184,22 @@ export default function LungFieldsModal({
             L
           </span>
 
-          <div className="absolute top-6 left-1/2 z-10 flex w-full max-w-xs -translate-x-1/2 flex-col gap-2.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-lg shadow-neutral-900/10">
+          {/* A direct view puts the patient's right lung on the left of the picture, as the R sign does. */}
+          <div className={`${choiceCardClassName} left-6`}>
             <VolumeChoice
-              caption="Симметричность и объем"
-              options={LUNG_FIELD_VOLUMES}
-              value={volume}
-              onChange={setVolume}
+              caption={LUNG_FIELD_SIDE_NAMES.right}
+              value={volumes.right}
+              onChange={(volume) => setSideVolume('right', volume)}
+              hintAlign="start"
+            />
+          </div>
+
+          <div className={`${choiceCardClassName} right-6`}>
+            <VolumeChoice
+              caption={LUNG_FIELD_SIDE_NAMES.left}
+              value={volumes.left}
+              onChange={(volume) => setSideVolume('left', volume)}
+              hintAlign="end"
             />
           </div>
         </div>
