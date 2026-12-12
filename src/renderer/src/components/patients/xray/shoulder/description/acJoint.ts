@@ -88,9 +88,11 @@ const AC_JOINT_SPACE_CLAUSES: Record<AcJointSpace, string> = {
 
 const AC_JOINT_SURFACE_CLAUSES: Record<AcJointSurface, string> = {
   'Не изменены': 'суставные поверхности не изменены',
-  'Незначительно склерозированы': 'суставные поверхности незначительно склерозированы',
-  'Умеренно склерозированы': 'суставные поверхности умеренно склерозированы',
-  'Выраженно склерозированы': 'суставные поверхности выраженно склерозированы'
+  'Незначительно склерозированы':
+    'определяется незначительный субхондральный склероз суставных поверхностей',
+  'Умеренно склерозированы': 'определяется умеренный субхондральный склероз суставных поверхностей',
+  'Выраженно склерозированы':
+    'определяется выраженный субхондральный склероз суставных поверхностей'
 }
 
 const AC_JOINT_OSTEOPHYTE_EDGES: Record<AcJointOsteophyte, string> = {
@@ -149,10 +151,11 @@ function acJointSideSentence(
   return `${AC_JOINT_SIDE_LABELS[side]}: ${clauses.join(', ')}.`
 }
 
+// Each joint reads on its own line: the two sides are separate statements, not one paragraph.
 export function acJointDescription(marks: AcJointMarks): string {
   if (AC_JOINT_SIDES.every((side) => isAcJointNorm(marks[side]))) {
     return AC_JOINT_NORMAL_DESCRIPTION
   }
 
-  return AC_JOINT_SIDES.map((side) => acJointSideSentence(side, marks[side])).join(' ')
+  return AC_JOINT_SIDES.map((side) => acJointSideSentence(side, marks[side])).join('\n')
 }

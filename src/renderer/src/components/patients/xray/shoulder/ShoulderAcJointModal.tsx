@@ -34,6 +34,32 @@ const choiceButtonClassName = (isPicked: boolean): string =>
     ? 'border-transparent bg-sky-700 font-medium text-white'
     : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400 hover:text-neutral-900')
 
+// The caption straddles the top border, so each group reads as one boxed block with its own title.
+const boxClassName =
+  'relative flex flex-col gap-1.5 rounded-lg border border-black px-2.5 pt-3 pb-2.5'
+
+const captionClassName =
+  'absolute top-0 left-2 -translate-y-1/2 bg-white px-1 text-sm leading-none font-semibold ' +
+  'text-neutral-600'
+
+interface ChoiceBoxProps {
+  caption: string
+  children: React.ReactNode
+}
+
+function ChoiceBox({ caption, children }: ChoiceBoxProps): React.JSX.Element {
+  const captionId = useId()
+
+  return (
+    <div role="group" aria-labelledby={captionId} className={boxClassName}>
+      <span id={captionId} className={captionClassName}>
+        {caption}
+      </span>
+      {children}
+    </div>
+  )
+}
+
 interface ChoiceGroupProps<T extends string> {
   caption: string
   options: readonly T[]
@@ -50,14 +76,10 @@ function ChoiceGroup<T extends string>({
   onChange,
   paired = false
 }: ChoiceGroupProps<T>): React.JSX.Element {
-  const captionId = useId()
   const spanFirst = paired && options.length % 2 === 1
 
   return (
-    <div role="group" aria-labelledby={captionId} className="flex flex-col gap-1">
-      <span id={captionId} className="text-[0.62rem] leading-none text-neutral-500">
-        {caption}
-      </span>
+    <ChoiceBox caption={caption}>
       <div className={paired ? 'grid grid-cols-2 gap-1' : 'flex gap-1'}>
         {options.map((option, index) => {
           const isPicked = option === value
@@ -75,14 +97,12 @@ function ChoiceGroup<T extends string>({
           )
         })}
       </div>
-    </div>
+    </ChoiceBox>
   )
 }
 
 interface MultiChoiceGroupProps<T extends string> {
   caption: string
-  /** Stands for "nothing picked": lit when the set is empty and clears the set when clicked. */
-  neutralLabel: string
   options: readonly T[]
   values: readonly T[]
   onChange: (values: readonly T[]) => void
@@ -90,14 +110,10 @@ interface MultiChoiceGroupProps<T extends string> {
 
 function MultiChoiceGroup<T extends string>({
   caption,
-  neutralLabel,
   options,
   values,
   onChange
 }: MultiChoiceGroupProps<T>): React.JSX.Element {
-  const captionId = useId()
-  const isNeutral = values.length === 0
-
   const toggle = (option: T): void => {
     onChange(
       values.includes(option) ? values.filter((value) => value !== option) : [...values, option]
@@ -105,19 +121,8 @@ function MultiChoiceGroup<T extends string>({
   }
 
   return (
-    <div role="group" aria-labelledby={captionId} className="flex flex-col gap-1">
-      <span id={captionId} className="text-[0.62rem] leading-none text-neutral-500">
-        {caption}
-      </span>
+    <ChoiceBox caption={caption}>
       <div className="grid grid-cols-2 gap-1">
-        <button
-          type="button"
-          aria-pressed={isNeutral}
-          onClick={() => onChange([])}
-          className={`${choiceButtonClassName(isNeutral)} col-span-2`}
-        >
-          {neutralLabel}
-        </button>
         {options.map((option) => {
           const isPicked = values.includes(option)
           return (
@@ -133,7 +138,7 @@ function MultiChoiceGroup<T extends string>({
           )
         })}
       </div>
-    </div>
+    </ChoiceBox>
   )
 }
 
@@ -155,7 +160,7 @@ function AcJointSideControls({
     onChange({ ...value, ...patch })
 
   return (
-    <>
+    <div className="flex w-full max-w-lg flex-col gap-6">
       <span
         aria-hidden="true"
         className={`text-2xl leading-none font-semibold text-neutral-900 ${markAtEnd ? 'self-end' : 'self-start'}`}
@@ -184,19 +189,17 @@ function AcJointSideControls({
       />
       <MultiChoiceGroup
         caption="Остеофиты"
-        neutralLabel="Не выявлены"
         options={AC_JOINT_OSTEOPHYTE_OPTIONS}
         values={value.osteophytes}
         onChange={(osteophytes) => update({ osteophytes })}
       />
       <MultiChoiceGroup
         caption="Кисты"
-        neutralLabel="Не выявлены"
         options={AC_JOINT_CYST_OPTIONS}
         values={value.cysts}
         onChange={(cysts) => update({ cysts })}
       />
-    </>
+    </div>
   )
 }
 
@@ -226,7 +229,7 @@ export default function ShoulderAcJointModal({
       aria-label="Акромиально-ключичные суставы"
       className="fixed inset-0 z-[60] flex items-center justify-center bg-neutral-900/40 p-4"
     >
-      <div className="flex max-h-full w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
+      <div className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
         <header className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
           <button
             type="button"
@@ -252,7 +255,7 @@ export default function ShoulderAcJointModal({
           <section
             role="group"
             aria-label="Правый акромиально-ключичный сустав"
-            className="flex min-h-0 w-1/2 flex-col gap-2.5 overflow-y-auto border-r border-neutral-200 p-4"
+            className="flex min-h-0 w-1/2 flex-col items-center overflow-y-auto border-r border-neutral-200 p-4"
           >
             <AcJointSideControls
               mark="R"
@@ -265,7 +268,7 @@ export default function ShoulderAcJointModal({
           <section
             role="group"
             aria-label="Левый акромиально-ключичный сустав"
-            className="flex min-h-0 w-1/2 flex-col gap-2.5 overflow-y-auto p-4"
+            className="flex min-h-0 w-1/2 flex-col items-center overflow-y-auto p-4"
           >
             <AcJointSideControls
               mark="L"

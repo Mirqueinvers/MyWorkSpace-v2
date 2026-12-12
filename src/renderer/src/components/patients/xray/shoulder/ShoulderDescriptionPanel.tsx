@@ -46,9 +46,6 @@ export default function ShoulderDescriptionPanel({
         <button type="button" onClick={() => setGeneralOpen(true)} className={buttonClassName}>
           Общее
         </button>
-        <button type="button" onClick={() => setAcJointOpen(true)} className={buttonClassName}>
-          АКС
-        </button>
         <button type="button" onClick={() => setJointSpaceOpen(true)} className={buttonClassName}>
           Суставная щель
         </button>
@@ -64,6 +61,9 @@ export default function ShoulderDescriptionPanel({
         </button>
         <button type="button" onClick={() => setCystsOpen(true)} className={buttonClassName}>
           Кисты
+        </button>
+        <button type="button" onClick={() => setAcJointOpen(true)} className={buttonClassName}>
+          АКС
         </button>
       </div>
 
