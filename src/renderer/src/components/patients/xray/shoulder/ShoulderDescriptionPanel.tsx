@@ -3,6 +3,7 @@ import ShoulderCystsModal from './ShoulderCystsModal'
 import ShoulderGeneralModal from './ShoulderGeneralModal'
 import ShoulderJointSpaceModal from './ShoulderJointSpaceModal'
 import ShoulderJointSurfacesModal from './ShoulderJointSurfacesModal'
+import ShoulderOsteophytesModal from './ShoulderOsteophytesModal'
 
 export interface ShoulderDescriptionPanelProps {
   onAddText: (text: string) => void
@@ -22,9 +23,11 @@ export default function ShoulderDescriptionPanel({
   const [generalOpen, setGeneralOpen] = useState(false)
   const [jointSpaceOpen, setJointSpaceOpen] = useState(false)
   const [jointSurfacesOpen, setJointSurfacesOpen] = useState(false)
+  const [osteophytesOpen, setOsteophytesOpen] = useState(false)
   const [cystsOpen, setCystsOpen] = useState(false)
 
-  const stackedOpen = generalOpen || jointSpaceOpen || jointSurfacesOpen || cystsOpen
+  const stackedOpen =
+    generalOpen || jointSpaceOpen || jointSurfacesOpen || osteophytesOpen || cystsOpen
 
   useEffect(() => {
     onStackedOpenChange(stackedOpen)
@@ -46,6 +49,9 @@ export default function ShoulderDescriptionPanel({
         >
           Суставные поверхности
         </button>
+        <button type="button" onClick={() => setOsteophytesOpen(true)} className={buttonClassName}>
+          Остеофиты
+        </button>
         <button type="button" onClick={() => setCystsOpen(true)} className={buttonClassName}>
           Кисты
         </button>
@@ -64,6 +70,10 @@ export default function ShoulderDescriptionPanel({
           onAddText={onAddText}
           onClose={() => setJointSurfacesOpen(false)}
         />
+      )}
+
+      {osteophytesOpen && (
+        <ShoulderOsteophytesModal onAddText={onAddText} onClose={() => setOsteophytesOpen(false)} />
       )}
 
       {cystsOpen && (
