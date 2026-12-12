@@ -99,11 +99,11 @@ const nasalSeptumMarks: SinusMarkOption<NasalSeptumMark>[] = NASAL_SEPTUM_DEVIAT
 // 3 cm outwards from the centre, and the septum is the midline 1 cm below it. A direct view shows the
 // patient's right sinus on the left of the picture, hence the mirrored anchors; the list grows
 // outwards, away from the centre, so the panels of one pair never meet.
-const rightMaxillarySinusPosition = 'top-[calc(50%_+_2cm)] left-[calc(50%_-_3cm)]'
-const leftMaxillarySinusPosition = 'top-[calc(50%_+_2cm)] left-[calc(50%_+_3cm)]'
-const rightFrontalSinusPosition = 'top-[calc(50%_-_4cm)] left-[calc(50%_-_3cm)]'
-const leftFrontalSinusPosition = 'top-[calc(50%_-_4cm)] left-[calc(50%_+_3cm)]'
-const nasalSeptumPosition = 'top-[calc(50%_+_1cm)] left-1/2'
+const rightMaxillarySinusPosition = 'top-[calc(50%_+_1.7cm)] left-[calc(50%_-_4.3cm)]'
+const leftMaxillarySinusPosition = 'top-[calc(50%_+_1.7cm)] left-[calc(50%_+_4.3cm)]'
+const rightFrontalSinusPosition = 'top-[calc(50%_-_6cm)] left-[calc(50%_-_1.8cm)]'
+const leftFrontalSinusPosition = 'top-[calc(50%_-_6cm)] left-[calc(50%_+_1.4cm)]'
+const nasalSeptumPosition = 'top-[calc(50%_+_0.2cm)] left-1/2'
 
 export default function SinusesModal({ onAddText, onClose }: SinusesModalProps): React.JSX.Element {
   const [maxillarySinuses, setMaxillarySinuses] = useState(EMPTY_MAXILLARY_SINUS_MARKS)
