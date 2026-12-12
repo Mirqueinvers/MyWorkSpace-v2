@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import {
-  MAXILLARY_SINUS_DESCRIPTIONS,
-  type MaxillarySinusDescription
-} from './description/maxillary'
-import MarkerSelect from '../../../ui/MarkerSelect'
+import type { MaxillarySinusMark } from './description/maxillary'
+import MaxillarySinusMarker from './MaxillarySinusMarker'
 import sinusesImage from '../../../../assets/sinuses/ppn.jpg'
 
 interface SinusesModalProps {
@@ -22,7 +19,7 @@ const lateralisationMarkClassName =
 
 type MaxillarySinusPoint = 'right' | 'left'
 
-type MaxillarySinusMarks = Record<MaxillarySinusPoint, MaxillarySinusDescription | null>
+type MaxillarySinusMarks = Record<MaxillarySinusPoint, MaxillarySinusMark | null>
 
 const EMPTY_MAXILLARY_SINUS_MARKS: MaxillarySinusMarks = { right: null, left: null }
 
@@ -43,11 +40,8 @@ export default function SinusesModal({ onClose }: SinusesModalProps): React.JSX.
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
 
-  const setMaxillarySinus = (
-    point: MaxillarySinusPoint,
-    description: MaxillarySinusDescription | null
-  ): void => {
-    setMaxillarySinuses((current) => ({ ...current, [point]: description }))
+  const setMaxillarySinus = (point: MaxillarySinusPoint, mark: MaxillarySinusMark | null): void => {
+    setMaxillarySinuses((current) => ({ ...current, [point]: mark }))
   }
 
   return createPortal(
@@ -86,19 +80,17 @@ export default function SinusesModal({ onClose }: SinusesModalProps): React.JSX.
             className="h-full w-full bg-neutral-100 bg-cover bg-center bg-no-repeat"
             style={{ backgroundImage: `url(${sinusesImage})` }}
           />
-          <MarkerSelect
+          <MaxillarySinusMarker
             label="Верхнечелюстная пазуха справа"
-            options={MAXILLARY_SINUS_DESCRIPTIONS}
             value={maxillarySinuses.right}
-            onChange={(description) => setMaxillarySinus('right', description)}
+            onChange={(mark) => setMaxillarySinus('right', mark)}
             className={rightMaxillarySinusPosition}
             align="end"
           />
-          <MarkerSelect
+          <MaxillarySinusMarker
             label="Верхнечелюстная пазуха слева"
-            options={MAXILLARY_SINUS_DESCRIPTIONS}
             value={maxillarySinuses.left}
-            onChange={(description) => setMaxillarySinus('left', description)}
+            onChange={(mark) => setMaxillarySinus('left', mark)}
             className={leftMaxillarySinusPosition}
             align="start"
           />
