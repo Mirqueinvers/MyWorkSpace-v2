@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import ShoulderCystsModal from './ShoulderCystsModal'
 import ShoulderGeneralModal from './ShoulderGeneralModal'
 import ShoulderJointSpaceModal from './ShoulderJointSpaceModal'
 import ShoulderJointSurfacesModal from './ShoulderJointSurfacesModal'
@@ -21,8 +22,9 @@ export default function ShoulderDescriptionPanel({
   const [generalOpen, setGeneralOpen] = useState(false)
   const [jointSpaceOpen, setJointSpaceOpen] = useState(false)
   const [jointSurfacesOpen, setJointSurfacesOpen] = useState(false)
+  const [cystsOpen, setCystsOpen] = useState(false)
 
-  const stackedOpen = generalOpen || jointSpaceOpen || jointSurfacesOpen
+  const stackedOpen = generalOpen || jointSpaceOpen || jointSurfacesOpen || cystsOpen
 
   useEffect(() => {
     onStackedOpenChange(stackedOpen)
@@ -44,6 +46,9 @@ export default function ShoulderDescriptionPanel({
         >
           Суставные поверхности
         </button>
+        <button type="button" onClick={() => setCystsOpen(true)} className={buttonClassName}>
+          Кисты
+        </button>
       </div>
 
       {generalOpen && (
@@ -59,6 +64,10 @@ export default function ShoulderDescriptionPanel({
           onAddText={onAddText}
           onClose={() => setJointSurfacesOpen(false)}
         />
+      )}
+
+      {cystsOpen && (
+        <ShoulderCystsModal onAddText={onAddText} onClose={() => setCystsOpen(false)} />
       )}
     </>
   )
