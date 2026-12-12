@@ -60,7 +60,9 @@ export default function FootDescriptionPanel({
 
       {feetOpen && <FootModal onAddText={onAddText} onClose={() => setFeetOpen(false)} />}
 
-      {calcaneusOpen && <FootCalcaneusModal onClose={() => setCalcaneusOpen(false)} />}
+      {calcaneusOpen && (
+        <FootCalcaneusModal onAddText={onAddText} onClose={() => setCalcaneusOpen(false)} />
+      )}
 
       {longitudinalFlatfootOpen && (
         <FootLongitudinalFlatfootModal
