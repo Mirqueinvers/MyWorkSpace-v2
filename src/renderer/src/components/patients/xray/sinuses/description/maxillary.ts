@@ -44,14 +44,14 @@ const MAXILLARY_SINUS_SIDE_ADJECTIVES: Record<MaxillarySinusSide, string> = {
 const NORMAL_FINDINGS =
   'пневматизация не снижена, слизистая не утолщена, костные стенки не изменены.'
 
-interface CatarrhWording {
+interface MarkWording {
   /** The findings after «Правая/Левая верхнечелюстная пазуха: ». */
   unilateral: string
   /** The whole sentence standing in for two sinuses carrying the same mark. */
   bilateral: string
 }
 
-const CATARRH_WORDINGS: Record<MaxillarySinusCatarrhalForm, CatarrhWording> = {
+const CATARRH_WORDINGS: Record<MaxillarySinusCatarrhalForm, MarkWording> = {
   Обычный: {
     unilateral:
       'обычной формы и размеров, пневматизация неравномерно снижена за счет пристеночного ' +
@@ -74,29 +74,50 @@ const CATARRH_WORDINGS: Record<MaxillarySinusCatarrhalForm, CatarrhWording> = {
   }
 }
 
-const catarrhWording = (mark: MaxillarySinusMark | null): CatarrhWording | null =>
-  mark?.kind === 'Катаральный' ? CATARRH_WORDINGS[mark.form] : null
+const CYST_WORDING: MarkWording = {
+  unilateral:
+    'обычной формы и размеров. В нижних отделах пазухи определяется округлое гомогенное ' +
+    'пристеночное затемнение с четким, ровным, выпуклым верхним контуром. Пневматизация ' +
+    'остальных отделов пазухи не снижена. Костные стенки четкие, ровные.',
+  bilateral:
+    'Верхнечелюстные пазухи: обычной формы и размеров. В нижних отделах обеих верхнечелюстных ' +
+    'пазух определяются округлые гомогенные пристеночные затемнения с четкими, ровными, ' +
+    'выпуклыми верхними контурами. Пневматизация остальных отделов пазух не снижена. Костные ' +
+    'стенки пазух четкие, ровные.'
+}
+
+const markWording = (mark: MaxillarySinusMark | null): MarkWording | null => {
+  if (mark === null) return null
+  switch (mark.kind) {
+    case 'Катаральный':
+      return CATARRH_WORDINGS[mark.form]
+    case 'Киста':
+      return CYST_WORDING
+    case 'Экссудативный':
+      return null
+  }
+}
 
 /** A sinus is worded when nothing is marked on it, or when its mark has a sentence of its own. */
 const isWorded = (mark: MaxillarySinusMark | null): boolean =>
-  mark === null || catarrhWording(mark) !== null
+  mark === null || markWording(mark) !== null
 
 const sinusDescription = (side: MaxillarySinusSide, mark: MaxillarySinusMark | null): string =>
   `${MAXILLARY_SINUS_SIDE_ADJECTIVES[side]} верхнечелюстная пазуха: ` +
-  (catarrhWording(mark)?.unilateral ?? NORMAL_FINDINGS)
+  (markWording(mark)?.unilateral ?? NORMAL_FINDINGS)
 
 /**
  * The description of what is marked, the right sinus first and each sinus on a line of its own. Two
  * sinuses carrying the same mark share one sentence — that is how the findings are usually dictated;
  * otherwise each gets its own, and an unmarked one is described as normal. A mark is written only while
- * it has a wording of its own: otherwise the result stays empty, because a description that silently
- * drops the cyst of the other sinus would read as the whole picture.
+ * it has a wording of its own, the exudate having none yet: otherwise the result stays empty, because a
+ * description that silently drops the exudate of the other sinus would read as the whole picture.
  */
 export function maxillarySinusDescription(marks: MaxillarySinusMarks): string {
   if (!MAXILLARY_SINUS_SIDES.every((side) => isWorded(marks[side]))) return ''
 
-  const right = catarrhWording(marks.right)
-  if (right !== null && right === catarrhWording(marks.left)) return right.bilateral
+  const right = markWording(marks.right)
+  if (right !== null && right === markWording(marks.left)) return right.bilateral
 
   return MAXILLARY_SINUS_SIDES.map((side) => sinusDescription(side, marks[side])).join('\n')
 }
