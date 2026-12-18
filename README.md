@@ -290,16 +290,19 @@ implementation that drifts from the contract does not compile. Channels are name
   (`JOINT_DIAGNOSIS_MODALS` in `jointDiagnosisModals.ts`; the knee joints are the only ones so far,
   so the button is disabled for the rest): a window of the study-detail size split into the right
   and the left knee under the `R` / `L` marks, each half holding two Kellgren–Lawrence groups —
-  «Артроз» and «Артроз пателлофеморального сустава», grades «0» by default, then «I»–«IV» — and two
-  cards of its own: «Эндопротезирование» with the single «Эндопротез» toggle, and «Остеопороз» —
-  «Околосуставной» / «Диффузный», a second click clears it. «Добавить» fills the diagnosis line
+  «Артроз» and «Артроз пателлофеморального сустава», grades «0» by default, then «I»–«IV» — and
+  three cards of its own: «Эндопротезирование» with the single «Эндопротез» toggle, «Девиация» —
+  «Вальгусная» / «Варусная» — and «Остеопороз» — «Околосуставной» / «Диффузный»; a second click
+  clears a card. «Добавить» fills the diagnosis line
   (`knee/diagnosis.ts`): a toggled «Эндопротез» leads with
   «Состояние после тотального эндопротезирования правого» / «левого коленного сустава.» («обоих
   коленных суставов.» when both sides are toggled); then «Рентгенологические признаки» lists every
-  affected arthrosis group as a clause joined by «; » and closed with «(по Kellgren–Lawrence)», and
-  a picked osteoporosis adds «; диффузного остеопороза костей, образующих коленные суставы.»
-  («околосуставного …» for the other option, «правый» / «левый коленный сустав» for a one-sided
-  pick, two clauses when the sides differ) — e.g. «Рентгенологические признаки двухстороннего
+  affected arthrosis group as a clause joined by «; » and closed with «(по Kellgren–Lawrence)»; a
+  picked deviation adds «; варусной деформации правого коленного сустава.» («вальгусной …» for
+  the other option, «коленных суставов» when both knees match); picked osteoporosis adds
+  «; диффузного остеопороза костей, образующих коленные суставы.» («околосуставного …» for the
+  other option, «правый» / «левый коленный сустав» for a one-sided pick, two clauses when the
+  sides differ) — e.g. «Рентгенологические признаки двухстороннего
   гонартроза: справа II стадии, слева I стадии; двухстороннего артроза пателлофеморального
   сустава: справа II стадии, слева III стадии (по Kellgren–Lawrence); диффузного остеопороза
   костей, образующих коленные суставы.». A clause reads «двухстороннего … {N} стадии» for matching

@@ -2,11 +2,13 @@ import { useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   KNEE_ARTHROSIS_GRADES,
+  KNEE_DEVIATION_OPTIONS,
   KNEE_DIAGNOSIS_DEFAULT,
   KNEE_DIAGNOSIS_GROUPS,
   KNEE_OSTEOPOROSIS_OPTIONS,
   kneeDiagnosis,
   type KneeArthrosisGrade,
+  type KneeDeviation,
   type KneeDiagnosis,
   type KneeDiagnosisGroup,
   type KneeOsteoporosis,
@@ -160,6 +162,16 @@ export default function KneeDiagnosisModal({
     }))
   }
 
+  const toggleDeviation = (side: KneeSide, option: KneeDeviation): void => {
+    setDiagnosis((current) => ({
+      ...current,
+      deviation: {
+        ...current.deviation,
+        [side]: current.deviation[side] === option ? null : option
+      }
+    }))
+  }
+
   const toggleOsteoporosis = (side: KneeSide, option: KneeOsteoporosis): void => {
     setDiagnosis((current) => ({
       ...current,
@@ -233,6 +245,12 @@ export default function KneeDiagnosisModal({
                 <EndoprosthesisGroup
                   value={diagnosis.endoprosthesis[side]}
                   onToggle={() => toggleEndoprosthesis(side)}
+                />
+                <OptionGroup
+                  caption="Девиация"
+                  options={KNEE_DEVIATION_OPTIONS}
+                  value={diagnosis.deviation[side]}
+                  onPick={(option) => toggleDeviation(side, option)}
                 />
                 <OptionGroup
                   caption="Остеопороз"
