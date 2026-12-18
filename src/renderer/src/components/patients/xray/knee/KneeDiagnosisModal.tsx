@@ -22,9 +22,9 @@ interface KneeDiagnosisModalProps {
 
 type KneeSide = keyof KneeSideGrades
 
-const SIDE_SECTIONS: readonly { side: KneeSide; title: string }[] = [
-  { side: 'right', title: 'Правый коленный сустав' },
-  { side: 'left', title: 'Левый коленный сустав' }
+const SIDE_SECTIONS: readonly { side: KneeSide; mark: string; title: string }[] = [
+  { side: 'right', mark: 'R', title: 'Правый коленный сустав' },
+  { side: 'left', mark: 'L', title: 'Левый коленный сустав' }
 ]
 
 const GROUP_CAPTIONS: Record<KneeDiagnosisGroup, string> = {
@@ -42,22 +42,19 @@ const addButtonClassName =
   'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300'
 
 const lateralisationMarkClassName =
-  'pointer-events-none absolute top-3 z-10 flex h-12 w-12 items-center justify-center text-2xl ' +
-  'leading-none font-semibold text-neutral-400'
+  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-neutral-100 text-sm ' +
+  'leading-none font-semibold text-neutral-500'
 
 const choiceButtonClassName = (isPicked: boolean): string =>
-  'min-w-0 flex-1 cursor-pointer rounded-md border px-2 py-1 text-xs leading-none whitespace-nowrap ' +
+  'min-w-0 flex-1 cursor-pointer rounded-md border px-2 py-1.5 text-sm leading-none whitespace-nowrap ' +
   'transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 ' +
   'focus-visible:ring-sky-300 ' +
   (isPicked
     ? 'border-transparent bg-sky-700 font-medium text-white'
     : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400 hover:text-neutral-900')
 
-const groupCardClassName =
-  'flex w-full flex-col gap-1.5 rounded-lg border border-neutral-200 bg-white p-3 ' +
-  'shadow-lg shadow-neutral-900/10'
-
-const groupCaptionClassName = 'text-[0.62rem] leading-none text-neutral-500'
+const groupRowClassName = 'flex flex-col gap-1.5 py-3.5'
+const groupCaptionClassName = 'text-xs font-medium text-neutral-600'
 
 interface OptionGroupProps<T extends string> {
   caption: string
@@ -75,7 +72,7 @@ function OptionGroup<T extends string>({
   const captionId = useId()
 
   return (
-    <div role="group" aria-labelledby={captionId} className={groupCardClassName}>
+    <div role="group" aria-labelledby={captionId} className={groupRowClassName}>
       <span id={captionId} className={groupCaptionClassName}>
         {caption}
       </span>
@@ -108,7 +105,7 @@ function EndoprosthesisGroup({ value, onToggle }: EndoprosthesisGroupProps): Rea
   const captionId = useId()
 
   return (
-    <div role="group" aria-labelledby={captionId} className={groupCardClassName}>
+    <div role="group" aria-labelledby={captionId} className={groupRowClassName}>
       <span id={captionId} className={groupCaptionClassName}>
         Эндопротезирование
       </span>
@@ -194,16 +191,19 @@ export default function KneeDiagnosisModal({
       aria-label="Заключение: коленные суставы"
       className="fixed inset-0 z-[60] flex items-center justify-center bg-neutral-900/40 p-4"
     >
-      <div className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
+      <div className="flex max-h-full w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
         <header className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
           <button
             type="button"
             aria-label="Добавить заключение в поле ввода"
             onClick={addDiagnosis}
-            className={`mr-auto ${addButtonClassName}`}
+            className={addButtonClassName}
           >
             Добавить
           </button>
+          <h3 className="mr-auto text-xs font-semibold tracking-wide text-neutral-800">
+            Заключение: коленные суставы
+          </h3>
           <button
             type="button"
             aria-label="Закрыть"
@@ -215,24 +215,23 @@ export default function KneeDiagnosisModal({
           </button>
         </header>
 
-        <div className="relative flex min-h-0 flex-1">
-          <span aria-hidden="true" className={`${lateralisationMarkClassName} left-3`}>
-            R
-          </span>
-          <span aria-hidden="true" className={`${lateralisationMarkClassName} right-3`}>
-            L
-          </span>
-
-          {SIDE_SECTIONS.map(({ side, title }, index) => (
+        <div className="flex min-h-0 flex-1">
+          {SIDE_SECTIONS.map(({ side, mark, title }, index) => (
             <section
               key={side}
               aria-label={title}
               className={
-                'no-scrollbar flex min-h-0 w-1/2 flex-col overflow-y-auto px-4 pt-16 pb-4' +
-                (index === 0 ? '' : ' border-l border-neutral-100')
+                'flex min-h-0 w-1/2 flex-col' + (index === 0 ? '' : ' border-l border-neutral-100')
               }
             >
-              <div className="mx-auto flex w-full max-w-xs flex-col gap-3">
+              <div className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
+                <span aria-hidden="true" className={lateralisationMarkClassName}>
+                  {mark}
+                </span>
+                <h4 className="text-sm font-medium text-neutral-900">{title}</h4>
+              </div>
+
+              <div className="no-scrollbar flex min-h-0 flex-1 flex-col divide-y divide-neutral-100 overflow-y-auto px-4">
                 {KNEE_DIAGNOSIS_GROUPS.map((group) => (
                   <OptionGroup
                     key={group}

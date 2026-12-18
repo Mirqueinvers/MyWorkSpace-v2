@@ -288,12 +288,13 @@ implementation that drifts from the contract does not compile. Channels are name
   `components/patients/xray/knee/`; the phrases themselves — in its `description/` folder.
 - The **«Заключение»** button of the study-detail window opens the diagnosis window of the area
   (`JOINT_DIAGNOSIS_MODALS` in `jointDiagnosisModals.ts`; the knee joints are the only ones so far,
-  so the button is disabled for the rest): a window of the study-detail size split into the right
-  and the left knee under the `R` / `L` marks, each half holding two Kellgren–Lawrence groups —
-  «Артроз» and «Артроз пателлофеморального сустава», grades «0» by default, then «I»–«IV» — and
-  three cards of its own: «Эндопротезирование» with the single «Эндопротез» toggle, «Девиация» —
-  «Вальгусная» / «Варусная» — and «Остеопороз» — «Околосуставной» / «Диффузный»; a second click
-  clears a card. «Добавить» fills the diagnosis line
+  so the button is disabled for the rest): a compact window split into two halves — the right and
+  the left knee, each headed by its `R` / `L` badge and the joint name — each half listing its
+  choice groups under thin dividers: two Kellgren–Lawrence groups — «Артроз» and «Артроз
+  пателлофеморального сустава», grades «0» by default, then «I»–«IV» — then three more:
+  «Эндопротезирование» with the single «Эндопротез» toggle, «Девиация» — «Вальгусная» /
+  «Варусная» — and «Остеопороз» — «Околосуставной» / «Диффузный»; a second click clears a pick.
+  «Добавить» fills the diagnosis line
   (`knee/diagnosis.ts`): a toggled «Эндопротез» leads with
   «Состояние после тотального эндопротезирования правого» / «левого коленного сустава.» («обоих
   коленных суставов.» when both sides are toggled); then «Рентгенологические признаки» lists every
