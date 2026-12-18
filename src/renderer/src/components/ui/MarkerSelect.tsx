@@ -342,9 +342,13 @@ interface MarkerGroupSelectProps<T> {
   verticalAlign?: 'start' | 'end'
 }
 
-/** The caption is one line at a fixed height, as in HandJointMarker — a wrapped one would clip. */
+/**
+ * The caption is one line at a fixed height, as in HandJointMarker — a wrapped one would clip. It
+ * sits on a band darker than the rows' hover, so the heading stands apart from the list at a glance.
+ */
 const groupCaptionClassName =
-  'block h-5 truncate px-2.5 text-[0.62rem] leading-[1.25rem] text-neutral-500'
+  'block h-5 truncate bg-neutral-200 px-2.5 text-[0.62rem] leading-[1.25rem] font-semibold ' +
+  'tracking-wide text-neutral-700 uppercase'
 
 /**
  * The same marker over a picture as MarkerSelect, but its panel holds several captioned lists — the
