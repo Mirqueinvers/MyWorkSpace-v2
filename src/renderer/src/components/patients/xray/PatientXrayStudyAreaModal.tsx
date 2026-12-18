@@ -116,20 +116,6 @@ function nestedOptionsFor(area: StudyAreaLabel, option: string): readonly string
   return STUDY_AREA_NESTED_OPTIONS[area]?.[option] ?? []
 }
 
-function filterStudyAreas(query: string): readonly StudyAreaLabel[] {
-  const needle = query.trim().toLocaleLowerCase('ru')
-  if (needle.length === 0) return STUDY_AREA_PLACEHOLDERS
-
-  // The spine areas are hidden behind their group, but searching by name still finds them.
-  return [...STUDY_AREA_PLACEHOLDERS, ...SPINE_AREA_LABELS].filter((label) =>
-    label.toLocaleLowerCase('ru').includes(needle)
-  )
-}
-
-const searchInputClassName =
-  'w-full rounded-md border border-neutral-300 bg-white px-2.5 py-1.5 text-sm text-neutral-900 ' +
-  'outline-none transition-colors duration-100 placeholder:text-neutral-400 focus:border-neutral-500'
-
 const choiceButtonClassName =
   'flex items-center justify-center rounded-md border border-neutral-300 bg-white px-3 py-2 ' +
   'text-center text-sm font-medium text-neutral-700 outline-none transition-colors duration-100 ' +
@@ -192,7 +178,6 @@ export default function PatientXrayStudyAreaModal({
   onClose,
   onSubOptionSelect
 }: PatientXrayStudyAreaModalProps): React.JSX.Element {
-  const [query, setQuery] = useState('')
   /** Open group — its areas replaced the top-level list; null while that list is on screen. */
   const [activeGroup, setActiveGroup] = useState<StudyAreaLabel | null>(null)
   /** Open area — its projections replaced the list of areas; null while a list is on screen. */
@@ -208,7 +193,7 @@ export default function PatientXrayStudyAreaModal({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
 
-  const areas = activeGroup === null ? filterStudyAreas(query) : groupOptionsFor(activeGroup)
+  const areas = activeGroup === null ? STUDY_AREA_PLACEHOLDERS : groupOptionsFor(activeGroup)
   const subOptions = activeArea === null ? [] : subOptionsFor(activeArea)
   const nestedOptions =
     activeArea === null || activeOption === null ? [] : nestedOptionsFor(activeArea, activeOption)
@@ -243,21 +228,9 @@ export default function PatientXrayStudyAreaModal({
     else setActiveGroup(null)
   }
 
-  const search = (value: string): void => {
-    setQuery(value)
-    setActiveGroup(null)
-    setActiveArea(null)
-    setActiveOption(null)
-  }
-
   let levelContent: React.JSX.Element
   if (activeArea === null) {
-    levelContent =
-      areas.length === 0 ? (
-        <p className="text-sm italic text-neutral-400">Ничего не найдено.</p>
-      ) : (
-        <ChoiceGrid options={areas} onSelect={selectArea} />
-      )
+    levelContent = <ChoiceGrid options={areas} onSelect={selectArea} />
   } else if (activeOption === null) {
     levelContent = <ChoiceGrid options={subOptions} onSelect={selectSubOption} />
   } else {
@@ -274,7 +247,7 @@ export default function PatientXrayStudyAreaModal({
       aria-label="Область исследования"
       className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4"
     >
-      <div className="flex h-[36.25rem] max-h-full w-full max-w-[41.6rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
+      <div className="flex max-h-full w-full max-w-[30rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
         <header className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
           {backTarget !== null && (
             <button
@@ -300,23 +273,11 @@ export default function PatientXrayStudyAreaModal({
           </button>
         </header>
 
-        <div className="shrink-0 border-b border-neutral-100 px-4 py-3">
-          <input
-            type="text"
-            value={query}
-            autoFocus
-            placeholder="Поиск"
-            aria-label="Поиск области исследования"
-            onChange={(event) => search(event.target.value)}
-            className={searchInputClassName}
-          />
-        </div>
-
-        {/* The picture is portrait and the area is wider, so it is contained rather than covered: a
-            covered one would cut the head and the feet off. The backdrop repeats the picture's own
-            dark edges, so the margins the contain leaves blend into it. */}
+        {/* The box carries the picture's own 3:4 (480 × 640), so the image fills it edge to edge and
+            the modal is exactly the picture plus its header. On a window too short for that,
+            `max-h-full` squeezes the box and `bg-contain` keeps the whole figure visible. */}
         <div
-          className="no-scrollbar min-h-0 flex-1 overflow-y-auto bg-[#080f16] bg-contain bg-center bg-no-repeat px-4 py-3"
+          className="no-scrollbar aspect-[3/4] min-h-0 w-full overflow-y-auto bg-[#080f16] bg-contain bg-center bg-no-repeat px-4 py-3"
           style={{ backgroundImage: `url(${fullbodyImage})` }}
         >
           {levelContent}
