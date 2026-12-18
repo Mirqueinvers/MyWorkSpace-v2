@@ -2,14 +2,14 @@ import { useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   KNEE_ARTHROSIS_GRADES,
-  KNEE_DIAGNOSIS_DEFAULT_GRADES,
+  KNEE_DIAGNOSIS_DEFAULT,
   KNEE_DIAGNOSIS_GROUPS,
-  kneeArthrosisDiagnosis,
+  kneeDiagnosis,
   type KneeArthrosisGrade,
-  type KneeDiagnosisGrades,
+  type KneeDiagnosis,
   type KneeDiagnosisGroup,
   type KneeSideGrades
-} from './description/arthrosis'
+} from './diagnosis'
 
 interface KneeDiagnosisModalProps {
   onSetDiagnosis: (text: string) => void
@@ -49,6 +49,12 @@ const choiceButtonClassName = (isPicked: boolean): string =>
     ? 'border-transparent bg-sky-700 font-medium text-white'
     : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400 hover:text-neutral-900')
 
+const groupCardClassName =
+  'flex w-full flex-col gap-1.5 rounded-lg border border-neutral-200 bg-white p-3 ' +
+  'shadow-lg shadow-neutral-900/10'
+
+const groupCaptionClassName = 'text-[0.62rem] leading-none text-neutral-500'
+
 interface GradeGroupProps {
   caption: string
   value: KneeArthrosisGrade
@@ -59,12 +65,8 @@ function GradeGroup({ caption, value, onPick }: GradeGroupProps): React.JSX.Elem
   const captionId = useId()
 
   return (
-    <div
-      role="group"
-      aria-labelledby={captionId}
-      className="flex w-full flex-col gap-1.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-lg shadow-neutral-900/10"
-    >
-      <span id={captionId} className="text-[0.62rem] leading-none text-neutral-500">
+    <div role="group" aria-labelledby={captionId} className={groupCardClassName}>
+      <span id={captionId} className={groupCaptionClassName}>
         {caption}
       </span>
       <div className="flex gap-1">
@@ -87,11 +89,38 @@ function GradeGroup({ caption, value, onPick }: GradeGroupProps): React.JSX.Elem
   )
 }
 
+interface EndoprosthesisGroupProps {
+  value: boolean
+  onToggle: () => void
+}
+
+function EndoprosthesisGroup({ value, onToggle }: EndoprosthesisGroupProps): React.JSX.Element {
+  const captionId = useId()
+
+  return (
+    <div role="group" aria-labelledby={captionId} className={groupCardClassName}>
+      <span id={captionId} className={groupCaptionClassName}>
+        Эндопротезирование
+      </span>
+      <div className="flex gap-1">
+        <button
+          type="button"
+          aria-pressed={value}
+          onClick={onToggle}
+          className={choiceButtonClassName(value)}
+        >
+          Эндопротез
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export default function KneeDiagnosisModal({
   onSetDiagnosis,
   onClose
 }: KneeDiagnosisModalProps): React.JSX.Element {
-  const [grades, setGrades] = useState<KneeDiagnosisGrades>(KNEE_DIAGNOSIS_DEFAULT_GRADES)
+  const [diagnosis, setDiagnosis] = useState<KneeDiagnosis>(KNEE_DIAGNOSIS_DEFAULT)
 
   // Escape closes the window; the detail window under it steps aside while this one is open.
   useEffect(() => {
@@ -107,14 +136,24 @@ export default function KneeDiagnosisModal({
     side: KneeSide,
     grade: KneeArthrosisGrade
   ): void => {
-    setGrades((current) => ({
+    setDiagnosis((current) => ({
       ...current,
-      [group]: { ...current[group], [side]: grade }
+      grades: {
+        ...current.grades,
+        [group]: { ...current.grades[group], [side]: grade }
+      }
+    }))
+  }
+
+  const toggleEndoprosthesis = (side: KneeSide): void => {
+    setDiagnosis((current) => ({
+      ...current,
+      endoprosthesis: { ...current.endoprosthesis, [side]: !current.endoprosthesis[side] }
     }))
   }
 
   const addDiagnosis = (): void => {
-    onSetDiagnosis(kneeArthrosisDiagnosis(grades))
+    onSetDiagnosis(kneeDiagnosis(diagnosis))
     onClose()
   }
 
@@ -168,10 +207,14 @@ export default function KneeDiagnosisModal({
                   <GradeGroup
                     key={group}
                     caption={GROUP_CAPTIONS[group]}
-                    value={grades[group][side]}
+                    value={diagnosis.grades[group][side]}
                     onPick={(grade) => pickGrade(group, side, grade)}
                   />
                 ))}
+                <EndoprosthesisGroup
+                  value={diagnosis.endoprosthesis[side]}
+                  onToggle={() => toggleEndoprosthesis(side)}
+                />
               </div>
             </section>
           ))}

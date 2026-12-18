@@ -7,6 +7,11 @@ export interface KneeSideGrades {
   left: KneeArthrosisGrade
 }
 
+export interface KneeSideFlags {
+  right: boolean
+  left: boolean
+}
+
 export type KneeDiagnosisGroup = 'gonarthrosis' | 'patellofemoral'
 
 export const KNEE_DIAGNOSIS_GROUPS: readonly KneeDiagnosisGroup[] = [
@@ -16,9 +21,17 @@ export const KNEE_DIAGNOSIS_GROUPS: readonly KneeDiagnosisGroup[] = [
 
 export type KneeDiagnosisGrades = Record<KneeDiagnosisGroup, KneeSideGrades>
 
-export const KNEE_DIAGNOSIS_DEFAULT_GRADES: KneeDiagnosisGrades = {
-  gonarthrosis: { right: '0', left: '0' },
-  patellofemoral: { right: '0', left: '0' }
+export interface KneeDiagnosis {
+  grades: KneeDiagnosisGrades
+  endoprosthesis: KneeSideFlags
+}
+
+export const KNEE_DIAGNOSIS_DEFAULT: KneeDiagnosis = {
+  grades: {
+    gonarthrosis: { right: '0', left: '0' },
+    patellofemoral: { right: '0', left: '0' }
+  },
+  endoprosthesis: { right: false, left: false }
 }
 
 export const KNEE_ARTHROSIS_NORMAL_DIAGNOSIS =
@@ -38,7 +51,7 @@ const groupClause = (name: string, { right, left }: KneeSideGrades): string | nu
   return `двухстороннего ${name}: справа ${right} стадии, слева ${left} стадии`
 }
 
-export const kneeArthrosisDiagnosis = (grades: KneeDiagnosisGrades): string => {
+const arthrosisSentence = (grades: KneeDiagnosisGrades): string => {
   const clauses = KNEE_DIAGNOSIS_GROUPS.map((group) =>
     groupClause(GROUP_NAMES[group], grades[group])
   ).filter((clause): clause is string => clause !== null)
@@ -46,4 +59,20 @@ export const kneeArthrosisDiagnosis = (grades: KneeDiagnosisGrades): string => {
   if (clauses.length === 0) return KNEE_ARTHROSIS_NORMAL_DIAGNOSIS
 
   return `Рентгенологические признаки ${clauses.join('; ')} (по Kellgren–Lawrence).`
+}
+
+const endoprosthesisSentence = ({ right, left }: KneeSideFlags): string | null => {
+  if (right && left) return 'Состояние после тотального эндопротезирования обоих коленных суставов.'
+  if (right) return 'Состояние после тотального эндопротезирования правого коленного сустава.'
+  if (left) return 'Состояние после тотального эндопротезирования левого коленного сустава.'
+
+  return null
+}
+
+export const kneeDiagnosis = ({ grades, endoprosthesis }: KneeDiagnosis): string => {
+  const endoprosthesisText = endoprosthesisSentence(endoprosthesis)
+
+  return endoprosthesisText === null
+    ? arthrosisSentence(grades)
+    : `${endoprosthesisText} ${arthrosisSentence(grades)}`
 }
