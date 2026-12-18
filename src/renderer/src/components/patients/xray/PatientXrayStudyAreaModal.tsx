@@ -247,7 +247,7 @@ export default function PatientXrayStudyAreaModal({
       aria-label="Область исследования"
       className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4"
     >
-      <div className="flex max-h-full w-full max-w-[30rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
+      <div className="flex max-h-full w-full max-w-[42rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
         <header className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
           {backTarget !== null && (
             <button
