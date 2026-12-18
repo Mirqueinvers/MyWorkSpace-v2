@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { studyDescriptionDraft } from './xray'
 import { JOINT_DESCRIPTION_PANELS } from './jointDescriptionPanels'
+import { JOINT_DIAGNOSIS_MODALS } from './jointDiagnosisModals'
 
 interface PatientXrayStudyDetailModalProps {
   areaLabel: string
@@ -19,7 +20,7 @@ const diagnosisRowClassName = 'flex h-[4.25rem] shrink-0 items-stretch gap-3'
 const conclusionButtonClassName =
   'shrink-0 rounded-md bg-emerald-700 px-4 text-sm font-medium text-white outline-none ' +
   'transition-colors duration-100 hover:bg-emerald-800 focus-visible:ring-2 ' +
-  'focus-visible:ring-emerald-300'
+  'focus-visible:ring-emerald-300 disabled:cursor-default disabled:bg-neutral-300'
 
 const closeButtonClassName =
   'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-sm leading-none ' +
@@ -31,7 +32,9 @@ export default function PatientXrayStudyDetailModal({
   subOptionLabel,
   onClose
 }: PatientXrayStudyDetailModalProps): React.JSX.Element {
-  const [stackedOpen, setStackedOpen] = useState(false)
+  const [panelStackedOpen, setPanelStackedOpen] = useState(false)
+  const [diagnosisOpen, setDiagnosisOpen] = useState(false)
+  const stackedOpen = panelStackedOpen || diagnosisOpen
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -55,62 +58,76 @@ export default function PatientXrayStudyDetailModal({
   }
 
   const JointDescriptionPanel = JOINT_DESCRIPTION_PANELS[areaLabel]
+  const JointDiagnosisModal = JOINT_DIAGNOSIS_MODALS[areaLabel]
 
   return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Исследование: ${areaLabel} — ${subOptionLabel}`}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4"
-    >
-      <div className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
-        <header className="flex shrink-0 items-center border-b border-neutral-100 px-4 py-2.5">
-          <button
-            type="button"
-            aria-label="Закрыть"
-            title="Закрыть"
-            onClick={onClose}
-            className={`ml-auto ${closeButtonClassName}`}
-          >
-            ✕
-          </button>
-        </header>
+    <>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Исследование: ${areaLabel} — ${subOptionLabel}`}
+        className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4"
+      >
+        <div className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
+          <header className="flex shrink-0 items-center border-b border-neutral-100 px-4 py-2.5">
+            <button
+              type="button"
+              aria-label="Закрыть"
+              title="Закрыть"
+              onClick={onClose}
+              className={`ml-auto ${closeButtonClassName}`}
+            >
+              ✕
+            </button>
+          </header>
 
-        <div className="grid min-h-0 flex-1 grid-cols-4">
-          <div className="col-span-3 flex min-h-0 flex-col gap-3 p-4">
-            <textarea
-              autoFocus
-              aria-label="Текстовое поле"
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              className={`${fieldClassName} min-h-0 flex-1 resize-none`}
-            />
-            <div className={diagnosisRowClassName}>
+          <div className="grid min-h-0 flex-1 grid-cols-4">
+            <div className="col-span-3 flex min-h-0 flex-col gap-3 p-4">
               <textarea
-                aria-label="Поле ввода"
-                value={diagnosis}
-                onChange={(event) => setDiagnosis(event.target.value)}
-                className={`${fieldClassName} min-h-0 min-w-0 flex-1 resize-none`}
+                autoFocus
+                aria-label="Текстовое поле"
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                className={`${fieldClassName} min-h-0 flex-1 resize-none`}
               />
-              {/* Placeholder: the conclusion flow is not wired up yet. */}
-              <button type="button" className={conclusionButtonClassName}>
-                Заключение
-              </button>
+              <div className={diagnosisRowClassName}>
+                <textarea
+                  aria-label="Поле ввода"
+                  value={diagnosis}
+                  onChange={(event) => setDiagnosis(event.target.value)}
+                  className={`${fieldClassName} min-h-0 min-w-0 flex-1 resize-none`}
+                />
+                <button
+                  type="button"
+                  disabled={JointDiagnosisModal === undefined}
+                  onClick={() => setDiagnosisOpen(true)}
+                  className={conclusionButtonClassName}
+                >
+                  Заключение
+                </button>
+              </div>
             </div>
-          </div>
 
-          <div className="col-span-1 border-l border-neutral-100 p-4">
-            {JointDescriptionPanel !== undefined && (
-              <JointDescriptionPanel
-                onAddText={appendDescription}
-                onSetDiagnosis={setDiagnosis}
-                onStackedOpenChange={setStackedOpen}
-              />
-            )}
+            <div className="col-span-1 border-l border-neutral-100 p-4">
+              {JointDescriptionPanel !== undefined && (
+                <JointDescriptionPanel
+                  onAddText={appendDescription}
+                  onSetDiagnosis={setDiagnosis}
+                  onStackedOpenChange={setPanelStackedOpen}
+                />
+              )}
+            </div>
           </div>
         </div>
       </div>
-    </div>,
+
+      {diagnosisOpen && JointDiagnosisModal !== undefined && (
+        <JointDiagnosisModal
+          onSetDiagnosis={setDiagnosis}
+          onClose={() => setDiagnosisOpen(false)}
+        />
+      )}
+    </>,
     document.body
   )
 }
