@@ -289,8 +289,8 @@ implementation that drifts from the contract does not compile. Channels are name
 - The **«Заключение»** button of the study-detail window opens the diagnosis window of the area
   (`JOINT_DIAGNOSIS_MODALS` in `jointDiagnosisModals.ts`; the knee joints are the only ones so far,
   so the button is disabled for the rest): a compact window split into two halves — the right and
-  the left knee, each headed by its `R` / `L` badge and the joint name — each half listing its
-  choice groups under thin dividers: two Kellgren–Lawrence groups — «Артроз» and «Артроз
+  the left knee, each headed by a centered `R` / `L` badge — each half listing its choice groups
+  under thin dividers: two Kellgren–Lawrence groups — «Артроз» and «Артроз
   пателлофеморального сустава», grades «0» by default, then «I»–«IV» — then three more:
   «Эндопротезирование» with the single «Эндопротез» toggle, «Девиация» — «Вальгусная» /
   «Варусная» — and «Остеопороз» — «Околосуставной» / «Диффузный»; a second click clears a pick.

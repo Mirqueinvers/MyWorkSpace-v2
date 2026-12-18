@@ -197,13 +197,10 @@ export default function KneeDiagnosisModal({
             type="button"
             aria-label="Добавить заключение в поле ввода"
             onClick={addDiagnosis}
-            className={addButtonClassName}
+            className={`mr-auto ${addButtonClassName}`}
           >
             Добавить
           </button>
-          <h3 className="mr-auto text-xs font-semibold tracking-wide text-neutral-800">
-            Заключение: коленные суставы
-          </h3>
           <button
             type="button"
             aria-label="Закрыть"
@@ -224,11 +221,10 @@ export default function KneeDiagnosisModal({
                 'flex min-h-0 w-1/2 flex-col' + (index === 0 ? '' : ' border-l border-neutral-100')
               }
             >
-              <div className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
+              <div className="flex shrink-0 justify-center border-b border-neutral-100 px-4 py-2.5">
                 <span aria-hidden="true" className={lateralisationMarkClassName}>
                   {mark}
                 </span>
-                <h4 className="text-sm font-medium text-neutral-900">{title}</h4>
               </div>
 
               <div className="no-scrollbar flex min-h-0 flex-1 flex-col divide-y divide-neutral-100 overflow-y-auto px-4">
