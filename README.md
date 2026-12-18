@@ -287,9 +287,10 @@ implementation that drifts from the contract does not compile. Channels are name
   Stacking order and what closes what are documented next to the components in
   `components/patients/xray/knee/`; the phrases themselves — in its `description/` folder.
 - The **«Заключение»** button of the study-detail window opens the diagnosis window of the area
-  (`JOINT_DIAGNOSIS_MODALS` in `jointDiagnosisModals.ts`; the knee joints are the only ones so far,
-  so the button is disabled for the rest): a compact window split into two halves — the right and
-  the left knee, each headed by a centered `R` / `L` badge — each half listing its choice groups
+  (`JOINT_DIAGNOSIS_MODALS` in `jointDiagnosisModals.ts`; only the knee and the hip joints have
+  one so far, so the button is disabled for the rest): a compact window split into two halves —
+  the right and the left joint, each headed by a centered `R` / `L` badge — each half listing its
+  choice groups
   under thin dividers: two Kellgren–Lawrence groups — «Артроз» and «Артроз
   пателлофеморального сустава», grades «0» by default, then «I»–«IV» — then three more:
   «Эндопротезирование» with the single «Эндопротез» toggle, «Девиация» — «Вальгусная» /
@@ -309,7 +310,10 @@ implementation that drifts from the contract does not compile. Channels are name
   костей, образующих коленные суставы.». A clause reads «двухстороннего … {N} стадии» for matching
   grades, «правостороннего» / «левостороннего» for one knee, «справа … , слева …» for different
   grades; with nothing picked at all it is «Рентгенологических признаков патологических изменений
-  коленных суставов не выявлено.».
+  коленных суставов не выявлено.». The hip-joints window (`hip/diagnosis.ts`) repeats it without
+  the patellofemoral group and the «Девиация» group — only «Артроз» (коксартроз),
+  «Эндопротезирование» and «Остеопороз» — and names «тазобедренный сустав» /
+  «тазобедренные суставы» instead.
 - An empty section tells two cases apart: an empty table (no transfer yet — a placeholder with the
   `npm run db:import` command) and "this patient has no studies", via `xray:count`.
 

@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import HipDiagnosisModal from './hip/HipDiagnosisModal'
 import KneeDiagnosisModal from './knee/KneeDiagnosisModal'
 
 export interface JointDiagnosisModalProps {
@@ -9,5 +10,6 @@ export interface JointDiagnosisModalProps {
 export const JOINT_DIAGNOSIS_MODALS: Readonly<
   Partial<Record<string, ComponentType<JointDiagnosisModalProps>>>
 > = {
-  'Коленных суставов': KneeDiagnosisModal
+  'Коленных суставов': KneeDiagnosisModal,
+  'Тазобедренных суставов': HipDiagnosisModal
 }
