@@ -33,8 +33,14 @@ const panelHeight = (optionCount: number): string =>
  * the wrapper is lifted as well while the panel is open (see its comment), which is what puts it
  * above the other panels.
  */
-const panelClassName = (open: boolean, align: 'start' | 'end', size: MarkerSize): string =>
-  'absolute top-0 z-10 overflow-hidden border py-1 ' +
+const panelClassName = (
+  open: boolean,
+  align: 'start' | 'end',
+  verticalAlign: 'start' | 'end',
+  size: MarkerSize
+): string =>
+  'absolute z-10 overflow-hidden border py-1 ' +
+  (verticalAlign === 'start' ? 'top-0 ' : 'bottom-0 ') +
   // Not `ease-out`: it front-loads the motion, and across ~170 px of growth the first frames would
   // jump 20–30 px at a time, which is exactly what reads as a stutter. This curve starts calmly and
   // keeps the peak speed in the middle. 200 ms is the shortest duration where the steps of a layout
@@ -177,6 +183,12 @@ interface MarkerSelectProps<T extends string> {
    * off the edge of a narrow window.
    */
   align?: 'start' | 'end'
+  /**
+   * Which way the panel grows vertically: `start` keeps its top edge on the marker's top edge and
+   * stretches down, `end` anchors by the bottom edge and stretches up. A marker close to the bottom
+   * of a clipping window has to open upwards or its list is cut off.
+   */
+  verticalAlign?: 'start' | 'end'
 }
 
 /**
@@ -207,7 +219,8 @@ export default function MarkerSelect<T extends string>({
   value,
   onChange,
   className = '',
-  align = 'start'
+  align = 'start',
+  verticalAlign = 'start'
 }: MarkerSelectProps<T>): React.JSX.Element {
   return (
     <MarkerFrame
@@ -228,7 +241,7 @@ export default function MarkerSelect<T extends string>({
           aria-label={label}
           aria-hidden={!open}
           inert={!open}
-          className={panelClassName(open, align, 'default')}
+          className={panelClassName(open, align, verticalAlign, 'default')}
           style={{
             width: open ? undefined : MARKER_SIZE.default.width,
             height: open ? panelHeight(options.length) : MARKER_SIZE.default.height

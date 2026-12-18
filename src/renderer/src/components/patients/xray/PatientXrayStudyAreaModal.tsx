@@ -72,6 +72,8 @@ interface StudyAreaMarker {
   label: string
   /** Anchor on the picture, in the picture's own percentages: `top-… left-…`. */
   position: string
+  /** `end` opens the list upwards — for the markers whose list would run off the modal's bottom. */
+  verticalAlign?: 'start' | 'end'
   options: readonly string[]
 }
 
@@ -146,18 +148,21 @@ const STUDY_AREA_MARKERS: readonly StudyAreaMarker[] = [
     area: 'Голеностопных суставов',
     label: 'Голеностопные суставы',
     position: 'top-[89.5%] left-[44.5%]',
+    verticalAlign: 'end',
     options: STUDY_AREA_SUB_OPTIONS['Голеностопных суставов']
   },
   {
     area: 'Стоп',
     label: 'Стопы',
     position: 'top-[94%] left-[43.5%]',
+    verticalAlign: 'end',
     options: STUDY_AREA_SUB_OPTIONS['Стоп']
   },
   {
     area: 'Стоп',
     label: 'Пяточные кости',
     position: 'top-[74.78%] left-[10.85%]',
+    verticalAlign: 'end',
     options: CALCANEUS_OPTIONS
   }
 ]
@@ -206,7 +211,7 @@ export default function PatientXrayStudyAreaModal({
           className="relative aspect-[3/4] min-h-0 w-full bg-[#080f16] bg-contain bg-center bg-no-repeat"
           style={{ backgroundImage: `url(${fullbodyImage})` }}
         >
-          {STUDY_AREA_MARKERS.map(({ area, label, position, options }) => (
+          {STUDY_AREA_MARKERS.map(({ area, label, position, verticalAlign, options }) => (
             <MarkerSelect
               key={label}
               label={label}
@@ -216,6 +221,7 @@ export default function PatientXrayStudyAreaModal({
                 if (option !== null) onSubOptionSelect(area, option)
               }}
               className={position}
+              verticalAlign={verticalAlign}
             />
           ))}
         </div>
