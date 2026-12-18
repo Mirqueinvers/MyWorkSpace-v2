@@ -21,9 +21,19 @@ export const KNEE_DIAGNOSIS_GROUPS: readonly KneeDiagnosisGroup[] = [
 
 export type KneeDiagnosisGrades = Record<KneeDiagnosisGroup, KneeSideGrades>
 
+export const KNEE_OSTEOPOROSIS_OPTIONS = ['Околосуставной', 'Диффузный'] as const
+
+export type KneeOsteoporosis = (typeof KNEE_OSTEOPOROSIS_OPTIONS)[number]
+
+export interface KneeSideOsteoporosis {
+  right: KneeOsteoporosis | null
+  left: KneeOsteoporosis | null
+}
+
 export interface KneeDiagnosis {
   grades: KneeDiagnosisGrades
   endoprosthesis: KneeSideFlags
+  osteoporosis: KneeSideOsteoporosis
 }
 
 export const KNEE_DIAGNOSIS_DEFAULT: KneeDiagnosis = {
@@ -31,7 +41,8 @@ export const KNEE_DIAGNOSIS_DEFAULT: KneeDiagnosis = {
     gonarthrosis: { right: '0', left: '0' },
     patellofemoral: { right: '0', left: '0' }
   },
-  endoprosthesis: { right: false, left: false }
+  endoprosthesis: { right: false, left: false },
+  osteoporosis: { right: null, left: null }
 }
 
 export const KNEE_ARTHROSIS_NORMAL_DIAGNOSIS =
@@ -40,6 +51,33 @@ export const KNEE_ARTHROSIS_NORMAL_DIAGNOSIS =
 const GROUP_NAMES: Record<KneeDiagnosisGroup, string> = {
   gonarthrosis: 'гонартроза',
   patellofemoral: 'артроза пателлофеморального сустава'
+}
+
+const OSTEOPOROSIS_PHRASES: Record<KneeOsteoporosis, string> = {
+  Околосуставной: 'околосуставного остеопороза',
+  Диффузный: 'диффузного остеопороза'
+}
+
+const OSTEOPOROSIS_SIDE_JOINTS: Record<keyof KneeSideOsteoporosis, string> = {
+  right: 'правый коленный сустав',
+  left: 'левый коленный сустав'
+}
+
+const OSTEOPOROSIS_BOTH_JOINTS = 'коленные суставы'
+
+const osteoporosisBones = (osteoporosis: KneeOsteoporosis, joints: string): string =>
+  `${OSTEOPOROSIS_PHRASES[osteoporosis]} костей, образующих ${joints}`
+
+const osteoporosisClauses = ({ right, left }: KneeSideOsteoporosis): string[] => {
+  if (right !== null && right === left) {
+    return [osteoporosisBones(right, OSTEOPOROSIS_BOTH_JOINTS)]
+  }
+
+  const clauses: string[] = []
+  if (right !== null) clauses.push(osteoporosisBones(right, OSTEOPOROSIS_SIDE_JOINTS.right))
+  if (left !== null) clauses.push(osteoporosisBones(left, OSTEOPOROSIS_SIDE_JOINTS.left))
+
+  return clauses
 }
 
 const groupClause = (name: string, { right, left }: KneeSideGrades): string | null => {
@@ -51,16 +89,6 @@ const groupClause = (name: string, { right, left }: KneeSideGrades): string | nu
   return `двухстороннего ${name}: справа ${right} стадии, слева ${left} стадии`
 }
 
-const arthrosisSentence = (grades: KneeDiagnosisGrades): string => {
-  const clauses = KNEE_DIAGNOSIS_GROUPS.map((group) =>
-    groupClause(GROUP_NAMES[group], grades[group])
-  ).filter((clause): clause is string => clause !== null)
-
-  if (clauses.length === 0) return KNEE_ARTHROSIS_NORMAL_DIAGNOSIS
-
-  return `Рентгенологические признаки ${clauses.join('; ')} (по Kellgren–Lawrence).`
-}
-
 const endoprosthesisSentence = ({ right, left }: KneeSideFlags): string | null => {
   if (right && left) return 'Состояние после тотального эндопротезирования обоих коленных суставов.'
   if (right) return 'Состояние после тотального эндопротезирования правого коленного сустава.'
@@ -69,10 +97,22 @@ const endoprosthesisSentence = ({ right, left }: KneeSideFlags): string | null =
   return null
 }
 
-export const kneeDiagnosis = ({ grades, endoprosthesis }: KneeDiagnosis): string => {
+export const kneeDiagnosis = ({ grades, endoprosthesis, osteoporosis }: KneeDiagnosis): string => {
+  const clauses = KNEE_DIAGNOSIS_GROUPS.map((group) =>
+    groupClause(GROUP_NAMES[group], grades[group])
+  ).filter((clause): clause is string => clause !== null)
+
+  const parts: string[] = []
+
+  if (clauses.length > 0) parts.push(`${clauses.join('; ')} (по Kellgren–Lawrence)`)
+  parts.push(...osteoporosisClauses(osteoporosis))
+
+  const signs =
+    parts.length === 0
+      ? KNEE_ARTHROSIS_NORMAL_DIAGNOSIS
+      : `Рентгенологические признаки ${parts.join('; ')}.`
+
   const endoprosthesisText = endoprosthesisSentence(endoprosthesis)
 
-  return endoprosthesisText === null
-    ? arthrosisSentence(grades)
-    : `${endoprosthesisText} ${arthrosisSentence(grades)}`
+  return endoprosthesisText === null ? signs : `${endoprosthesisText} ${signs}`
 }

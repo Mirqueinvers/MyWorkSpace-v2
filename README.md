@@ -290,18 +290,22 @@ implementation that drifts from the contract does not compile. Channels are name
   (`JOINT_DIAGNOSIS_MODALS` in `jointDiagnosisModals.ts`; the knee joints are the only ones so far,
   so the button is disabled for the rest): a window of the study-detail size split into the right
   and the left knee under the `R` / `L` marks, each half holding two Kellgren–Lawrence groups —
-  «Артроз» and «Артроз пателлофеморального сустава», grades «0» by default, then «I»–«IV», and an
-  «Эндопротезирование» card with the single «Эндопротез» toggle. «Добавить» fills the diagnosis
-  line (`knee/diagnosis.ts`): a toggled «Эндопротез» leads with «Состояние после тотального
-  эндопротезирования правого» / «левого коленного сустава.» («обоих коленных суставов.» when both
-  sides are toggled), followed by the arthrosis sentence — every affected group becomes a clause
-  after «Рентгенологические признаки», the clauses are joined by «; » and the sentence ends with
-  «(по Kellgren–Lawrence).», e.g. «Рентгенологические признаки двухстороннего гонартроза: справа
-  II стадии, слева I стадии; двухстороннего артроза пателлофеморального сустава: справа II
-  стадии, слева III стадии (по Kellgren–Lawrence).». A clause reads «двухстороннего … {N} стадии»
-  for matching grades, «правостороннего» / «левостороннего» for one knee, «справа … , слева …» for
-  different grades; all four grades at 0 give «Рентгенологических признаков патологических
-  изменений коленных суставов не выявлено.».
+  «Артроз» and «Артроз пателлофеморального сустава», grades «0» by default, then «I»–«IV» — and two
+  cards of its own: «Эндопротезирование» with the single «Эндопротез» toggle, and «Остеопороз» —
+  «Околосуставной» / «Диффузный», a second click clears it. «Добавить» fills the diagnosis line
+  (`knee/diagnosis.ts`): a toggled «Эндопротез» leads with
+  «Состояние после тотального эндопротезирования правого» / «левого коленного сустава.» («обоих
+  коленных суставов.» when both sides are toggled); then «Рентгенологические признаки» lists every
+  affected arthrosis group as a clause joined by «; » and closed with «(по Kellgren–Lawrence)», and
+  a picked osteoporosis adds «; диффузного остеопороза костей, образующих коленные суставы.»
+  («околосуставного …» for the other option, «правый» / «левый коленный сустав» for a one-sided
+  pick, two clauses when the sides differ) — e.g. «Рентгенологические признаки двухстороннего
+  гонартроза: справа II стадии, слева I стадии; двухстороннего артроза пателлофеморального
+  сустава: справа II стадии, слева III стадии (по Kellgren–Lawrence); диффузного остеопороза
+  костей, образующих коленные суставы.». A clause reads «двухстороннего … {N} стадии» for matching
+  grades, «правостороннего» / «левостороннего» for one knee, «справа … , слева …» for different
+  grades; with nothing picked at all it is «Рентгенологических признаков патологических изменений
+  коленных суставов не выявлено.».
 - An empty section tells two cases apart: an empty table (no transfer yet — a placeholder with the
   `npm run db:import` command) and "this patient has no studies", via `xray:count`.
 

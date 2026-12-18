@@ -4,10 +4,12 @@ import {
   KNEE_ARTHROSIS_GRADES,
   KNEE_DIAGNOSIS_DEFAULT,
   KNEE_DIAGNOSIS_GROUPS,
+  KNEE_OSTEOPOROSIS_OPTIONS,
   kneeDiagnosis,
   type KneeArthrosisGrade,
   type KneeDiagnosis,
   type KneeDiagnosisGroup,
+  type KneeOsteoporosis,
   type KneeSideGrades
 } from './diagnosis'
 
@@ -55,13 +57,19 @@ const groupCardClassName =
 
 const groupCaptionClassName = 'text-[0.62rem] leading-none text-neutral-500'
 
-interface GradeGroupProps {
+interface OptionGroupProps<T extends string> {
   caption: string
-  value: KneeArthrosisGrade
-  onPick: (grade: KneeArthrosisGrade) => void
+  options: readonly T[]
+  value: T | null
+  onPick: (option: T) => void
 }
 
-function GradeGroup({ caption, value, onPick }: GradeGroupProps): React.JSX.Element {
+function OptionGroup<T extends string>({
+  caption,
+  options,
+  value,
+  onPick
+}: OptionGroupProps<T>): React.JSX.Element {
   const captionId = useId()
 
   return (
@@ -70,17 +78,17 @@ function GradeGroup({ caption, value, onPick }: GradeGroupProps): React.JSX.Elem
         {caption}
       </span>
       <div className="flex gap-1">
-        {KNEE_ARTHROSIS_GRADES.map((grade) => {
-          const isPicked = grade === value
+        {options.map((option) => {
+          const isPicked = option === value
           return (
             <button
-              key={grade}
+              key={option}
               type="button"
               aria-pressed={isPicked}
-              onClick={() => onPick(grade)}
+              onClick={() => onPick(option)}
               className={choiceButtonClassName(isPicked)}
             >
-              {grade}
+              {option}
             </button>
           )
         })}
@@ -152,6 +160,16 @@ export default function KneeDiagnosisModal({
     }))
   }
 
+  const toggleOsteoporosis = (side: KneeSide, option: KneeOsteoporosis): void => {
+    setDiagnosis((current) => ({
+      ...current,
+      osteoporosis: {
+        ...current.osteoporosis,
+        [side]: current.osteoporosis[side] === option ? null : option
+      }
+    }))
+  }
+
   const addDiagnosis = (): void => {
     onSetDiagnosis(kneeDiagnosis(diagnosis))
     onClose()
@@ -204,9 +222,10 @@ export default function KneeDiagnosisModal({
             >
               <div className="mx-auto flex w-full max-w-xs flex-col gap-3">
                 {KNEE_DIAGNOSIS_GROUPS.map((group) => (
-                  <GradeGroup
+                  <OptionGroup
                     key={group}
                     caption={GROUP_CAPTIONS[group]}
+                    options={KNEE_ARTHROSIS_GRADES}
                     value={diagnosis.grades[group][side]}
                     onPick={(grade) => pickGrade(group, side, grade)}
                   />
@@ -214,6 +233,12 @@ export default function KneeDiagnosisModal({
                 <EndoprosthesisGroup
                   value={diagnosis.endoprosthesis[side]}
                   onToggle={() => toggleEndoprosthesis(side)}
+                />
+                <OptionGroup
+                  caption="Остеопороз"
+                  options={KNEE_OSTEOPOROSIS_OPTIONS}
+                  value={diagnosis.osteoporosis[side]}
+                  onPick={(option) => toggleOsteoporosis(side, option)}
                 />
               </div>
             </section>
