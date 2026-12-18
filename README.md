@@ -157,9 +157,8 @@ implementation that drifts from the contract does not compile. Channels are name
   opened. The study description is stored but not shown in a row: it does not fit.
 - The **«Направил»** field suggests the unique non-empty `referred_by` values of the whole table
   (`xray:referred-by`), sorted with `localeCompare('ru')` — SQLite compares Cyrillic by bytes.
-- Clicking a row runs the description flow: area (the four spine studies sit behind the single
-  «Позвоночник» choice) → projection (→ side, for the heel bones) → detail window. It is a
-  scaffold —
+- Clicking a row runs the description flow: area (the spine sections are listed one by one) →
+  projection (→ side, for the heel bones) → detail window. It is a scaffold —
   nothing is saved and the area names are still placeholders. What stands beside the description
   comes from the joint the study is of: `JOINT_DESCRIPTION_PANELS`
   (`src/renderer/src/components/patients/xray/jointDescriptionPanels.ts`) maps an area caption to its

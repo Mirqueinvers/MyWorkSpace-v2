@@ -9,15 +9,6 @@ interface PatientXrayStudyAreaModalProps {
 }
 
 const UNIVERSAL_AREA_LABEL = 'Универсальный'
-const SPINE_AREA_GROUP_LABEL = 'Позвоночник'
-
-// The four spine studies sit one level down, behind the single «Позвоночник» choice.
-const SPINE_AREA_LABELS = [
-  'Поясничный отдел позвоночника',
-  'Грудной отдел позвоночника',
-  'Грудопоясничный отдел позвоночника',
-  'Шейный отдел позвоночника'
-] as const
 
 const STUDY_AREA_PLACEHOLDERS = [
   UNIVERSAL_AREA_LABEL,
@@ -25,7 +16,10 @@ const STUDY_AREA_PLACEHOLDERS = [
   'Тазобедренных суставов',
   'Кистей',
   'Стоп',
-  SPINE_AREA_GROUP_LABEL,
+  'Поясничный отдел позвоночника',
+  'Грудной отдел позвоночника',
+  'Грудопоясничный отдел позвоночника',
+  'Шейный отдел позвоночника',
   'Голеностопных суставов',
   'Плечевых суставов',
   'Придаточных пазух носа',
@@ -33,12 +27,9 @@ const STUDY_AREA_PLACEHOLDERS = [
   'Локтевых суставов'
 ] as const
 
-type StudyAreaLabel = (typeof STUDY_AREA_PLACEHOLDERS)[number] | (typeof SPINE_AREA_LABELS)[number]
+type StudyAreaLabel = (typeof STUDY_AREA_PLACEHOLDERS)[number]
 
-type RefinedStudyAreaLabel = Exclude<
-  StudyAreaLabel,
-  typeof UNIVERSAL_AREA_LABEL | typeof SPINE_AREA_GROUP_LABEL
->
+type RefinedStudyAreaLabel = Exclude<StudyAreaLabel, typeof UNIVERSAL_AREA_LABEL>
 
 const STUDY_AREA_SUB_OPTIONS: Record<RefinedStudyAreaLabel, readonly string[]> = {
   'Коленных суставов': [
@@ -90,18 +81,8 @@ const STUDY_AREA_SUB_OPTIONS: Record<RefinedStudyAreaLabel, readonly string[]> =
   ]
 }
 
-const STUDY_AREA_GROUP_OPTIONS: Partial<Record<StudyAreaLabel, readonly StudyAreaLabel[]>> = {
-  [SPINE_AREA_GROUP_LABEL]: SPINE_AREA_LABELS
-}
-
-function groupOptionsFor(area: StudyAreaLabel): readonly StudyAreaLabel[] {
-  return STUDY_AREA_GROUP_OPTIONS[area] ?? []
-}
-
 function subOptionsFor(area: StudyAreaLabel): readonly string[] {
-  return area === UNIVERSAL_AREA_LABEL || area === SPINE_AREA_GROUP_LABEL
-    ? []
-    : STUDY_AREA_SUB_OPTIONS[area]
+  return area === UNIVERSAL_AREA_LABEL ? [] : STUDY_AREA_SUB_OPTIONS[area]
 }
 
 // A projection that opens a third level of its own — the side of the heel bones.
@@ -178,8 +159,6 @@ export default function PatientXrayStudyAreaModal({
   onClose,
   onSubOptionSelect
 }: PatientXrayStudyAreaModalProps): React.JSX.Element {
-  /** Open group — its areas replaced the top-level list; null while that list is on screen. */
-  const [activeGroup, setActiveGroup] = useState<StudyAreaLabel | null>(null)
   /** Open area — its projections replaced the list of areas; null while a list is on screen. */
   const [activeArea, setActiveArea] = useState<StudyAreaLabel | null>(null)
   /** Open projection — it brings a third level of its own; null while the projections are on screen. */
@@ -193,16 +172,11 @@ export default function PatientXrayStudyAreaModal({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
 
-  const areas = activeGroup === null ? STUDY_AREA_PLACEHOLDERS : groupOptionsFor(activeGroup)
   const subOptions = activeArea === null ? [] : subOptionsFor(activeArea)
   const nestedOptions =
     activeArea === null || activeOption === null ? [] : nestedOptionsFor(activeArea, activeOption)
 
   const selectArea = (area: StudyAreaLabel): void => {
-    if (groupOptionsFor(area).length > 0) {
-      setActiveGroup(area)
-      return
-    }
     if (subOptionsFor(area).length === 0) return
     setActiveArea(area)
     setActiveOption(null)
@@ -225,19 +199,18 @@ export default function PatientXrayStudyAreaModal({
   const goBack = (): void => {
     if (activeOption !== null) setActiveOption(null)
     else if (activeArea !== null) setActiveArea(null)
-    else setActiveGroup(null)
   }
 
   let levelContent: React.JSX.Element
   if (activeArea === null) {
-    levelContent = <ChoiceGrid options={areas} onSelect={selectArea} />
+    levelContent = <ChoiceGrid options={STUDY_AREA_PLACEHOLDERS} onSelect={selectArea} />
   } else if (activeOption === null) {
     levelContent = <ChoiceGrid options={subOptions} onSelect={selectSubOption} />
   } else {
     levelContent = <ChoiceGrid options={nestedOptions} onSelect={selectNestedOption} />
   }
 
-  const backTarget = activeOption ?? activeArea ?? activeGroup
+  const backTarget = activeOption ?? activeArea
   const backHint = activeOption === null ? 'Назад к областям' : 'Назад к проекциям'
 
   return createPortal(
