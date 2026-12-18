@@ -345,10 +345,13 @@ interface MarkerGroupSelectProps<T> {
 /**
  * The caption is one line at a fixed height, as in HandJointMarker — a wrapped one would clip. It
  * sits on a band darker than the rows' hover, so the heading stands apart from the list at a glance.
+ * Hidden while the panel is a closed circle: the panel stays mounted then, and without the fade the
+ * band would show through the marker.
  */
-const groupCaptionClassName =
+const groupCaptionClassName = (open: boolean): string =>
   'block h-5 truncate bg-neutral-200 px-2.5 text-[0.62rem] leading-[1.25rem] font-semibold ' +
-  'tracking-wide text-neutral-700 uppercase'
+  'tracking-wide text-neutral-700 uppercase transition-opacity ' +
+  (open ? 'opacity-100 delay-100 duration-100' : 'opacity-0 duration-100')
 
 /**
  * The same marker over a picture as MarkerSelect, but its panel holds several captioned lists — the
@@ -400,7 +403,7 @@ export function MarkerGroupSelect<T>({
               className={index === 0 ? undefined : 'border-t border-neutral-100'}
             >
               {group.caption !== undefined && (
-                <span aria-hidden="true" className={groupCaptionClassName}>
+                <span aria-hidden="true" className={groupCaptionClassName(open)}>
                   {group.caption}
                 </span>
               )}
