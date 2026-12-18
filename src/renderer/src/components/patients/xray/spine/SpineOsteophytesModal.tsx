@@ -16,7 +16,7 @@ import {
   type SpondylosisNote,
   type SpondylosisSurface
 } from './description/osteophytes'
-import { THORACOLUMBOSACRAL_VERTEBRAE, vertebraClassName, type VertebraState } from './vertebrae'
+import { VERTEBRAE, vertebraClassName, type VertebraState } from './vertebrae'
 
 interface SpineOsteophytesModalProps {
   onAddText: (text: string) => void
@@ -120,7 +120,7 @@ export default function SpineOsteophytesModal({
 
   const isSpondylosis = group === SPONDYLOSIS_GROUP
 
-  const vertebrae = THORACOLUMBOSACRAL_VERTEBRAE
+  const vertebrae = VERTEBRAE
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -204,10 +204,6 @@ export default function SpineOsteophytesModal({
     sizeNotesOf(sizePicks),
     spondylosisNotesOf(spondylosisPicks)
   )
-
-  const selectionCaption = isSpondylosis
-    ? `Отметьте позвонки в группе «${SPONDYLOSIS_GROUP} · ${spondylosisSurface} · ${closure}».`
-    : `Отметьте позвонки в группе «${group} · ${surface}».`
 
   const addDescription = (): void => {
     if (description === undefined) return
@@ -316,11 +312,7 @@ export default function SpineOsteophytesModal({
           </div>
 
           <div className="flex min-h-0 w-1/3 flex-col">
-            <p className="shrink-0 px-4 pt-4 pb-1 text-xs leading-snug text-neutral-500">
-              {selectionCaption}
-            </p>
-
-            <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-4">
+            <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-4">
               {vertebrae.map((vertebra, index) => (
                 <button
                   key={vertebra.label}

@@ -56,14 +56,14 @@ const SPONDYLOSIS_CLOSURE_PHRASES: Record<SpondylosisClosure, string> = {
 export interface OsteophyteNote {
   size: OsteophyteSize
   surface: OsteophyteSurface
-  /** Indices in the `THORACOLUMBOSACRAL_VERTEBRAE` scheme, in any order. */
+  /** Indices in the `VERTEBRAE` scheme, in any order. */
   picked: readonly number[]
 }
 
 export interface SpondylosisNote {
   surface: SpondylosisSurface
   closure: SpondylosisClosure
-  /** Indices in the `THORACOLUMBOSACRAL_VERTEBRAE` scheme, in any order. */
+  /** Indices in the `VERTEBRAE` scheme, in any order. */
   picked: readonly number[]
 }
 

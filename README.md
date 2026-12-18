@@ -239,7 +239,7 @@ implementation that drifts from the contract does not compile. Channels are name
   «Позвоночный столб визуализируется на уровне C3–Th7.» on a new line.
   «Межпозвонковые диски» (`spine/SpineIntervertebralDiscsModal.tsx`) is a window of the study-detail
   size: the severity buttons «Норма», «Умеренно», «Выраженно», «Резко» across the left two thirds and
-  the compact plaques without the cervical ones (`THORACOLUMBOSACRAL_VERTEBRAE`) in the right third.
+  the compact plaques of the whole spine (`VERTEBRAE`, C1–S1) in the right third.
   «Норма» is picked from the start and, like in the other windows, «Добавить» appends its phrase —
   «Высота рентгеновских межпозвонковых пространств на всем протяжении сохранена.» on a new line
   (`spine/description/discs.ts`). Every narrowing tab adds a row of mutually exclusive directions —

@@ -12,7 +12,7 @@ import {
   type SchmorlNode,
   type SchmorlPlate
 } from './description/endplates'
-import { THORACOLUMBOSACRAL_VERTEBRAE, vertebraClassName, type VertebraState } from './vertebrae'
+import { VERTEBRAE, vertebraClassName, type VertebraState } from './vertebrae'
 
 interface SpineEndplatesModalProps {
   onAddText: (text: string) => void
@@ -71,7 +71,7 @@ export default function SpineEndplatesModal({
   const [currentVertebra, setCurrentVertebra] = useState<number | null>(null)
   const [hovered, setHovered] = useState<number | null>(null)
 
-  const vertebrae = THORACOLUMBOSACRAL_VERTEBRAE
+  const vertebrae = VERTEBRAE
 
   const isNorm = tab === 'Норма'
   const isSchmorl = tab === SCHMORL_NODES_TAB
@@ -165,12 +165,6 @@ export default function SpineEndplatesModal({
       ? 'linked'
       : 'normal'
   }
-
-  const schemeCaption = isNorm
-    ? 'Чтобы отметить позвонки, выберите степень склероза.'
-    : isSchmorl
-      ? 'Выберите позвонок, чтобы отметить его замыкательные пластинки.'
-      : `Отметьте позвонки для группы «${tab}».`
 
   const sclerosisNotes: readonly EndplateSclerosisNote[] = ENDPLATE_SCLEROSIS_SEVERITIES.map(
     (severity) => ({ severity, picked: sclerosisPicks[severity] })
@@ -282,11 +276,7 @@ export default function SpineEndplatesModal({
           </div>
 
           <div className="flex min-h-0 w-1/3 flex-col">
-            <p className="shrink-0 px-4 pt-4 pb-1 text-xs leading-snug text-neutral-500">
-              {schemeCaption}
-            </p>
-
-            <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-4">
+            <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-4">
               {vertebrae.map((vertebra, index) => {
                 const state = vertebraState(index)
 

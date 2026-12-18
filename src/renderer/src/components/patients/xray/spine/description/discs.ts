@@ -40,7 +40,7 @@ const DISC_SPACES_INTRO = 'Высота рентгеновских межпоз�
 export interface DiscSpacesNote {
   severity: DiscSpacesNarrowing
   direction: DiscDirection
-  /** Indices in the `THORACOLUMBOSACRAL_VERTEBRAE` scheme, in any order. */
+  /** Indices in the `VERTEBRAE` scheme, in any order. */
   picked: readonly number[]
 }
 

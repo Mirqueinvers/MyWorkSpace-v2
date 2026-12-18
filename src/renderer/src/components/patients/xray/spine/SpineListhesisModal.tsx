@@ -12,12 +12,7 @@ import {
   type ListhesisNote,
   type ListhesisSide
 } from './description/listhesis'
-import {
-  THORACOLUMBOSACRAL_VERTEBRAE,
-  vertebraClassName,
-  type Vertebra,
-  type VertebraState
-} from './vertebrae'
+import { VERTEBRAE, vertebraClassName, type VertebraState } from './vertebrae'
 
 interface SpineListhesisModalProps {
   onAddText: (text: string) => void
@@ -56,22 +51,6 @@ const typeButtonClassName = (isPicked: boolean): string =>
     ? 'border-transparent bg-sky-700 text-white'
     : 'border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900')
 
-function selectionCaption(
-  vertebrae: readonly Vertebra[],
-  degree: ListhesisDegree | null,
-  picked: readonly number[]
-): string {
-  if (picked.length === 0) return 'Отметьте два смежных позвонка: вышележащий и нижележащий.'
-  if (picked.length === 1) return 'Выберите смежный позвонок, чтобы замкнуть сегмент.'
-
-  const upper = vertebrae[picked[0]].label
-  const lower = vertebrae[picked[1]].label
-
-  return degree === null
-    ? `Сегмент ${upper}–${lower}. Выберите степень смещения.`
-    : `Сегмент ${upper}–${lower}.`
-}
-
 export default function SpineListhesisModal({
   onAddText,
   onClose
@@ -80,7 +59,7 @@ export default function SpineListhesisModal({
   const [side, setSide] = useState<ListhesisSide | null>(null)
   const [drafts, setDrafts] = useState(emptyDrafts)
 
-  const vertebrae = THORACOLUMBOSACRAL_VERTEBRAE
+  const vertebrae = VERTEBRAE
 
   const activeKind: ListhesisKind | null = tab === 'Норма' ? null : tab
   const activeSide = tab === 'Латеролистез' ? side : null
@@ -168,13 +147,6 @@ export default function SpineListhesisModal({
   const isActiveEmpty =
     activeDraft === null || (activeDraft.degree === null && activeDraft.picked.length === 0)
   const canAdd = description !== undefined && (isActiveComplete || isActiveEmpty)
-
-  const schemeCaption =
-    tab === 'Норма'
-      ? 'Чтобы отметить позвонки, выберите вид смещения.'
-      : tab === 'Латеролистез' && side === null
-        ? 'Выберите сторону смещения.'
-        : selectionCaption(vertebrae, degree, picked)
 
   const addDescription = (): void => {
     if (description === undefined) return
@@ -269,11 +241,7 @@ export default function SpineListhesisModal({
           </div>
 
           <div className="flex min-h-0 w-1/3 flex-col">
-            <p className="shrink-0 px-4 pt-4 pb-1 text-xs leading-snug text-neutral-500">
-              {schemeCaption}
-            </p>
-
-            <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-4">
+            <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-4">
               {vertebrae.map((vertebra, index) => (
                 <button
                   key={vertebra.label}

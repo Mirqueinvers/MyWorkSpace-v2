@@ -44,11 +44,6 @@ export const THORACOLUMBAR_VERTEBRAE: readonly Vertebra[] = buildVertebrae(
   VERTEBRA_GROUPS.slice(1, 3)
 )
 
-// The lumbar part of the spine is imaged without the cervical vertebrae.
-export const THORACOLUMBOSACRAL_VERTEBRAE: readonly Vertebra[] = buildVertebrae(
-  VERTEBRA_GROUPS.slice(1)
-)
-
 /** Neighbouring picked vertebrae read as one interval: `Th5–Th10`, then `L2`. */
 export function vertebraLevels(picked: readonly number[]): string[] {
   const sorted = [...new Set(picked)].sort((left, right) => left - right)
@@ -59,8 +54,8 @@ export function vertebraLevels(picked: readonly number[]): string[] {
     const next = sorted[index + 1]
     if (next !== undefined && next === sorted[index] + 1) continue
 
-    const firstLabel = THORACOLUMBOSACRAL_VERTEBRAE[sorted[firstInInterval]].label
-    const lastLabel = THORACOLUMBOSACRAL_VERTEBRAE[sorted[index]].label
+    const firstLabel = VERTEBRAE[sorted[firstInInterval]].label
+    const lastLabel = VERTEBRAE[sorted[index]].label
     levels.push(firstLabel === lastLabel ? firstLabel : `${firstLabel}–${lastLabel}`)
     firstInInterval = index + 1
   }
@@ -75,16 +70,16 @@ export function vertebraLevels(picked: readonly number[]): string[] {
 export type VertebraState = 'normal' | 'picked' | 'apex' | 'dimmed' | 'linked'
 
 const VERTEBRA_CLASS_NAME =
-  'rounded-md border text-sm font-medium outline-none transition-colors duration-100 ' +
+  'rounded-md border font-medium outline-none transition-colors duration-100 ' +
   'focus-visible:ring-2 focus-visible:ring-sky-300'
 
 /** A compact plaque saves the height a window needs to list the whole spine at once. */
-const VERTEBRA_PADDING_CLASS_NAMES = {
-  default: 'py-1',
-  compact: 'py-0.5'
+const VERTEBRA_SIZE_CLASS_NAMES = {
+  default: 'py-1 text-sm',
+  compact: 'py-0.5 text-xs'
 } as const
 
-export type VertebraSize = keyof typeof VERTEBRA_PADDING_CLASS_NAMES
+export type VertebraSize = keyof typeof VERTEBRA_SIZE_CLASS_NAMES
 
 const STATE_CLASS_NAMES: Record<Exclude<VertebraState, 'normal'>, string> = {
   picked: 'border-sky-700 bg-sky-700 text-white',
@@ -94,7 +89,7 @@ const STATE_CLASS_NAMES: Record<Exclude<VertebraState, 'normal'>, string> = {
 }
 
 const vertebraLayoutClassName = (vertebra: Vertebra, size: VertebraSize): string =>
-  `${VERTEBRA_CLASS_NAME} ${VERTEBRA_PADDING_CLASS_NAMES[size]} ${
+  `${VERTEBRA_CLASS_NAME} ${VERTEBRA_SIZE_CLASS_NAMES[size]} ${
     vertebra.startsGroup ? (size === 'compact' ? 'mt-1.5' : 'mt-2') : ''
   }`
 

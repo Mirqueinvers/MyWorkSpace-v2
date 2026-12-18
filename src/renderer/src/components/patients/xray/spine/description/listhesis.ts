@@ -1,4 +1,4 @@
-import { THORACOLUMBOSACRAL_VERTEBRAE } from '../vertebrae'
+import { VERTEBRAE } from '../vertebrae'
 
 export const LISTHESIS_KINDS = ['Антелистез', 'Ретролистез', 'Латеролистез'] as const
 
@@ -33,7 +33,7 @@ export interface ListhesisNote {
   /** Only the lateral kind carries a side. */
   side: ListhesisSide | null
   degree: ListhesisDegree
-  /** Indices in the `THORACOLUMBOSACRAL_VERTEBRAE` scheme; `upper` lies above `lower`. */
+  /** Indices in the `VERTEBRAE` scheme; `upper` lies above `lower`. */
   upper: number
   lower: number
 }
@@ -41,8 +41,8 @@ export interface ListhesisNote {
 function notePhrase(note: ListhesisNote): string {
   const kind = note.kind.toLocaleLowerCase('ru')
   const named = note.side === null ? kind : `${SIDE_ADJECTIVES[note.side]} ${kind}`
-  const upper = THORACOLUMBOSACRAL_VERTEBRAE[note.upper].label
-  const lower = THORACOLUMBOSACRAL_VERTEBRAE[note.lower].label
+  const upper = VERTEBRAE[note.upper].label
+  const lower = VERTEBRAE[note.lower].label
   const amount = note.degree.toLocaleLowerCase('ru')
 
   return `${named} тела ${upper} позвонка относительно тела ${lower} на величину ${amount} тела позвонка`

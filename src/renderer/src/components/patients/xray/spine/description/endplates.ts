@@ -1,4 +1,4 @@
-import { THORACOLUMBOSACRAL_VERTEBRAE } from '../vertebrae'
+import { VERTEBRAE } from '../vertebrae'
 
 export const ENDPLATE_SCLEROSIS_SEVERITIES = [
   'Слабо выраженный',
@@ -27,12 +27,12 @@ const SCLEROSIS_NOUN = 'субхондральный склероз смежны
 
 export interface EndplateSclerosisNote {
   severity: EndplateSclerosisSeverity
-  /** Indices in the `THORACOLUMBOSACRAL_VERTEBRAE` scheme, in any order. */
+  /** Indices in the `VERTEBRAE` scheme, in any order. */
   picked: readonly number[]
 }
 
 export interface SchmorlNode {
-  /** Index in the `THORACOLUMBOSACRAL_VERTEBRAE` scheme. */
+  /** Index in the `VERTEBRAE` scheme. */
   index: number
   plate: SchmorlPlate
 }
@@ -47,8 +47,8 @@ function levelsOf(picked: readonly number[]): string[] {
     const next = sorted[index + 1]
     if (next !== undefined && next === sorted[index] + 1) continue
 
-    const firstLabel = THORACOLUMBOSACRAL_VERTEBRAE[sorted[firstInInterval]].label
-    const lastLabel = THORACOLUMBOSACRAL_VERTEBRAE[sorted[index]].label
+    const firstLabel = VERTEBRAE[sorted[firstInInterval]].label
+    const lastLabel = VERTEBRAE[sorted[index]].label
     levels.push(firstLabel === lastLabel ? firstLabel : `${firstLabel}–${lastLabel}`)
     firstInInterval = index + 1
   }
@@ -77,7 +77,7 @@ const PLATE_GENITIVES: Record<SchmorlPlate, string> = {
 
 /** Both plates of one vertebra read as one plural item: `верхней и нижней … пластинок`. */
 function schmorlItemOf(index: number, plates: readonly SchmorlPlate[]): string {
-  const vertebra = THORACOLUMBOSACRAL_VERTEBRAE[index].label
+  const vertebra = VERTEBRAE[index].label
 
   if (plates.length > 1) {
     return `верхней и нижней замыкательных пластинок тела ${vertebra} позвонка`
@@ -88,7 +88,7 @@ function schmorlItemOf(index: number, plates: readonly SchmorlPlate[]): string {
 
 /** One vertebra becomes one item of the sentence, laid out in the order of the scheme. */
 export function schmorlNodesDescription(nodes: readonly SchmorlNode[]): string {
-  const items = THORACOLUMBOSACRAL_VERTEBRAE.flatMap((_, index): string[] => {
+  const items = VERTEBRAE.flatMap((_, index): string[] => {
     const plates = SCHMORL_PLATES.filter((plate) =>
       nodes.some((node) => node.index === index && node.plate === plate)
     )
