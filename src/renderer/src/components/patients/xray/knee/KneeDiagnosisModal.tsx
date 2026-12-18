@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  KNEE_ARTHROSIS_DEFAULT_GRADES,
   KNEE_ARTHROSIS_GRADES,
+  KNEE_DIAGNOSIS_DEFAULT_GRADES,
+  KNEE_DIAGNOSIS_GROUPS,
   kneeArthrosisDiagnosis,
   type KneeArthrosisGrade,
-  type KneeArthrosisGrades
+  type KneeDiagnosisGrades,
+  type KneeDiagnosisGroup,
+  type KneeSideGrades
 } from './description/arthrosis'
 
 interface KneeDiagnosisModalProps {
@@ -13,16 +16,17 @@ interface KneeDiagnosisModalProps {
   onClose: () => void
 }
 
-type KneeSide = keyof KneeArthrosisGrades
+type KneeSide = keyof KneeSideGrades
 
-const SIDE_SECTIONS: readonly { side: KneeSide; title: string; groupLabel: string }[] = [
-  {
-    side: 'right',
-    title: 'Правый коленный сустав',
-    groupLabel: 'Артроз правого коленного сустава'
-  },
-  { side: 'left', title: 'Левый коленный сустав', groupLabel: 'Артроз левого коленного сустава' }
+const SIDE_SECTIONS: readonly { side: KneeSide; title: string }[] = [
+  { side: 'right', title: 'Правый коленный сустав' },
+  { side: 'left', title: 'Левый коленный сустав' }
 ]
+
+const GROUP_CAPTIONS: Record<KneeDiagnosisGroup, string> = {
+  gonarthrosis: 'Артроз',
+  patellofemoral: 'Артроз пателлофеморального сустава'
+}
 
 const closeButtonClassName =
   'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-sm leading-none ' +
@@ -45,11 +49,49 @@ const choiceButtonClassName = (isPicked: boolean): string =>
     ? 'border-transparent bg-sky-700 font-medium text-white'
     : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400 hover:text-neutral-900')
 
+interface GradeGroupProps {
+  caption: string
+  value: KneeArthrosisGrade
+  onPick: (grade: KneeArthrosisGrade) => void
+}
+
+function GradeGroup({ caption, value, onPick }: GradeGroupProps): React.JSX.Element {
+  const captionId = useId()
+
+  return (
+    <div
+      role="group"
+      aria-labelledby={captionId}
+      className="flex w-full flex-col gap-1.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-lg shadow-neutral-900/10"
+    >
+      <span id={captionId} className="text-[0.62rem] leading-none text-neutral-500">
+        {caption}
+      </span>
+      <div className="flex gap-1">
+        {KNEE_ARTHROSIS_GRADES.map((grade) => {
+          const isPicked = grade === value
+          return (
+            <button
+              key={grade}
+              type="button"
+              aria-pressed={isPicked}
+              onClick={() => onPick(grade)}
+              className={choiceButtonClassName(isPicked)}
+            >
+              {grade}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 export default function KneeDiagnosisModal({
   onSetDiagnosis,
   onClose
 }: KneeDiagnosisModalProps): React.JSX.Element {
-  const [grades, setGrades] = useState<KneeArthrosisGrades>(KNEE_ARTHROSIS_DEFAULT_GRADES)
+  const [grades, setGrades] = useState<KneeDiagnosisGrades>(KNEE_DIAGNOSIS_DEFAULT_GRADES)
 
   // Escape closes the window; the detail window under it steps aside while this one is open.
   useEffect(() => {
@@ -60,8 +102,15 @@ export default function KneeDiagnosisModal({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
 
-  const pickGrade = (side: KneeSide, grade: KneeArthrosisGrade): void => {
-    setGrades((current) => ({ ...current, [side]: grade }))
+  const pickGrade = (
+    group: KneeDiagnosisGroup,
+    side: KneeSide,
+    grade: KneeArthrosisGrade
+  ): void => {
+    setGrades((current) => ({
+      ...current,
+      [group]: { ...current[group], [side]: grade }
+    }))
   }
 
   const addDiagnosis = (): void => {
@@ -105,7 +154,7 @@ export default function KneeDiagnosisModal({
             L
           </span>
 
-          {SIDE_SECTIONS.map(({ side, title, groupLabel }, index) => (
+          {SIDE_SECTIONS.map(({ side, title }, index) => (
             <section
               key={side}
               aria-label={title}
@@ -114,28 +163,15 @@ export default function KneeDiagnosisModal({
                 (index === 0 ? '' : ' border-l border-neutral-100')
               }
             >
-              <div
-                role="group"
-                aria-label={groupLabel}
-                className="mx-auto flex w-full max-w-xs flex-col gap-1.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-lg shadow-neutral-900/10"
-              >
-                <span className="text-[0.62rem] leading-none text-neutral-500">Артроз</span>
-                <div className="flex gap-1">
-                  {KNEE_ARTHROSIS_GRADES.map((grade) => {
-                    const isPicked = grade === grades[side]
-                    return (
-                      <button
-                        key={grade}
-                        type="button"
-                        aria-pressed={isPicked}
-                        onClick={() => pickGrade(side, grade)}
-                        className={choiceButtonClassName(isPicked)}
-                      >
-                        {grade}
-                      </button>
-                    )
-                  })}
-                </div>
+              <div className="mx-auto flex w-full max-w-xs flex-col gap-3">
+                {KNEE_DIAGNOSIS_GROUPS.map((group) => (
+                  <GradeGroup
+                    key={group}
+                    caption={GROUP_CAPTIONS[group]}
+                    value={grades[group][side]}
+                    onPick={(grade) => pickGrade(group, side, grade)}
+                  />
+                ))}
               </div>
             </section>
           ))}

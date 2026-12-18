@@ -289,13 +289,16 @@ implementation that drifts from the contract does not compile. Channels are name
 - The **«Заключение»** button of the study-detail window opens the diagnosis window of the area
   (`JOINT_DIAGNOSIS_MODALS` in `jointDiagnosisModals.ts`; the knee joints are the only ones so far,
   so the button is disabled for the rest): a window of the study-detail size split into the right
-  and the left knee under the `R` / `L` marks, each half holding the «Артроз» group of
-  Kellgren–Lawrence grades — «0» by default, then «I»–«IV». «Добавить» fills the diagnosis line
-  (`knee/description/arthrosis.ts`): matching grades give «Рентгенологические признаки
-  двухстороннего гонартроза II стадии (по Kellgren–Lawrence).», one affected knee the
-  «правостороннего» / «левостороннего» form, two different grades name both sides in one sentence,
-  and both grades at 0 give «Рентгенологических признаков патологических изменений коленных
-  суставов не выявлено.».
+  and the left knee under the `R` / `L` marks, each half holding two Kellgren–Lawrence groups —
+  «Артроз» and «Артроз пателлофеморального сустава», grades «0» by default, then «I»–«IV».
+  «Добавить» fills the diagnosis line (`knee/description/arthrosis.ts`) with one sentence: every
+  affected group becomes a clause after «Рентгенологические признаки», the clauses are joined by
+  «; » and the sentence ends with «(по Kellgren–Lawrence).», e.g. «Рентгенологические признаки
+  двухстороннего гонартроза: справа II стадии, слева I стадии; двухстороннего артроза
+  пателлофеморального сустава: справа II стадии, слева III стадии (по Kellgren–Lawrence).». A
+  clause reads «двухстороннего … {N} стадии» for matching grades, «правостороннего» /
+  «левостороннего» for one knee, «справа … , слева …» for different grades; all four grades at 0
+  give «Рентгенологических признаков патологических изменений коленных суставов не выявлено.».
 - An empty section tells two cases apart: an empty table (no transfer yet — a placeholder with the
   `npm run db:import` command) and "this patient has no studies", via `xray:count`.
 
