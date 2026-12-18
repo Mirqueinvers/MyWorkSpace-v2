@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { nestedStudyOptionLabel } from './xray'
+import fullbodyImage from '../../../assets/fullbody/fullbody.jpg'
 
 interface PatientXrayStudyAreaModalProps {
   onClose: () => void
@@ -130,8 +131,8 @@ const searchInputClassName =
   'outline-none transition-colors duration-100 placeholder:text-neutral-400 focus:border-neutral-500'
 
 const choiceButtonClassName =
-  'flex items-center justify-center rounded-md border border-neutral-300 px-3 py-2 text-center ' +
-  'text-sm font-medium text-neutral-700 outline-none transition-colors duration-100 ' +
+  'flex items-center justify-center rounded-md border border-neutral-300 bg-white px-3 py-2 ' +
+  'text-center text-sm font-medium text-neutral-700 outline-none transition-colors duration-100 ' +
   'hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-sky-300'
 
 const backButtonClassName =
@@ -311,7 +312,15 @@ export default function PatientXrayStudyAreaModal({
           />
         </div>
 
-        <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-3">{levelContent}</div>
+        {/* The picture is portrait and the area is wider, so it is contained rather than covered: a
+            covered one would cut the head and the feet off. The backdrop repeats the picture's own
+            dark edges, so the margins the contain leaves blend into it. */}
+        <div
+          className="no-scrollbar min-h-0 flex-1 overflow-y-auto bg-[#080f16] bg-contain bg-center bg-no-repeat px-4 py-3"
+          style={{ backgroundImage: `url(${fullbodyImage})` }}
+        >
+          {levelContent}
+        </div>
       </div>
     </div>,
     document.body
