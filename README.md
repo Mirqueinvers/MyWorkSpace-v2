@@ -158,8 +158,9 @@ implementation that drifts from the contract does not compile. Channels are name
 - The **«Направил»** field suggests the unique non-empty `referred_by` values of the whole table
   (`xray:referred-by`), sorted with `localeCompare('ru')` — SQLite compares Cyrillic by bytes.
 - Clicking a row runs the description flow: a marker on the body figure → projection → detail
-  window. The areas are `ui/MarkerSelect` markers, and the heel bones have a marker of their own
-  because their side was a third level. It is a scaffold — nothing is saved and the area names are
+  window. The areas are `ui/MarkerGroupSelect` markers: a panel lists the projections under
+  captioned groups, so the thoracic marker also carries the thoracolumbar ones and the foot marker
+  the flatfoot and heel bone ones. It is a scaffold — nothing is saved and the area names are
   still placeholders. What stands beside the description
   comes from the joint the study is of: `JOINT_DESCRIPTION_PANELS`
   (`src/renderer/src/components/patients/xray/jointDescriptionPanels.ts`) maps an area caption to its

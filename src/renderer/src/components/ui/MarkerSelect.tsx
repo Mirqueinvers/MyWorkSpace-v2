@@ -15,11 +15,18 @@ const markerButtonClassName = (isPicked: boolean): string =>
  */
 const OPTION_ROW_HEIGHT = '1.75rem'
 
+/** A caption row of a grouped list — its `h-5` class (see MarkerGroupSelect). */
+const GROUP_CAPTION_HEIGHT = '1.25rem'
+
+/** The `border-t` that separates the groups of a grouped list. */
+const GROUP_SEPARATOR_HEIGHT = '1px'
+
 /** The panel's `py-1` twice plus its two 1 px borders: the height it adds around the option rows. */
 const PANEL_CHROME = '0.625rem'
 
-const panelHeight = (optionCount: number): string =>
-  `calc(${optionCount} * ${OPTION_ROW_HEIGHT} + ${PANEL_CHROME})`
+const panelHeight = (optionCount: number, captionCount = 0, separatorCount = 0): string =>
+  `calc(${optionCount} * ${OPTION_ROW_HEIGHT} + ${captionCount} * ${GROUP_CAPTION_HEIGHT} + ` +
+  `${separatorCount} * ${GROUP_SEPARATOR_HEIGHT} + ${PANEL_CHROME})`
 
 /**
  * The panel is the marker: closed, it is a transparent circle of the marker's size lying exactly over
@@ -154,6 +161,48 @@ export function MarkerFrame({
   )
 }
 
+interface MarkerOptionRowProps {
+  /** Russian text of the row. */
+  label: string
+  isSelected: boolean
+  open: boolean
+  onPick: () => void
+}
+
+/** One row of a list: the text, and the tick that marks it as picked. */
+function MarkerOptionRow({
+  label,
+  isSelected,
+  open,
+  onPick
+}: MarkerOptionRowProps): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      role="option"
+      aria-selected={isSelected}
+      onClick={onPick}
+      className={optionRowClassName(isSelected, open)}
+    >
+      <span className="min-w-0 truncate">{label}</span>
+      <span aria-hidden="true" className="flex h-3.5 w-3.5 shrink-0 items-center justify-center">
+        {isSelected && (
+          <svg viewBox="0 0 12 12" className="h-3 w-3 text-neutral-900">
+            <path
+              d="M2.5 6.5 5 9l4.5-6"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="1.4"
+            />
+          </svg>
+        )}
+      </span>
+    </button>
+  )
+}
+
 interface MarkerSelectProps<T extends string> {
   /**
    * Russian name of the place the marker sits on, e.g. «Правая медиальная точка суставной щели». It
@@ -250,39 +299,118 @@ export default function MarkerSelect<T extends string>({
           {options.map((option) => {
             const isSelected = option === value
             return (
-              <button
+              <MarkerOptionRow
                 key={option}
-                type="button"
-                role="option"
-                aria-selected={isSelected}
+                label={option}
+                isSelected={isSelected}
+                open={open}
                 // A pick is a toggle: the option that is already picked clears the mark, so an
                 // accidental pick has a way back without reopening the window. The click does not
                 // close the list: the pointer is still over it, and closing would also take the focus
                 // away from the option that has just been chosen.
-                onClick={() => onChange(isSelected ? null : option)}
-                className={optionRowClassName(isSelected, open)}
-              >
-                <span className="min-w-0 truncate">{option}</span>
-                <span
-                  aria-hidden="true"
-                  className="flex h-3.5 w-3.5 shrink-0 items-center justify-center"
-                >
-                  {isSelected && (
-                    <svg viewBox="0 0 12 12" className="h-3 w-3 text-neutral-900">
-                      <path
-                        d="M2.5 6.5 5 9l4.5-6"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="1.4"
-                      />
-                    </svg>
-                  )}
-                </span>
-              </button>
+                onPick={() => onChange(isSelected ? null : option)}
+              />
             )
           })}
+        </div>
+      )}
+    </MarkerFrame>
+  )
+}
+
+/** One row of a grouped list: the Russian text it shows and the pick it reports. */
+interface MarkerSelectOption<T> {
+  value: T
+  label: string
+}
+
+/** A section of a grouped list: rows under a small caption that tells them apart from the neighbours. */
+interface MarkerSelectGroup<T> {
+  /** Russian heading over the rows; a group without one is a plain run of rows. */
+  caption?: string
+  options: readonly MarkerSelectOption<T>[]
+}
+
+interface MarkerGroupSelectProps<T> {
+  /** Russian name of the place the marker sits on; see MarkerSelectProps.label. */
+  label: string
+  groups: readonly MarkerSelectGroup<T>[]
+  /** Reports the picked row; there is no picked state to show, the caller acts on the pick at once. */
+  onPick: (option: MarkerSelectOption<T>) => void
+  className?: string
+  align?: 'start' | 'end'
+  verticalAlign?: 'start' | 'end'
+}
+
+/** The caption is one line at a fixed height, as in HandJointMarker — a wrapped one would clip. */
+const groupCaptionClassName =
+  'block h-5 truncate px-2.5 text-[0.62rem] leading-[1.25rem] text-neutral-500'
+
+/**
+ * The same marker over a picture as MarkerSelect, but its panel holds several captioned lists — the
+ * thoracic marker carries the thoracolumbar projections under a caption of their own, the foot marker
+ * the heel bones. A row reports its pick through onPick instead of a value owned by the caller: a
+ * pick opens another window, so there is nothing to keep marked here.
+ */
+export function MarkerGroupSelect<T>({
+  label,
+  groups,
+  onPick,
+  className = '',
+  align = 'start',
+  verticalAlign = 'start'
+}: MarkerGroupSelectProps<T>): React.JSX.Element {
+  const optionCount = groups.reduce((count, group) => count + group.options.length, 0)
+  const captionCount = groups.filter(({ caption }) => caption !== undefined).length
+
+  return (
+    <MarkerFrame
+      label={label}
+      pickedSummary={null}
+      isPicked={false}
+      size="default"
+      className={className}
+    >
+      {({ open, panelId }) => (
+        <div
+          id={panelId}
+          role="listbox"
+          aria-label={label}
+          aria-hidden={!open}
+          inert={!open}
+          className={panelClassName(open, align, verticalAlign, 'default')}
+          style={{
+            width: open ? undefined : MARKER_SIZE.default.width,
+            height: open
+              ? panelHeight(optionCount, captionCount, groups.length - 1)
+              : MARKER_SIZE.default.height
+          }}
+        >
+          {groups.map((group, index) => (
+            <div
+              key={group.caption ?? index}
+              role="group"
+              aria-label={group.caption}
+              // The rule sits on the group rather than on the caption, so the caption keeps its full
+              // `h-5`; GROUP_SEPARATOR_HEIGHT counts one per group after the first.
+              className={index === 0 ? undefined : 'border-t border-neutral-100'}
+            >
+              {group.caption !== undefined && (
+                <span aria-hidden="true" className={groupCaptionClassName}>
+                  {group.caption}
+                </span>
+              )}
+              {group.options.map((option) => (
+                <MarkerOptionRow
+                  key={option.label}
+                  label={option.label}
+                  isSelected={false}
+                  open={open}
+                  onPick={() => onPick(option)}
+                />
+              ))}
+            </div>
+          ))}
         </div>
       )}
     </MarkerFrame>
