@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { nestedStudyOptionLabel } from './xray'
 import MarkerSelect from '../../ui/MarkerSelect'
-import { MARKER_SIZE } from '../../ui/markerGeometry'
 import fullbodyImage from '../../../assets/fullbody/fullbody.jpg'
 
 interface PatientXrayStudyAreaModalProps {
@@ -71,6 +70,8 @@ interface StudyAreaMarker {
   area: StudyAreaLabel
   /** Russian name of the place — it names the marker and its list for screen readers. */
   label: string
+  /** Anchor on the picture, in the picture's own percentages: `top-… left-…`. */
+  position: string
   options: readonly string[]
 }
 
@@ -78,61 +79,87 @@ const STUDY_AREA_MARKERS: readonly StudyAreaMarker[] = [
   {
     area: 'Придаточных пазух носа',
     label: 'Придаточные пазухи носа',
+    position: 'top-[13.5%] left-[50%]',
     options: STUDY_AREA_SUB_OPTIONS['Придаточных пазух носа']
   },
   {
     area: 'Шейный отдел позвоночника',
     label: 'Шейный отдел позвоночника',
+    position: 'top-[20%] left-[50%]',
     options: STUDY_AREA_SUB_OPTIONS['Шейный отдел позвоночника']
   },
   {
     area: 'Грудной отдел позвоночника',
     label: 'Грудной отдел позвоночника',
+    position: 'top-[35%] left-[50%]',
     options: STUDY_AREA_SUB_OPTIONS['Грудной отдел позвоночника']
   },
   {
     area: 'Грудопоясничный отдел позвоночника',
     label: 'Грудопоясничный отдел позвоночника',
+    position: 'top-[23.51%] left-[10.85%]',
     options: STUDY_AREA_SUB_OPTIONS['Грудопоясничный отдел позвоночника']
   },
   {
     area: 'Поясничный отдел позвоночника',
     label: 'Поясничный отдел позвоночника',
+    position: 'top-[42%] left-[50%]',
     options: STUDY_AREA_SUB_OPTIONS['Поясничный отдел позвоночника']
   },
   {
     area: 'Плечевых суставов',
     label: 'Плечевые суставы',
+    position: 'top-[25%] left-[37%]',
     options: STUDY_AREA_SUB_OPTIONS['Плечевых суставов']
   },
   {
     area: 'Локтевых суставов',
     label: 'Локтевые суставы',
+    position: 'top-[40%] left-[33%]',
     options: STUDY_AREA_SUB_OPTIONS['Локтевых суставов']
   },
   {
     area: 'Луче-запястных суставов',
     label: 'Луче-запястные суставы',
+    position: 'top-[51%] left-[29%]',
     options: STUDY_AREA_SUB_OPTIONS['Луче-запястных суставов']
   },
-  { area: 'Кистей', label: 'Кисти', options: STUDY_AREA_SUB_OPTIONS['Кистей'] },
+  {
+    area: 'Кистей',
+    label: 'Кисти',
+    position: 'top-[56%] left-[27%]',
+    options: STUDY_AREA_SUB_OPTIONS['Кистей']
+  },
   {
     area: 'Тазобедренных суставов',
     label: 'Тазобедренные суставы',
+    position: 'top-[51.5%] left-[43.5%]',
     options: STUDY_AREA_SUB_OPTIONS['Тазобедренных суставов']
   },
   {
     area: 'Коленных суставов',
     label: 'Коленные суставы',
+    position: 'top-[72%] left-[44%]',
     options: STUDY_AREA_SUB_OPTIONS['Коленных суставов']
   },
   {
     area: 'Голеностопных суставов',
     label: 'Голеностопные суставы',
+    position: 'top-[89.5%] left-[44.5%]',
     options: STUDY_AREA_SUB_OPTIONS['Голеностопных суставов']
   },
-  { area: 'Стоп', label: 'Стопы', options: STUDY_AREA_SUB_OPTIONS['Стоп'] },
-  { area: 'Стоп', label: 'Пяточные кости', options: CALCANEUS_OPTIONS }
+  {
+    area: 'Стоп',
+    label: 'Стопы',
+    position: 'top-[94%] left-[43.5%]',
+    options: STUDY_AREA_SUB_OPTIONS['Стоп']
+  },
+  {
+    area: 'Стоп',
+    label: 'Пяточные кости',
+    position: 'top-[74.78%] left-[10.85%]',
+    options: CALCANEUS_OPTIONS
+  }
 ]
 
 const closeButtonClassName =
@@ -176,26 +203,21 @@ export default function PatientXrayStudyAreaModal({
             the modal is exactly the picture plus its header. On a window too short for that,
             `max-h-full` squeezes the box and `bg-contain` keeps the whole figure visible. */}
         <div
-          className="no-scrollbar relative aspect-[3/4] min-h-0 w-full overflow-y-auto bg-[#080f16] bg-contain bg-center bg-no-repeat p-4"
+          className="relative aspect-[3/4] min-h-0 w-full bg-[#080f16] bg-contain bg-center bg-no-repeat"
           style={{ backgroundImage: `url(${fullbodyImage})` }}
         >
-          {/* A column for now: a row holds one marker, because the marker centres itself on its
-              anchor (`top-1/2 left-1/2`) and the rows give the anchors a box to sit in. */}
-          <div className="flex flex-col items-start gap-2">
-            {STUDY_AREA_MARKERS.map(({ area, label, options }) => (
-              <div key={label} className="relative shrink-0" style={MARKER_SIZE.default}>
-                <MarkerSelect
-                  label={label}
-                  options={options}
-                  value={null}
-                  onChange={(option) => {
-                    if (option !== null) onSubOptionSelect(area, option)
-                  }}
-                  className="top-1/2 left-1/2"
-                />
-              </div>
-            ))}
-          </div>
+          {STUDY_AREA_MARKERS.map(({ area, label, position, options }) => (
+            <MarkerSelect
+              key={label}
+              label={label}
+              options={options}
+              value={null}
+              onChange={(option) => {
+                if (option !== null) onSubOptionSelect(area, option)
+              }}
+              className={position}
+            />
+          ))}
         </div>
       </div>
     </div>,
