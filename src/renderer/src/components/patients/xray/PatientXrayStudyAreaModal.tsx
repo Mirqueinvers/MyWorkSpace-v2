@@ -8,6 +8,15 @@ interface PatientXrayStudyAreaModalProps {
 }
 
 const UNIVERSAL_AREA_LABEL = 'Универсальный'
+const SPINE_AREA_GROUP_LABEL = 'Позвоночник'
+
+// The four spine studies sit one level down, behind the single «Позвоночник» choice.
+const SPINE_AREA_LABELS = [
+  'Поясничный отдел позвоночника',
+  'Грудной отдел позвоночника',
+  'Грудопоясничный отдел позвоночника',
+  'Шейный отдел позвоночника'
+] as const
 
 const STUDY_AREA_PLACEHOLDERS = [
   UNIVERSAL_AREA_LABEL,
@@ -15,10 +24,7 @@ const STUDY_AREA_PLACEHOLDERS = [
   'Тазобедренных суставов',
   'Кистей',
   'Стоп',
-  'Поясничный отдел позвоночника',
-  'Грудной отдел позвоночника',
-  'Грудопоясничный отдел позвоночника',
-  'Шейный отдел позвоночника',
+  SPINE_AREA_GROUP_LABEL,
   'Голеностопных суставов',
   'Плечевых суставов',
   'Пяточных костей',
@@ -33,9 +39,12 @@ const STUDY_AREA_PLACEHOLDERS = [
   'Брюшная полость'
 ] as const
 
-type StudyAreaLabel = (typeof STUDY_AREA_PLACEHOLDERS)[number]
+type StudyAreaLabel = (typeof STUDY_AREA_PLACEHOLDERS)[number] | (typeof SPINE_AREA_LABELS)[number]
 
-type RefinedStudyAreaLabel = Exclude<StudyAreaLabel, typeof UNIVERSAL_AREA_LABEL>
+type RefinedStudyAreaLabel = Exclude<
+  StudyAreaLabel,
+  typeof UNIVERSAL_AREA_LABEL | typeof SPINE_AREA_GROUP_LABEL
+>
 
 const STUDY_AREA_SUB_OPTIONS: Record<RefinedStudyAreaLabel, readonly string[]> = {
   'Коленных суставов': [
@@ -108,8 +117,18 @@ const STUDY_AREA_SUB_OPTIONS: Record<RefinedStudyAreaLabel, readonly string[]> =
   'Брюшная полость': ['В прямой проекции']
 }
 
+const STUDY_AREA_GROUP_OPTIONS: Partial<Record<StudyAreaLabel, readonly StudyAreaLabel[]>> = {
+  [SPINE_AREA_GROUP_LABEL]: SPINE_AREA_LABELS
+}
+
+function groupOptionsFor(area: StudyAreaLabel): readonly StudyAreaLabel[] {
+  return STUDY_AREA_GROUP_OPTIONS[area] ?? []
+}
+
 function subOptionsFor(area: StudyAreaLabel): readonly string[] {
-  return area === UNIVERSAL_AREA_LABEL ? [] : STUDY_AREA_SUB_OPTIONS[area]
+  return area === UNIVERSAL_AREA_LABEL || area === SPINE_AREA_GROUP_LABEL
+    ? []
+    : STUDY_AREA_SUB_OPTIONS[area]
 }
 
 // A projection that opens a third level of its own — the side of the heel bones.
@@ -128,7 +147,10 @@ function filterStudyAreas(query: string): readonly StudyAreaLabel[] {
   const needle = query.trim().toLocaleLowerCase('ru')
   if (needle.length === 0) return STUDY_AREA_PLACEHOLDERS
 
-  return STUDY_AREA_PLACEHOLDERS.filter((label) => label.toLocaleLowerCase('ru').includes(needle))
+  // The spine areas are hidden behind their group, but searching by name still finds them.
+  return [...STUDY_AREA_PLACEHOLDERS, ...SPINE_AREA_LABELS].filter((label) =>
+    label.toLocaleLowerCase('ru').includes(needle)
+  )
 }
 
 const searchInputClassName =
@@ -198,7 +220,9 @@ export default function PatientXrayStudyAreaModal({
   onSubOptionSelect
 }: PatientXrayStudyAreaModalProps): React.JSX.Element {
   const [query, setQuery] = useState('')
-  /** Open area — its second set replaced the list of areas; null while the list is on screen. */
+  /** Open group — its areas replaced the top-level list; null while that list is on screen. */
+  const [activeGroup, setActiveGroup] = useState<StudyAreaLabel | null>(null)
+  /** Open area — its projections replaced the list of areas; null while a list is on screen. */
   const [activeArea, setActiveArea] = useState<StudyAreaLabel | null>(null)
   /** Open projection — it brings a third level of its own; null while the projections are on screen. */
   const [activeOption, setActiveOption] = useState<string | null>(null)
@@ -211,12 +235,16 @@ export default function PatientXrayStudyAreaModal({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose])
 
-  const areas = filterStudyAreas(query)
+  const areas = activeGroup === null ? filterStudyAreas(query) : groupOptionsFor(activeGroup)
   const subOptions = activeArea === null ? [] : subOptionsFor(activeArea)
   const nestedOptions =
     activeArea === null || activeOption === null ? [] : nestedOptionsFor(activeArea, activeOption)
 
   const selectArea = (area: StudyAreaLabel): void => {
+    if (groupOptionsFor(area).length > 0) {
+      setActiveGroup(area)
+      return
+    }
     if (subOptionsFor(area).length === 0) return
     setActiveArea(area)
     setActiveOption(null)
@@ -238,11 +266,13 @@ export default function PatientXrayStudyAreaModal({
 
   const goBack = (): void => {
     if (activeOption !== null) setActiveOption(null)
-    else setActiveArea(null)
+    else if (activeArea !== null) setActiveArea(null)
+    else setActiveGroup(null)
   }
 
   const search = (value: string): void => {
     setQuery(value)
+    setActiveGroup(null)
     setActiveArea(null)
     setActiveOption(null)
   }
@@ -261,6 +291,9 @@ export default function PatientXrayStudyAreaModal({
     levelContent = <ChoiceGrid options={nestedOptions} onSelect={selectNestedOption} />
   }
 
+  const backTarget = activeOption ?? activeArea ?? activeGroup
+  const backHint = activeOption === null ? 'Назад к областям' : 'Назад к проекциям'
+
   return createPortal(
     <div
       role="dialog"
@@ -270,16 +303,16 @@ export default function PatientXrayStudyAreaModal({
     >
       <div className="flex h-[36.25rem] max-h-full w-full max-w-[41.6rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
         <header className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
-          {activeArea !== null && (
+          {backTarget !== null && (
             <button
               type="button"
-              aria-label={activeOption === null ? 'Назад к областям' : 'Назад к проекциям'}
-              title={activeOption === null ? 'Назад к областям' : 'Назад к проекциям'}
+              aria-label={backHint}
+              title={backHint}
               onClick={goBack}
               className={backButtonClassName}
             >
               <BackIcon />
-              <span className="truncate">{activeOption ?? activeArea}</span>
+              <span className="truncate">{backTarget}</span>
             </button>
           )}
 
