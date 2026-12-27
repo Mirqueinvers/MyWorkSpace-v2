@@ -1,6 +1,7 @@
+import type { SpineSection } from './section'
 import { VERTEBRAE } from './vertebrae'
 
-export const SPINE_OSTEOCHONDROSIS_GRADES = ['0', 'I', 'II', 'III', 'IV'] as const
+export const SPINE_OSTEOCHONDROSIS_GRADES = ['0', 'I', 'II', 'III', 'IV', 'V'] as const
 
 export type SpineOsteochondrosisGrade = (typeof SPINE_OSTEOCHONDROSIS_GRADES)[number]
 
@@ -68,8 +69,14 @@ export const SPINE_DIAGNOSIS_DEFAULT: SpineDiagnosis = {
   scoliosis: { shape: null, side: null }
 }
 
-export const SPINE_PATHOLOGY_NORMAL_DIAGNOSIS =
-  'Рентгенологических признаков патологических изменений позвоночника не выявлено.'
+// The section being described names the department in the osteochondrosis clause and in the
+// no-findings sentence; the wording repeats the one used by the description panel.
+export const SPINE_DEPARTMENTS: Record<SpineSection, string> = {
+  cervical: 'шейного отдела позвоночника',
+  thoracic: 'грудного отдела позвоночника',
+  thoracolumbar: 'грудного и поясничного отделов позвоночника',
+  lumbar: 'поясничного отдела позвоночника'
+}
 
 const LISTHESIS_PHRASES: Record<SpineListhesisKind, string> = {
   Антелистез: 'антелистеза',
@@ -108,11 +115,12 @@ const scoliosisClause = ({ shape, side }: SpineScoliosisNote): string | null => 
   return `${SCOLIOSIS_SHAPE_PHRASES[shape]} ${SCOLIOSIS_SIDE_PHRASES[side]} сколиоза`
 }
 
-export const spineDiagnosis = (diagnosis: SpineDiagnosis): string => {
+export const spineDiagnosis = (diagnosis: SpineDiagnosis, section: SpineSection): string => {
   const { osteochondrosis, spondylosis, spondyloarthrosis, instability } = diagnosis
+  const department = SPINE_DEPARTMENTS[section]
 
   const clauses = [
-    osteochondrosis === '0' ? null : `остеохондроза ${osteochondrosis} степени`,
+    osteochondrosis === '0' ? null : `остеохондроза ${department} ${osteochondrosis} степени`,
     spondylosis ? 'деформирующего спондилеза' : null,
     spondyloarthrosis ? 'спондилоартроза' : null,
     listhesisClause(diagnosis.listhesis),
@@ -122,6 +130,6 @@ export const spineDiagnosis = (diagnosis: SpineDiagnosis): string => {
   ].filter((clause): clause is string => clause !== null)
 
   return clauses.length === 0
-    ? SPINE_PATHOLOGY_NORMAL_DIAGNOSIS
+    ? `Рентгенологических признаков патологических изменений ${department} не выявлено.`
     : `Рентгенологические признаки ${clauses.join('; ')}.`
 }

@@ -17,8 +17,10 @@ import {
   type SpineScoliosisShape,
   type SpineScoliosisSide
 } from './diagnosis'
+import type { SpineSection } from './section'
 
-interface SpineDiagnosisModalProps {
+export interface SpineDiagnosisModalProps {
+  section?: SpineSection
   onSetDiagnosis: (text: string) => void
   onClose: () => void
 }
@@ -134,6 +136,7 @@ function pickOrClear<T>(current: T | null, option: T): T | null {
 }
 
 export default function SpineDiagnosisModal({
+  section = 'lumbar',
   onSetDiagnosis,
   onClose
 }: SpineDiagnosisModalProps): React.JSX.Element {
@@ -179,7 +182,7 @@ export default function SpineDiagnosisModal({
     }))
 
   const addDiagnosis = (): void => {
-    onSetDiagnosis(spineDiagnosis(diagnosis))
+    onSetDiagnosis(spineDiagnosis(diagnosis, section))
     onClose()
   }
 
@@ -306,4 +309,18 @@ export default function SpineDiagnosisModal({
     </div>,
     document.body
   )
+}
+
+export function CervicalSpineDiagnosisModal(props: SpineDiagnosisModalProps): React.JSX.Element {
+  return <SpineDiagnosisModal {...props} section="cervical" />
+}
+
+export function ThoracicSpineDiagnosisModal(props: SpineDiagnosisModalProps): React.JSX.Element {
+  return <SpineDiagnosisModal {...props} section="thoracic" />
+}
+
+export function ThoracolumbarSpineDiagnosisModal(
+  props: SpineDiagnosisModalProps
+): React.JSX.Element {
+  return <SpineDiagnosisModal {...props} section="thoracolumbar" />
 }

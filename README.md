@@ -335,13 +335,16 @@ implementation that drifts from the contract does not compile. Channels are name
   запястно-пястного сустава (ризартроза) правой кисти II стадии» («левой кисти», «кистей» for the
   other picks).
   The four spine sections share one window (`spine/diagnosis.ts`) — no halves, the spine is worded
-  as a whole: «Остеохондроз» with the grades «0»–«5», «Деформирующий спондилез» and
+  as a whole, and the section being described (`section` prop, four wrappers next to the modal)
+  names the department: «Остеохондроз» with the grades «0»–«V», «Деформирующий спондилез» and
   «Спондилоартроз» toggles, three selects for the listhesis (kind, vertebra, degree «I»–«IV»), one
   segment select for the instability, two vertebra selects for the Schmorl nodes and the scoliosis
-  shape and side. Its clauses read «остеохондроза 2 степени; деформирующего спондилеза;
-  спондилоартроза; антелистеза L4 позвонка II степени (по Майердингу); функциональной
-  нестабильности в сегменте L4–L5; грыж Шморля тел L1–L4 позвонков; С-образного левостороннего
-  сколиоза»; a lone vertebra narrows a node to «грыжи Шморля тела L3 позвонка».
+  shape and side. Its clauses read «остеохондроза шейного отдела позвоночника III степени;
+  деформирующего спондилеза; спондилоартроза; антелистеза L4 позвонка II степени (по
+  Майердингу); функциональной нестабильности в сегменте L4–L5; грыж Шморля тел L1–L4 позвонков;
+  С-образного левостороннего сколиоза»; a lone vertebra narrows a node to «грыжи Шморля тела L3
+  позвонка»; with nothing picked the sentence is «Рентгенологических признаков патологических
+  изменений шейного отдела позвоночника не выявлено.».
 - An empty section tells two cases apart: an empty table (no transfer yet — a placeholder with the
   `npm run db:import` command) and "this patient has no studies", via `xray:count`.
 
