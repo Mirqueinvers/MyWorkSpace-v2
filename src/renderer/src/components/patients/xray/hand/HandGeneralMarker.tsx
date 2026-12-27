@@ -4,13 +4,17 @@ import { MARKER_SIZE, closedRadiusClassName } from '../../../ui/markerGeometry'
 import {
   HAND_BONE_DESTRUCTION_OPTIONS,
   HAND_OSTEOPOROSIS_OPTIONS,
+  HAND_PROJECTION_OPTIONS,
   HAND_SOFT_TISSUES_OPTIONS,
   type HandBoneDestruction,
   type HandOsteoporosisOption,
+  type HandProjection,
   type HandSoftTissues
 } from './description/general'
 
 interface HandGeneralMarkerProps {
+  projection: HandProjection
+  onProjectionChange: (value: HandProjection) => void
   boneDestruction: HandBoneDestruction
   onBoneDestructionChange: (value: HandBoneDestruction) => void
   osteoporosis: readonly HandOsteoporosisOption[]
@@ -21,24 +25,30 @@ interface HandGeneralMarkerProps {
   align?: 'start' | 'end'
 }
 
-/** Wide enough for the longest chip row, the four osteoporosis options, on one line. */
-const PANEL_WIDTH = '24rem'
+/** Wide enough for the two long projection chips side by side. */
+const PANEL_WIDTH = '26rem'
 
 // The panel's height is computed because it animates from the marker's capsule to the whole card,
 // and CSS cannot interpolate towards `auto`: these numbers are the classes below — the caption's
 // `0.62rem` line, the group's `gap-1`, the chips' `py-1` with `text-xs` and their two 1 px borders,
-// the `gap-2.5` between the three groups and the panel's `p-3` with its own borders. A mismatch clips.
+// the `gap-2.5` between the four groups, the projections' second chip row in their two-column grid
+// with its own `gap-1`, and the panel's `p-3` with its own borders. A mismatch clips.
 const GROUP_CAPTION_HEIGHT = '0.62rem'
 const GROUP_CAPTION_GAP = '0.25rem'
 const CHIP_HEIGHT = '1.25rem'
 const CHIP_BORDERS = '2px'
+const CHIP_GAP = '0.25rem'
 const GROUP_GAP = '0.625rem'
 const PANEL_PADDING = '1.5rem'
 const PANEL_BORDERS = '2px'
+const GROUP_COUNT = 4
+/** The four projection chips take two columns, so that group is one chip row taller. */
+const EXTRA_CHIP_ROWS = 1
 
 const PANEL_HEIGHT =
-  `calc(3 * (${GROUP_CAPTION_HEIGHT} + ${GROUP_CAPTION_GAP} + ${CHIP_HEIGHT} + ${CHIP_BORDERS}) + ` +
-  `2 * ${GROUP_GAP} + ${PANEL_PADDING} + ${PANEL_BORDERS})`
+  `calc(${GROUP_COUNT} * (${GROUP_CAPTION_HEIGHT} + ${GROUP_CAPTION_GAP} + ${CHIP_HEIGHT} + ` +
+  `${CHIP_BORDERS}) + ${EXTRA_CHIP_ROWS} * (${CHIP_HEIGHT} + ${CHIP_BORDERS} + ${CHIP_GAP}) + ` +
+  `${GROUP_COUNT - 1} * ${GROUP_GAP} + ${PANEL_PADDING} + ${PANEL_BORDERS})`
 
 const chipClassName = (isPicked: boolean): string =>
   'min-w-0 flex-1 cursor-pointer rounded-md border px-2 py-1 text-xs leading-none whitespace-nowrap ' +
@@ -66,13 +76,15 @@ interface ChoiceGroupProps<T extends string> {
   options: readonly T[]
   isPicked: (option: T) => boolean
   onToggle: (option: T) => void
+  paired?: boolean
 }
 
 function ChoiceGroup<T extends string>({
   caption,
   options,
   isPicked,
-  onToggle
+  onToggle,
+  paired = false
 }: ChoiceGroupProps<T>): React.JSX.Element {
   const captionId = useId()
 
@@ -81,7 +93,7 @@ function ChoiceGroup<T extends string>({
       <span id={captionId} className="text-[0.62rem] leading-none text-neutral-500">
         {caption}
       </span>
-      <div className="flex gap-1">
+      <div className={paired ? 'grid grid-cols-2 gap-1' : 'flex gap-1'}>
         {options.map((option) => (
           <button
             key={option}
@@ -99,11 +111,13 @@ function ChoiceGroup<T extends string>({
 }
 
 /**
- * The general findings of both hands — bone destruction, osteoporosis and the soft tissues — under a
- * single marker on the seam between the two pictures, instead of a card lying over the hands: those
- * three groups describe the whole shot, not a point of it.
+ * The general findings of both hands — the projections, bone destruction, osteoporosis and the soft
+ * tissues — under a single marker on the seam between the two pictures, instead of a card lying over
+ * the hands: those groups describe the whole shot, not a point of it.
  */
 export default function HandGeneralMarker({
+  projection,
+  onProjectionChange,
   boneDestruction,
   onBoneDestructionChange,
   osteoporosis,
@@ -113,13 +127,16 @@ export default function HandGeneralMarker({
   className = '',
   align = 'start'
 }: HandGeneralMarkerProps): React.JSX.Element {
-  // The first option of both lists is the norm, so an untouched marker keeps its plain look.
+  // The first option of the single-pick lists is the norm, so an untouched marker keeps its plain
+  // look.
   const isUnmarked =
+    projection === HAND_PROJECTION_OPTIONS[0] &&
     boneDestruction === HAND_BONE_DESTRUCTION_OPTIONS[0] &&
     osteoporosis.length === 0 &&
     softTissues === HAND_SOFT_TISSUES_OPTIONS[0]
 
   const pickedSummary = [
+    `Проекции: ${projection}`,
     `Костно-деструктивные изменения: ${boneDestruction}`,
     `Остеопороз: ${osteoporosis.length === 0 ? 'не выявлен' : osteoporosis.join(', ')}`,
     `Параартикулярные ткани: ${softTissues}`
@@ -150,6 +167,13 @@ export default function HandGeneralMarker({
           }}
         >
           <div className={groupsClassName(open)}>
+            <ChoiceGroup
+              caption="Проекции"
+              options={HAND_PROJECTION_OPTIONS}
+              isPicked={(option) => option === projection}
+              onToggle={onProjectionChange}
+              paired
+            />
             <ChoiceGroup
               caption="Костно-деструктивные изменения"
               options={HAND_BONE_DESTRUCTION_OPTIONS}

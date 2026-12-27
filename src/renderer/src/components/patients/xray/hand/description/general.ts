@@ -1,5 +1,12 @@
+export const HAND_PROJECTION_OPTIONS = [
+  'Прямая',
+  'Прямая и боковая',
+  'Правая (прямая + боковая)',
+  'Левая (прямая + боковая)'
+] as const
 export const HAND_BONE_DESTRUCTION_OPTIONS = ['Не выявлены', 'Выявлены'] as const
 
+export type HandProjection = (typeof HAND_PROJECTION_OPTIONS)[number]
 export type HandBoneDestruction = (typeof HAND_BONE_DESTRUCTION_OPTIONS)[number]
 
 export const HAND_OSTEOPOROSIS_DIFFUSE = 'Диффузный'
@@ -18,6 +25,7 @@ export const HAND_SOFT_TISSUES_OPTIONS = ['Не изменены', 'Измене
 export type HandSoftTissues = (typeof HAND_SOFT_TISSUES_OPTIONS)[number]
 
 export interface HandGeneralCharacteristics {
+  projection: HandProjection
   boneDestruction: HandBoneDestruction
   osteoporosis: readonly HandOsteoporosisOption[]
   softTissues: HandSoftTissues
@@ -34,9 +42,20 @@ export function toggleOsteoporosisOption(
   return [...picks.filter((picked) => picked !== HAND_OSTEOPOROSIS_DIFFUSE), option]
 }
 
-const BONE_DESTRUCTION_SENTENCES: Record<HandBoneDestruction, string> = {
-  'Не выявлены': 'Костно-деструктивных и костно-травматических изменений не выявлено.',
-  Выявлены: 'Определяются костно-деструктивные и костно-травматические изменения.'
+// The side-specific projections describe one hand, so the preamble drops "обеих".
+const HAND_GENERAL_PREAMBLES: Record<HandProjection, string> = {
+  Прямая: 'На представленных рентгенограммах обеих кистей, выполненных в прямой проекции',
+  'Прямая и боковая':
+    'На представленных рентгенограммах обеих кистей, выполненных в прямой и боковой проекциях',
+  'Правая (прямая + боковая)':
+    'На представленных рентгенограммах правой кисти, выполненных в прямой и боковой проекциях',
+  'Левая (прямая + боковая)':
+    'На представленных рентгенограммах левой кисти, выполненных в прямой и боковой проекциях'
+}
+
+const BONE_DESTRUCTION_CLAUSES: Record<HandBoneDestruction, string> = {
+  'Не выявлены': 'костно-деструктивных и костно-травматических изменений не выявлено.',
+  Выявлены: 'определяются костно-деструктивные и костно-травматические изменения.'
 }
 
 const OSTEOPOROSIS_DIFFUSE_SENTENCE = 'Определяется диффузный остеопороз костей кистей и запястья.'
@@ -47,6 +66,7 @@ const SOFT_TISSUES_SENTENCES: Record<HandSoftTissues, string> = {
 }
 
 export function handGeneralDescription({
+  projection,
   boneDestruction,
   osteoporosis,
   softTissues
@@ -60,7 +80,7 @@ export function handGeneralDescription({
       : `Определяется околосуставной остеопороз на уровне ${levels.join(', ')}.`
 
   return [
-    BONE_DESTRUCTION_SENTENCES[boneDestruction],
+    `${HAND_GENERAL_PREAMBLES[projection]}, ${BONE_DESTRUCTION_CLAUSES[boneDestruction]}`,
     ...(osteoporosisSentence === null ? [] : [osteoporosisSentence]),
     SOFT_TISSUES_SENTENCES[softTissues]
   ]

@@ -7,6 +7,7 @@ export const ANKLE_PARAARTICULAR_TISSUES_PHRASE =
 
 // The general window builds the same phrase from the picks it opens on, which is the norm.
 const ANKLE_GENERAL_NORMAL = ankleGeneralDescription({
+  projection: 'Прямая',
   boneDestruction: 'Не выявлены',
   congruence: 'Не нарушена'
 })

@@ -41,6 +41,7 @@ import {
   toggleOsteoporosisOption,
   type HandBoneDestruction,
   type HandOsteoporosisOption,
+  type HandProjection,
   type HandSoftTissues
 } from './description/general'
 import { handLevelNormalDescription } from './description/normal'
@@ -385,6 +386,8 @@ const sectionSentences = (
   ...(deviations.length > 0 ? [handDeviationsDescription(deviations, level)] : [])
 ]
 
+const DEFAULT_PROJECTION: HandProjection = 'Прямая'
+
 const DEFAULT_BONE_DESTRUCTION: HandBoneDestruction = 'Не выявлены'
 
 const DEFAULT_SOFT_TISSUES: HandSoftTissues = 'Не изменены'
@@ -394,6 +397,7 @@ export default function HandDistalMcpModal({
   onClose
 }: HandDistalMcpModalProps): React.JSX.Element {
   const [marks, setMarks] = useState<HandLevelMarkerMarks>(EMPTY_LEVEL_MARKER_MARKS)
+  const [projection, setProjection] = useState<HandProjection>(DEFAULT_PROJECTION)
   const [boneDestruction, setBoneDestruction] =
     useState<HandBoneDestruction>(DEFAULT_BONE_DESTRUCTION)
   const [osteoporosis, setOsteoporosis] = useState<readonly HandOsteoporosisOption[]>([])
@@ -512,7 +516,7 @@ export default function HandDistalMcpModal({
     // the existing text and each joint level takes a line of its own.
     onAddText(
       [
-        `\n${handGeneralDescription({ boneDestruction, osteoporosis, softTissues }).join(' ')}`,
+        `\n${handGeneralDescription({ projection, boneDestruction, osteoporosis, softTissues }).join(' ')}`,
         levelLine('ДМФС'),
         levelLine('ПМФС'),
         levelLine('ПФС'),
@@ -562,6 +566,8 @@ export default function HandDistalMcpModal({
 
         <div className="relative flex min-h-0 flex-1">
           <HandGeneralMarker
+            projection={projection}
+            onProjectionChange={setProjection}
             boneDestruction={boneDestruction}
             onBoneDestructionChange={setBoneDestruction}
             osteoporosis={osteoporosis}
