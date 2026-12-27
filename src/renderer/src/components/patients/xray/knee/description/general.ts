@@ -1,9 +1,17 @@
+export const KNEE_PROJECTION_OPTIONS = [
+  'Прямая',
+  'Прямая и боковая',
+  'Правый (прямая + боковая)',
+  'Левый (прямая + боковая)',
+  'Боковая'
+] as const
 export const KNEE_BONE_DESTRUCTION_OPTIONS = ['Не выявлены', 'Выявлены'] as const
 export const KNEE_CONGRUENCE_OPTIONS = ['Не нарушена', 'Вальгусная (Х)', 'Варусная (О)'] as const
 export const KNEE_SUBLUXATION_OPTIONS = ['Медиальный', 'Латеральный'] as const
 export const KNEE_SIDE_OPTIONS = ['Справа', 'Слева'] as const
 export const KNEE_ENDOPROSTHESIS_OPTIONS = ['Справа', 'Слева', 'С двух сторон'] as const
 
+export type KneeProjection = (typeof KNEE_PROJECTION_OPTIONS)[number]
 export type KneeBoneDestruction = (typeof KNEE_BONE_DESTRUCTION_OPTIONS)[number]
 export type KneeCongruence = (typeof KNEE_CONGRUENCE_OPTIONS)[number]
 export type KneeSubluxation = (typeof KNEE_SUBLUXATION_OPTIONS)[number]
@@ -11,6 +19,7 @@ export type KneeSide = (typeof KNEE_SIDE_OPTIONS)[number]
 export type KneeEndoprosthesis = (typeof KNEE_ENDOPROSTHESIS_OPTIONS)[number]
 
 export interface KneeGeneralCharacteristics {
+  projection: KneeProjection
   boneDestruction: KneeBoneDestruction
   congruence: KneeCongruence
   subluxation: KneeSubluxation | null
@@ -18,7 +27,19 @@ export interface KneeGeneralCharacteristics {
   endoprosthesis: KneeEndoprosthesis | null
 }
 
-const KNEE_GENERAL_PREAMBLE = 'На представленных рентгенограммах обоих коленных суставов'
+// The side-specific projections describe one joint, so the preamble drops "обоих".
+const KNEE_GENERAL_PREAMBLES: Record<KneeProjection, string> = {
+  Прямая:
+    'На представленных рентгенограммах обоих коленных суставов, выполненных в прямой проекции',
+  'Прямая и боковая':
+    'На представленных рентгенограммах обоих коленных суставов, выполненных в прямой и боковой проекциях',
+  'Правый (прямая + боковая)':
+    'На представленных рентгенограммах правого коленного сустава, выполненных в прямой и боковой проекциях',
+  'Левый (прямая + боковая)':
+    'На представленных рентгенограммах левого коленного сустава, выполненных в прямой и боковой проекциях',
+  Боковая:
+    'На представленных рентгенограммах обоих коленных суставов, выполненных в боковой проекции'
+}
 
 const KNEE_BONE_DESTRUCTION_CLAUSES: Record<KneeBoneDestruction, string> = {
   'Не выявлены': 'костно-деструктивных и костно-травматических изменений не выявлено.',
@@ -84,10 +105,11 @@ function kneeJointSentence(
 }
 
 export function kneeGeneralDescription(characteristics: KneeGeneralCharacteristics): string {
-  const { boneDestruction, congruence, subluxation, side, endoprosthesis } = characteristics
+  const { projection, boneDestruction, congruence, subluxation, side, endoprosthesis } =
+    characteristics
 
   const phrase = [
-    `${KNEE_GENERAL_PREAMBLE} ${KNEE_BONE_DESTRUCTION_CLAUSES[boneDestruction]}`,
+    `${KNEE_GENERAL_PREAMBLES[projection]}, ${KNEE_BONE_DESTRUCTION_CLAUSES[boneDestruction]}`,
     kneeJointSentence(
       KNEE_DEFORMITY_TYPES[congruence],
       subluxation === null ? null : KNEE_SUBLUXATION_ADJECTIVES[subluxation],

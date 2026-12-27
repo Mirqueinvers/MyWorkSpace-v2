@@ -180,10 +180,12 @@ implementation that drifts from the contract does not compile. Channels are name
   centre of its half, towards the seam between the two pictures (the four degrees of the knee joints
   window) and the upper and the lower pole of each
   patella marked by the osteophyte sizes. The general
-  window is a card of five button groups — «Костно-деструктивные изменения», «Конгруэнтность»,
-  «Подвывих», «Сторона», «Эндопротез» — and its phrase never comes out empty: the first two
-  answers open on the norm; the subluxation, its side and the prosthesis add their clauses only
-  once picked. A picked prosthesis ends the phrase with a sentence about the prosthesis and a line
+  window is a card of six button groups — «Проекции», «Костно-деструктивные изменения»,
+  «Конгруэнтность», «Подвывих», «Сторона», «Эндопротез» — and its phrase never comes out empty: the
+  projection opens on «Прямая» (a one-joint projection names that knee in the preamble) and the
+  bone-destruction and congruence answers open on the norm; the subluxation, its side and the
+  prosthesis add their clauses only once picked. A picked prosthesis ends the phrase with a
+  sentence about the prosthesis and a line
   of its own that names the knee still left to describe («Левый коленный сустав:» after a right
   prosthesis), which the per-knee phrases land under. Each point of the surfaces also carries
   two half-size range markers (1–10 mm): the picked ranges append one sentence about cystic foci

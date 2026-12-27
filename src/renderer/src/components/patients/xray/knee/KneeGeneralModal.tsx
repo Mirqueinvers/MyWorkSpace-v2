@@ -4,12 +4,14 @@ import {
   KNEE_BONE_DESTRUCTION_OPTIONS,
   KNEE_CONGRUENCE_OPTIONS,
   KNEE_ENDOPROSTHESIS_OPTIONS,
+  KNEE_PROJECTION_OPTIONS,
   KNEE_SIDE_OPTIONS,
   KNEE_SUBLUXATION_OPTIONS,
   kneeGeneralDescription,
   type KneeBoneDestruction,
   type KneeCongruence,
   type KneeEndoprosthesis,
+  type KneeProjection,
   type KneeSide,
   type KneeSubluxation
 } from './description/general'
@@ -29,6 +31,7 @@ const addButtonClassName =
   'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300 ' +
   'disabled:cursor-default disabled:bg-neutral-300'
 
+const DEFAULT_PROJECTION: KneeProjection = 'Прямая'
 const DEFAULT_BONE_DESTRUCTION: KneeBoneDestruction = 'Не выявлены'
 const DEFAULT_CONGRUENCE: KneeCongruence = 'Не нарушена'
 
@@ -46,6 +49,8 @@ interface ChoiceGroupProps<T extends string> {
   value: T | null
   onChange: (value: T) => void
   onClear?: () => void
+  /** Long option lists wrap onto several rows instead of squeezing into one. */
+  wrap?: boolean
 }
 
 function ChoiceGroup<T extends string>({
@@ -53,7 +58,8 @@ function ChoiceGroup<T extends string>({
   options,
   value,
   onChange,
-  onClear
+  onClear,
+  wrap = false
 }: ChoiceGroupProps<T>): React.JSX.Element {
   const captionId = useId()
 
@@ -62,7 +68,7 @@ function ChoiceGroup<T extends string>({
       <span id={captionId} className="text-[0.62rem] leading-none text-neutral-500">
         {caption}
       </span>
-      <div className="flex gap-1">
+      <div className={`flex gap-1${wrap ? ' flex-wrap' : ''}`}>
         {options.map((option) => {
           const isPicked = option === value
           return (
@@ -86,6 +92,7 @@ export default function KneeGeneralModal({
   onAddText,
   onClose
 }: KneeGeneralModalProps): React.JSX.Element {
+  const [projection, setProjection] = useState<KneeProjection>(DEFAULT_PROJECTION)
   const [boneDestruction, setBoneDestruction] =
     useState<KneeBoneDestruction>(DEFAULT_BONE_DESTRUCTION)
   const [congruence, setCongruence] = useState<KneeCongruence>(DEFAULT_CONGRUENCE)
@@ -103,6 +110,7 @@ export default function KneeGeneralModal({
 
   const addDescription = (): void => {
     const phrase = kneeGeneralDescription({
+      projection,
       boneDestruction,
       congruence,
       subluxation,
@@ -144,6 +152,13 @@ export default function KneeGeneralModal({
 
         <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-4">
           <div className="flex w-full max-w-sm flex-col gap-2.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-lg shadow-neutral-900/10">
+            <ChoiceGroup
+              caption="Проекции"
+              value={projection}
+              options={KNEE_PROJECTION_OPTIONS}
+              onChange={setProjection}
+              wrap
+            />
             <ChoiceGroup
               caption="Костно-деструктивные изменения"
               value={boneDestruction}
