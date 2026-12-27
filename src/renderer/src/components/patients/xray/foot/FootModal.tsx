@@ -6,6 +6,7 @@ import {
   type FootBoneDestruction,
   type FootHalluxValgus,
   type FootOsteoporosisOption,
+  type FootProjection,
   type FootSoftTissues
 } from './description/general'
 import {
@@ -319,6 +320,7 @@ const lateralisationMarkClassName =
   'pointer-events-none absolute top-3 z-10 flex h-12 w-12 items-center justify-center text-2xl ' +
   'leading-none font-semibold text-white'
 
+const DEFAULT_PROJECTION: FootProjection = 'Прямая'
 const DEFAULT_BONE_DESTRUCTION: FootBoneDestruction = 'Не выявлены'
 
 const DEFAULT_HALLUX_VALGUS: FootHalluxValgus = 'Норма'
@@ -400,6 +402,7 @@ const isDeviationDegree = (
   grade !== null && FOOT_FIRST_MTP_DEVIATION_DEGREES.some((option) => option === grade)
 
 export default function FootModal({ onAddText, onClose }: FootModalProps): React.JSX.Element {
+  const [projection, setProjection] = useState<FootProjection>(DEFAULT_PROJECTION)
   const [boneDestruction, setBoneDestruction] =
     useState<FootBoneDestruction>(DEFAULT_BONE_DESTRUCTION)
   const [osteoporosis, setOsteoporosis] = useState<readonly FootOsteoporosisOption[]>([])
@@ -589,6 +592,7 @@ export default function FootModal({ onAddText, onClose }: FootModalProps): React
     onAddText(
       [
         `\n${footGeneralDescription({
+          projection,
           boneDestruction,
           osteoporosis,
           halluxValgus,
@@ -641,6 +645,8 @@ export default function FootModal({ onAddText, onClose }: FootModalProps): React
 
         <div className="relative flex min-h-0 flex-1">
           <FootGeneralMarker
+            projection={projection}
+            onProjectionChange={setProjection}
             boneDestruction={boneDestruction}
             onBoneDestructionChange={setBoneDestruction}
             osteoporosis={osteoporosis}

@@ -1,5 +1,12 @@
+export const FOOT_PROJECTION_OPTIONS = [
+  'Прямая',
+  'Прямая и боковая',
+  'Правая (прямая + боковая)',
+  'Левая (прямая + боковая)'
+] as const
 export const FOOT_BONE_DESTRUCTION_OPTIONS = ['Не выявлены', 'Выявлены'] as const
 
+export type FootProjection = (typeof FOOT_PROJECTION_OPTIONS)[number]
 export type FootBoneDestruction = (typeof FOOT_BONE_DESTRUCTION_OPTIONS)[number]
 
 export const FOOT_OSTEOPOROSIS_DIFFUSE = 'Диффузный'
@@ -24,6 +31,7 @@ export const FOOT_HALLUX_VALGUS_OPTIONS = ['Норма', 'Умеренно', 'В
 export type FootHalluxValgus = (typeof FOOT_HALLUX_VALGUS_OPTIONS)[number]
 
 export interface FootGeneralCharacteristics {
+  projection: FootProjection
   boneDestruction: FootBoneDestruction
   osteoporosis: readonly FootOsteoporosisOption[]
   halluxValgus: FootHalluxValgus
@@ -41,9 +49,20 @@ export function toggleOsteoporosisOption(
   return [...picks.filter((picked) => picked !== FOOT_OSTEOPOROSIS_DIFFUSE), option]
 }
 
-const BONE_DESTRUCTION_SENTENCES: Record<FootBoneDestruction, string> = {
-  'Не выявлены': 'Костно-деструктивных и костно-травматических изменений не выявлено.',
-  Выявлены: 'Костно-травматических изменений не выявлено.'
+// The side-specific projections describe one foot, so the preamble drops "обеих".
+const FOOT_GENERAL_PREAMBLES: Record<FootProjection, string> = {
+  Прямая: 'На представленных рентгенограммах обеих стоп, выполненных в прямой проекции',
+  'Прямая и боковая':
+    'На представленных рентгенограммах обеих стоп, выполненных в прямой и боковой проекциях',
+  'Правая (прямая + боковая)':
+    'На представленных рентгенограммах правой стопы, выполненных в прямой и боковой проекциях',
+  'Левая (прямая + боковая)':
+    'На представленных рентгенограммах левой стопы, выполненных в прямой и боковой проекциях'
+}
+
+const BONE_DESTRUCTION_CLAUSES: Record<FootBoneDestruction, string> = {
+  'Не выявлены': 'костно-деструктивных и костно-травматических изменений не выявлено.',
+  Выявлены: 'костно-травматических изменений не выявлено.'
 }
 
 const OSTEOPOROSIS_DIFFUSE_SENTENCE = 'Определяется диффузный остеопороз костей стоп.'
@@ -67,6 +86,7 @@ const HALLUX_VALGUS_SENTENCES: Record<FootHalluxValgus, string> = {
 }
 
 export function footGeneralDescription({
+  projection,
   boneDestruction,
   osteoporosis,
   halluxValgus,
@@ -83,7 +103,7 @@ export function footGeneralDescription({
           .join(', ')}.`
 
   return [
-    BONE_DESTRUCTION_SENTENCES[boneDestruction],
+    `${FOOT_GENERAL_PREAMBLES[projection]}, ${BONE_DESTRUCTION_CLAUSES[boneDestruction]}`,
     ...(osteoporosisSentence === null ? [] : [osteoporosisSentence]),
     HALLUX_VALGUS_SENTENCES[halluxValgus],
     SOFT_TISSUES_SENTENCES[softTissues]
