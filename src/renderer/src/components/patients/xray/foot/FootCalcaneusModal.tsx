@@ -10,6 +10,7 @@ import {
   type CalcaneusMarks,
   type CalcaneusOsteoporosis,
   type CalcaneusPointId,
+  type CalcaneusProjection,
   type CalcaneusSoftTissues
 } from './description/calcaneus'
 import calcaneusImage from '../../../../assets/foot/piatka.jpg'
@@ -49,6 +50,7 @@ const EMPTY_CALCANEUS_MARKS: CalcaneusMarks = {
   leftAchilles: null
 }
 
+const DEFAULT_PROJECTION: CalcaneusProjection = 'Боковая'
 const DEFAULT_BONE_DESTRUCTION: CalcaneusBoneDestruction = 'Не выявлены'
 const DEFAULT_OSTEOPOROSIS: CalcaneusOsteoporosis = 'Не выявлено'
 const DEFAULT_SOFT_TISSUES: CalcaneusSoftTissues = 'Не изменены'
@@ -91,6 +93,7 @@ export default function FootCalcaneusModal({
   onClose
 }: FootCalcaneusModalProps): React.JSX.Element {
   const [marks, setMarks] = useState<CalcaneusMarks>(EMPTY_CALCANEUS_MARKS)
+  const [projection, setProjection] = useState<CalcaneusProjection>(DEFAULT_PROJECTION)
   const [boneDestruction, setBoneDestruction] =
     useState<CalcaneusBoneDestruction>(DEFAULT_BONE_DESTRUCTION)
   const [osteoporosis, setOsteoporosis] = useState<CalcaneusOsteoporosis>(DEFAULT_OSTEOPOROSIS)
@@ -104,7 +107,9 @@ export default function FootCalcaneusModal({
 
   const addDescription = (): void => {
     // The window opens a new part of the protocol, so the block starts one blank line below the text.
-    onAddText(`\n${calcaneusDescription(marks, { boneDestruction, osteoporosis, softTissues })}`)
+    onAddText(
+      `\n${calcaneusDescription(marks, { projection, boneDestruction, osteoporosis, softTissues })}`
+    )
     onClose()
   }
 
@@ -147,6 +152,8 @@ export default function FootCalcaneusModal({
 
         <div className="relative flex min-h-0 flex-1">
           <FootCalcaneusGeneralMarker
+            projection={projection}
+            onProjectionChange={setProjection}
             boneDestruction={boneDestruction}
             onBoneDestructionChange={setBoneDestruction}
             osteoporosis={osteoporosis}

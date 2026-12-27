@@ -21,11 +21,19 @@ export interface CalcaneusMark {
   size: string
 }
 
+export const CALCANEUS_PROJECTION_OPTIONS = [
+  'Боковая',
+  'Правая в боковой',
+  'Левая в боковой'
+] as const
+
 export const CALCANEUS_BONE_DESTRUCTION_OPTIONS = ['Не выявлены', 'Выявлены'] as const
 
 export const CALCANEUS_OSTEOPOROSIS_OPTIONS = ['Не выявлено', 'Диффузный', 'Пятнистый'] as const
 
 export const CALCANEUS_SOFT_TISSUES_OPTIONS = ['Не изменены', 'Изменены'] as const
+
+export type CalcaneusProjection = (typeof CALCANEUS_PROJECTION_OPTIONS)[number]
 
 export type CalcaneusBoneDestruction = (typeof CALCANEUS_BONE_DESTRUCTION_OPTIONS)[number]
 
@@ -33,8 +41,9 @@ export type CalcaneusOsteoporosis = (typeof CALCANEUS_OSTEOPOROSIS_OPTIONS)[numb
 
 export type CalcaneusSoftTissues = (typeof CALCANEUS_SOFT_TISSUES_OPTIONS)[number]
 
-/** What the «Общее» capsule carries: the findings that belong to both heels at once. */
+/** What the «Общее» capsule carries: the findings that belong to the whole shot, not to one point. */
 export interface CalcaneusGeneralCharacteristics {
+  projection: CalcaneusProjection
   boneDestruction: CalcaneusBoneDestruction
   osteoporosis: CalcaneusOsteoporosis
   softTissues: CalcaneusSoftTissues
@@ -101,9 +110,20 @@ const pairSizeClause = (right: CalcaneusMark, left: CalcaneusMark): string => {
   return `: справа размерами до ${right.size} мм, слева размерами до ${left.size} мм`
 }
 
-const CALCANEUS_BONE_DESTRUCTION_SENTENCES: Record<CalcaneusBoneDestruction, string> = {
-  'Не выявлены': 'Костно-деструктивных и костно-травматических изменений не выявлено. Форма и размеры пяточных костей не изменены, кортикальный слой четкий.',
-  Выявлены: 'Определяются костно-деструктивные и костно-травматические изменения.'
+// The side-specific projections describe one heel, so the preamble drops "обеих".
+const CALCANEUS_GENERAL_PREAMBLES: Record<CalcaneusProjection, string> = {
+  Боковая:
+    'На представленных рентгенограммах обеих пяточных костей, выполненных в боковой проекции',
+  'Правая в боковой':
+    'На представленных рентгенограммах правой пяточной кости, выполненных в боковой проекции',
+  'Левая в боковой':
+    'На представленных рентгенограммах левой пяточной кости, выполненных в боковой проекции'
+}
+
+const CALCANEUS_BONE_DESTRUCTION_CLAUSES: Record<CalcaneusBoneDestruction, string> = {
+  'Не выявлены':
+    'костно-деструктивных и костно-травматических изменений не выявлено. Форма и размеры пяточных костей не изменены, кортикальный слой четкий.',
+  Выявлены: 'определяются костно-деструктивные и костно-травматические изменения.'
 }
 
 const CALCANEUS_OSTEOPOROSIS_PATTERNS: Record<CalcaneusOsteoporosis, string | null> = {
@@ -160,7 +180,7 @@ export function calcaneusDescription(
   const pattern = CALCANEUS_OSTEOPOROSIS_PATTERNS[general.osteoporosis]
 
   return [
-    CALCANEUS_BONE_DESTRUCTION_SENTENCES[general.boneDestruction],
+    `${CALCANEUS_GENERAL_PREAMBLES[general.projection]}, ${CALCANEUS_BONE_DESTRUCTION_CLAUSES[general.boneDestruction]}`,
     ...(pattern === null
       ? []
       : [`Определяется ${pattern} снижение плотности костной ткани пяточных костей.`]),
