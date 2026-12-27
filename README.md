@@ -287,9 +287,9 @@ implementation that drifts from the contract does not compile. Channels are name
   Stacking order and what closes what are documented next to the components in
   `components/patients/xray/knee/`; the phrases themselves — in its `description/` folder.
 - The **«Заключение»** button of the study-detail window opens the diagnosis window of the area
-  (`JOINT_DIAGNOSIS_MODALS` in `jointDiagnosisModals.ts`; only the knee, the hip and the shoulder
-  joints have one so far, so the button is disabled for the rest): a compact window split into two
-  halves —
+  (`JOINT_DIAGNOSIS_MODALS` in `jointDiagnosisModals.ts`; only the elbow, the knee, the hip and the
+  shoulder joints have one so far, so the button is disabled for the rest): a compact window split
+  into two halves —
   the right and the left joint, each headed by a centered `R` / `L` badge — each half listing its
   choice groups
   under thin dividers: two Kellgren–Lawrence groups — «Артроз» and «Артроз
@@ -325,6 +325,10 @@ implementation that drifts from the contract does not compile. Channels are name
   split as «артроза плечевых суставов: справа … , слева …» when the grades differ. An
   impingement-only pick drops the normal sentence, so «Добавить» gives «Рентгенологических признаков
   патологических изменений плечевых суставов не выявлено.» only when nothing at all is picked.
+  The elbow-joints window (`elbow/diagnosis.ts`) is the shoulder one cut down to «Артроз» and
+  «Остеопороз» — one Kellgren–Lawrence group, the same «артроза правого локтевого сустава II
+  стадии» / «артроза локтевых суставов II стадии» wording, no impingement, no endoprosthesis, no
+  deviation.
 - An empty section tells two cases apart: an empty table (no transfer yet — a placeholder with the
   `npm run db:import` command) and "this patient has no studies", via `xray:count`.
 
