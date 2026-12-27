@@ -55,6 +55,10 @@ const EMPTY_MAXILLARY_SINUS_MARKS: MaxillarySinusMarks = { right: null, left: nu
 const EMPTY_FRONTAL_SINUS_MARKS: FrontalSinusMarks = { right: null, left: null }
 const EMPTY_NASAL_PASSAGE_MARKS: NasalPassageMarks = { right: null, left: null }
 
+const SINUSES_PREAMBLE =
+  'На представленных рентгенограммах придаточных пазух носа, выполненных в носоподбородочной ' +
+  'проекции, костно-деструктивных и костно-травматических изменений не выявлено.'
+
 /** Catarrh and exudate offer the same options for both pairs; only the wording of the two differs. */
 const maxillarySinusGroups: SinusMarkGroup<MaxillarySinusMark>[] = [
   {
@@ -147,6 +151,7 @@ export default function SinusesModal({ onAddText, onClose }: SinusesModalProps):
   }
 
   const description = [
+    SINUSES_PREAMBLE,
     frontalSinusDescription(frontalSinuses),
     maxillarySinusDescription(maxillarySinuses),
     nasalSeptumDescription(nasalSeptum),
