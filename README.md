@@ -349,12 +349,13 @@ implementation that drifts from the contract does not compile. Channels are name
   пазуха» — «Норма» (default) / «Катаральный» / «Экссудативный» / «Киста» — and «Лобная пазуха» —
   «Норма» / «Катаральный» / «Экссудативный», picked per side. «Добавить» lists the maxillary
   clauses first, then the frontal ones, joined by «, »: a matching pair folds into
-  «двухстороннего катарального верхнечелюстного синусита», a one-sided pick reads
-  «левостороннего катарального верхнечелюстного синусита» / «правостороннего экссудативного
-  фронтита», the two sides are named apart when they differ, and a cyst is «кисты правой
-  верхнечелюстной пазухи» («кист обеих верхнечелюстных пазух» for both sides). With «Норма»
-  everywhere it is «Рентгенологических признаков патологических изменений придаточных пазух носа
-  не выявлено.».
+  «двухстороннего катарального верхнечелюстного синусита», two different kinds share one clause
+  with the sides spelled the other way round — «двустороннего верхнечелюстного синусита: справа —
+  экссудативного, слева — катарального» — a one-sided pick reads «левостороннего катарального
+  верхнечелюстного синусита» / «правостороннего экссудативного фронтита», and a cyst is «кисты
+  правой верхнечелюстной пазухи» («кист обеих верхнечелюстных пазух» for both sides; a sinus with a
+  cyst on one side never merges the pair). With «Норма» everywhere it is «Рентгенологических
+  признаков патологических изменений придаточных пазух носа не выявлено.».
 - An empty section tells two cases apart: an empty table (no transfer yet — a placeholder with the
   `npm run db:import` command) and "this patient has no studies", via `xray:count`.
 
