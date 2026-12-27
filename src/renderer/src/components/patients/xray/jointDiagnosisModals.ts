@@ -3,6 +3,7 @@ import ElbowDiagnosisModal from './elbow/ElbowDiagnosisModal'
 import HipDiagnosisModal from './hip/HipDiagnosisModal'
 import KneeDiagnosisModal from './knee/KneeDiagnosisModal'
 import ShoulderDiagnosisModal from './shoulder/ShoulderDiagnosisModal'
+import WristDiagnosisModal from './wrist/WristDiagnosisModal'
 
 export interface JointDiagnosisModalProps {
   onSetDiagnosis: (text: string) => void
@@ -14,6 +15,7 @@ export const JOINT_DIAGNOSIS_MODALS: Readonly<
 > = {
   'Локтевых суставов': ElbowDiagnosisModal,
   'Коленных суставов': KneeDiagnosisModal,
+  'Луче-запястных суставов': WristDiagnosisModal,
   'Тазобедренных суставов': HipDiagnosisModal,
   'Плечевых суставов': ShoulderDiagnosisModal
 }
