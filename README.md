@@ -287,9 +287,9 @@ implementation that drifts from the contract does not compile. Channels are name
   Stacking order and what closes what are documented next to the components in
   `components/patients/xray/knee/`; the phrases themselves — in its `description/` folder.
 - The **«Заключение»** button of the study-detail window opens the diagnosis window of the area
-  (`JOINT_DIAGNOSIS_MODALS` in `jointDiagnosisModals.ts`; only the wrist, elbow, knee, hip and
-  shoulder joints have one so far, so the button is disabled for the rest): a compact window split
-  into two halves —
+  (`JOINT_DIAGNOSIS_MODALS` in `jointDiagnosisModals.ts`; only the ankle, wrist, elbow, knee, hip
+  and shoulder joints have one so far, so the button is disabled for the rest): a compact window
+  split into two halves —
   the right and the left joint, each headed by a centered `R` / `L` badge — each half listing its
   choice groups
   under thin dividers: two Kellgren–Lawrence groups — «Артроз» and «Артроз

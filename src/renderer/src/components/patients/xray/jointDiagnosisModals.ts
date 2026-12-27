@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import AnkleDiagnosisModal from './ankle/AnkleDiagnosisModal'
 import ElbowDiagnosisModal from './elbow/ElbowDiagnosisModal'
 import HipDiagnosisModal from './hip/HipDiagnosisModal'
 import KneeDiagnosisModal from './knee/KneeDiagnosisModal'
@@ -17,5 +18,6 @@ export const JOINT_DIAGNOSIS_MODALS: Readonly<
   'Коленных суставов': KneeDiagnosisModal,
   'Луче-запястных суставов': WristDiagnosisModal,
   'Тазобедренных суставов': HipDiagnosisModal,
-  'Плечевых суставов': ShoulderDiagnosisModal
+  'Плечевых суставов': ShoulderDiagnosisModal,
+  'Голеностопных суставов': AnkleDiagnosisModal
 }
