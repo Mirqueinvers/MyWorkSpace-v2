@@ -96,7 +96,12 @@ interface PatientXrayStudyFormCommonProps {
 }
 
 type PatientXrayStudyFormModalProps =
-  | (PatientXrayStudyFormCommonProps & { mode: 'create'; patientId: number })
+  | (PatientXrayStudyFormCommonProps & {
+      mode: 'create'
+      patientId: number
+      /** The area picked in the list that opens before this form; it preselects the area select. */
+      initialArea?: string
+    })
   | (PatientXrayStudyFormCommonProps & {
       mode: 'edit'
       study: XrayStudyDto
@@ -110,12 +115,11 @@ export default function PatientXrayStudyFormModal(
   const study = props.mode === 'edit' ? props.study : null
   const onDeleted = props.mode === 'edit' ? props.onDeleted : null
   const isEditing = study !== null
+  const initialArea = props.mode === 'edit' ? props.study.studyArea : (props.initialArea ?? '')
 
   const [studyDate, setStudyDate] = useState(() => initialStudyDate(study))
   const [referralDiagnosis, setReferralDiagnosis] = useState(study?.referralDiagnosis ?? '')
-  const [studyArea, setStudyArea] = useState(() =>
-    study === null ? '' : listedOrBlank(XRAY_STUDY_AREAS, study.studyArea)
-  )
+  const [studyArea, setStudyArea] = useState(() => listedOrBlank(XRAY_STUDY_AREAS, initialArea))
   const [studyType, setStudyType] = useState(() =>
     study === null ? XRAY_STUDY_TYPES[0] : listedOrBlank(XRAY_STUDY_TYPES, study.studyType)
   )

@@ -3,6 +3,7 @@ import type { XrayStudyDto } from '@shared/ipc'
 import { useXrayStudies } from './xray/xray'
 import { useToast } from '../../lib/toast'
 import PatientXrayStudies from './xray/PatientXrayStudies'
+import PatientXrayStudyAreaPicker from './xray/PatientXrayStudyAreaPicker'
 import PatientXrayStudyFormModal from './xray/PatientXrayStudyFormModal'
 import Toast from '../ui/Toast'
 
@@ -73,8 +74,12 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
    * useXrayStudies in xray.ts.
    */
   const { state: xrayState, retry: retryXray, refresh: refreshXray } = useXrayStudies(patientId)
-  /** The new-study form is open: the button in the strip above the section window. */
-  const [isAddingStudy, setIsAddingStudy] = useState(false)
+  /**
+   * The new-study flow of the strip button: the area list opens first, and the form opens with the
+   * area it reported (`newStudyArea` stays null until then).
+   */
+  const [isPickingStudyArea, setIsPickingStudyArea] = useState(false)
+  const [newStudyArea, setNewStudyArea] = useState<string | null>(null)
   /** The study whose fields the form edits: the pencil of its row in the list. */
   const [editingStudy, setEditingStudy] = useState<XrayStudyDto | null>(null)
   // The toast is shown by the section the row went to: the patient card knows nothing about the add.
@@ -146,7 +151,7 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
         <div className="mt-3 flex shrink-0 items-center justify-end">
           <button
             type="button"
-            onClick={() => setIsAddingStudy(true)}
+            onClick={() => setIsPickingStudyArea(true)}
             className={addStudyButtonClassName}
           >
             Новое исследование
@@ -185,13 +190,24 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
         </div>
       </div>
 
-      {isAddingStudy && (
+      {isPickingStudyArea && (
+        <PatientXrayStudyAreaPicker
+          onClose={() => setIsPickingStudyArea(false)}
+          onSelect={(area) => {
+            setIsPickingStudyArea(false)
+            setNewStudyArea(area)
+          }}
+        />
+      )}
+
+      {newStudyArea !== null && (
         <PatientXrayStudyFormModal
           mode="create"
           patientId={patientId}
-          onClose={() => setIsAddingStudy(false)}
+          initialArea={newStudyArea}
+          onClose={() => setNewStudyArea(null)}
           onSaved={() => {
-            setIsAddingStudy(false)
+            setNewStudyArea(null)
             refreshXray()
             showToast({ tone: 'success', text: 'Исследование добавлено' })
           }}

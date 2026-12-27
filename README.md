@@ -150,6 +150,10 @@ implementation that drifts from the contract does not compile. Channels are name
   The form selects are drawn from the shared lists (`XRAY_STUDY_AREAS`, `XRAY_STUDY_TYPES`,
   `XRAY_CASSETTES`, `XRAY_STUDY_COUNTS`), and main rejects anything outside them — a "custom"
   value means a corrupted request, not a user choice. Main also checks that the patient exists.
+- «Новое исследование» opens the area list first (`PatientXrayStudyAreaPicker.tsx`): its buttons
+  are the same choice as the form's «Область исследования» select, grouped so that a limb, the
+  spine, the ribs and the head are picked either as a whole or by their subsection. The subsection
+  names are stored in `study_area` next to the v1 values; the form then opens with the area chosen.
 - Deleting a patient removes their studies in the same transaction: the SQLite connection runs
   without foreign keys, so `ON DELETE CASCADE` cannot be relied on.
 - The list is a table — «Дата · Вид · Область · Кассета · Снимков · Доза · Направил · Диагноз» —
