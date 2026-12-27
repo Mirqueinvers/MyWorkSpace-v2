@@ -134,7 +134,6 @@ export default function PatientXrayStudyFormModal(
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const { toast, showToast } = useToast()
 
   const busy = saving || deleting
@@ -179,7 +178,6 @@ export default function PatientXrayStudyFormModal(
     if (busy || study === null || onDeleted === null) return
 
     setDeleting(true)
-    setError(null)
     try {
       await window.api.xray.delete(study.id)
       onDeleted()
@@ -197,7 +195,6 @@ export default function PatientXrayStudyFormModal(
     if (!canSubmit) return
 
     setSaving(true)
-    setError(null)
     try {
       const saved =
         props.mode === 'create'
@@ -209,11 +206,12 @@ export default function PatientXrayStudyFormModal(
         isEditing ? '[xray] failed to save the study:' : '[xray] failed to add a study:',
         cause
       )
-      setError(
-        isEditing
+      showToast({
+        tone: 'error',
+        text: isEditing
           ? 'Не удалось сохранить изменения. Попробуйте ещё раз.'
           : 'Не удалось добавить исследование. Попробуйте ещё раз.'
-      )
+      })
     } finally {
       setSaving(false)
     }
@@ -324,10 +322,6 @@ export default function PatientXrayStudyFormModal(
                     disabled={busy}
                   />
                 </label>
-
-                {error !== null && (
-                  <p className="col-span-2 text-xs leading-snug text-red-600">{error}</p>
-                )}
               </div>
 
               <footer
