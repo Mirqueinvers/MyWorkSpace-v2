@@ -208,6 +208,11 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
             refreshXray()
             showToast({ tone: 'success', text: 'Исследование сохранено' })
           }}
+          onDeleted={() => {
+            setEditingStudy(null)
+            refreshXray()
+            showToast({ tone: 'success', text: 'Исследование удалено' })
+          }}
         />
       )}
 

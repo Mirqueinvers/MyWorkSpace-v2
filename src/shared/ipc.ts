@@ -227,6 +227,8 @@ export interface XrayApi {
   add: (input: XrayStudyInput) => Promise<XrayStudyDto>
   /** Сохраняет поля исследования (описание не трогает) и возвращает обновлённую строку. */
   update: (id: number, input: XrayStudyUpdateInput) => Promise<XrayStudyDto>
+  /** Удаляет исследование вместе с описанием: вызывается из правки после подтверждения. */
+  delete: (id: number) => Promise<void>
   /**
    * Сохраняет описание исследования и возвращает обновлённую строку. Текст приходит целиком
    * вместе с заключением — в том виде, в каком его держит колонка description.

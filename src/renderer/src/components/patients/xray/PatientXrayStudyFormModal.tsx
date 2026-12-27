@@ -9,9 +9,12 @@ import {
   type XrayStudyUpdateInput
 } from '@shared/ipc'
 import { parseISODateString, startOfDayLocal, toISODateString } from '../../../lib/calendar'
+import { useToast } from '../../../lib/toast'
 import PatientXrayReferredByPicker from './PatientXrayReferredByPicker'
 import DatePicker from '../../ui/DatePicker'
+import ConfirmDialog from '../../ui/ConfirmDialog'
 import Select from '../../ui/Select'
+import Toast from '../../ui/Toast'
 
 const labelClassName = 'text-xs font-medium text-neutral-600'
 const inputClassName =
@@ -26,6 +29,10 @@ const submitButtonClassName =
   'rounded-md bg-sky-700 px-3 py-1.5 text-sm font-medium text-white outline-none transition-colors ' +
   'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300 ' +
   'disabled:cursor-default disabled:bg-neutral-300'
+const deleteButtonClassName =
+  'rounded-md px-3 py-1.5 text-sm font-medium text-red-600 outline-none transition-colors ' +
+  'duration-100 hover:bg-red-50 hover:text-red-700 focus-visible:ring-2 focus-visible:ring-red-300 ' +
+  'disabled:cursor-default disabled:opacity-40'
 
 const DOSE_FRACTION_DIGITS = 3
 
@@ -90,13 +97,18 @@ interface PatientXrayStudyFormCommonProps {
 
 type PatientXrayStudyFormModalProps =
   | (PatientXrayStudyFormCommonProps & { mode: 'create'; patientId: number })
-  | (PatientXrayStudyFormCommonProps & { mode: 'edit'; study: XrayStudyDto })
+  | (PatientXrayStudyFormCommonProps & {
+      mode: 'edit'
+      study: XrayStudyDto
+      onDeleted: () => void
+    })
 
 export default function PatientXrayStudyFormModal(
   props: PatientXrayStudyFormModalProps
 ): React.JSX.Element {
   const { onClose, onSaved } = props
   const study = props.mode === 'edit' ? props.study : null
+  const onDeleted = props.mode === 'edit' ? props.onDeleted : null
   const isEditing = study !== null
 
   const [studyDate, setStudyDate] = useState(() => initialStudyDate(study))
@@ -116,15 +128,20 @@ export default function PatientXrayStudyFormModal(
   const [radiationDose, setRadiationDose] = useState(study?.radiationDose ?? '')
   const [referredBy, setReferredBy] = useState(study?.referredBy ?? '')
   const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { toast, showToast } = useToast()
+
+  const busy = saving || deleting
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape' && !saving) onClose()
+      if (event.key === 'Escape' && !busy && !confirmingDelete) onClose()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose, saving])
+  }, [onClose, busy, confirmingDelete])
 
   const input: XrayStudyUpdateInput = {
     studyDate: toISODateString(studyDate),
@@ -151,8 +168,25 @@ export default function PatientXrayStudyFormModal(
       input.referredBy !== study.referredBy)
 
   const listsChosen = studyArea !== '' && studyType !== '' && cassette !== '' && studyCount !== ''
-  const canSubmit = !saving && listsChosen && (!isEditing || isDirty)
+  const canSubmit = !busy && listsChosen && (!isEditing || isDirty)
   const title = isEditing ? 'Редактирование исследования' : 'Новое исследование'
+
+  const handleDelete = async (): Promise<void> => {
+    if (busy || study === null || onDeleted === null) return
+
+    setDeleting(true)
+    setError(null)
+    try {
+      await window.api.xray.delete(study.id)
+      onDeleted()
+    } catch (cause) {
+      console.error('[xray] failed to delete the study:', cause)
+      showToast({ tone: 'error', text: 'Не удалось удалить исследование. Попробуйте ещё раз.' })
+      setConfirmingDelete(false)
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
@@ -181,131 +215,166 @@ export default function PatientXrayStudyFormModal(
     }
   }
 
-  return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4"
-    >
-      <div className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
-        <header className="flex shrink-0 items-center justify-between border-b border-neutral-100 px-4 py-2.5">
-          <h3 className="text-xs font-semibold tracking-wide text-neutral-800">{title}</h3>
-          <button
-            type="button"
-            aria-label="Закрыть"
-            title="Закрыть"
-            disabled={saving}
-            onClick={onClose}
-            className={
-              'flex h-6 w-6 items-center justify-center rounded-md text-sm leading-none ' +
-              'text-neutral-500 transition-colors duration-100 hover:bg-neutral-200 ' +
-              'hover:text-neutral-900 focus-visible:bg-neutral-200 focus-visible:text-neutral-900 ' +
-              'focus-visible:outline-none disabled:opacity-40'
-            }
-          >
-            ✕
-          </button>
-        </header>
-
-        <form
-          onSubmit={(event) => void handleSubmit(event)}
-          className="flex min-h-0 flex-1 flex-col"
+  return (
+    <>
+      {createPortal(
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4"
         >
-          <div className="no-scrollbar grid min-h-0 flex-1 grid-cols-2 gap-2.5 overflow-y-auto px-4 py-3">
-            <div className="col-span-2 flex flex-col gap-1">
-              <span className={labelClassName}>Дата исследования</span>
-              <DatePicker value={studyDate} onSelect={setStudyDate} disabled={saving} />
-            </div>
+          <div className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
+            <header className="flex shrink-0 items-center justify-between border-b border-neutral-100 px-4 py-2.5">
+              <h3 className="text-xs font-semibold tracking-wide text-neutral-800">{title}</h3>
+              <button
+                type="button"
+                aria-label="Закрыть"
+                title="Закрыть"
+                disabled={busy}
+                onClick={onClose}
+                className={
+                  'flex h-6 w-6 items-center justify-center rounded-md text-sm leading-none ' +
+                  'text-neutral-500 transition-colors duration-100 hover:bg-neutral-200 ' +
+                  'hover:text-neutral-900 focus-visible:bg-neutral-200 focus-visible:text-neutral-900 ' +
+                  'focus-visible:outline-none disabled:opacity-40'
+                }
+              >
+                ✕
+              </button>
+            </header>
 
-            <label className="col-span-2 flex flex-col gap-1">
-              <span className={labelClassName}>Направительный диагноз</span>
-              <textarea
-                rows={2}
-                value={referralDiagnosis}
-                disabled={saving}
-                onChange={(event) => setReferralDiagnosis(event.target.value)}
-                className={`${inputClassName} resize-none`}
-              />
-            </label>
-
-            <StudyFieldSelect
-              label="Область исследования"
-              value={studyArea}
-              options={XRAY_STUDY_AREAS}
-              onChange={setStudyArea}
-              disabled={saving}
-              placeholder="Не выбрано"
-            />
-            <StudyFieldSelect
-              label="Тип исследования"
-              value={studyType}
-              options={XRAY_STUDY_TYPES}
-              onChange={setStudyType}
-              disabled={saving}
-              placeholder={isEditing ? 'Не выбрано' : undefined}
-            />
-
-            <StudyFieldSelect
-              label="Кассета"
-              value={cassette}
-              options={XRAY_CASSETTES}
-              onChange={setCassette}
-              disabled={saving}
-              placeholder="Не выбрано"
-            />
-            <StudyFieldSelect
-              label="Количество исследований"
-              value={studyCount}
-              options={STUDY_COUNT_OPTIONS}
-              onChange={setStudyCount}
-              disabled={saving}
-              placeholder={isEditing ? 'Не выбрано' : undefined}
-            />
-
-            <label className="flex flex-col gap-1">
-              <span className={labelClassName}>Доза облучения</span>
-              <input
-                type="text"
-                value={radiationDose}
-                inputMode="decimal"
-                disabled={saving}
-                placeholder="например, 0.520"
-                onChange={(event) => setRadiationDose(maskDose(event.target.value))}
-                className={inputClassName}
-              />
-            </label>
-
-            <label className="flex flex-col gap-1">
-              <span className={labelClassName}>Направил</span>
-              <PatientXrayReferredByPicker
-                value={referredBy}
-                onChange={setReferredBy}
-                disabled={saving}
-              />
-            </label>
-
-            {error !== null && (
-              <p className="col-span-2 text-xs leading-snug text-red-600">{error}</p>
-            )}
-          </div>
-
-          <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-neutral-100 px-4 py-3">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={saving}
-              className={cancelButtonClassName}
+            <form
+              onSubmit={(event) => void handleSubmit(event)}
+              className="flex min-h-0 flex-1 flex-col"
             >
-              Отмена
-            </button>
-            <button type="submit" disabled={!canSubmit} className={submitButtonClassName}>
-              {saving ? 'Сохранение…' : isEditing ? 'Сохранить' : 'Добавить'}
-            </button>
-          </footer>
-        </form>
-      </div>
-    </div>,
-    document.body
+              <div className="no-scrollbar grid min-h-0 flex-1 grid-cols-2 gap-2.5 overflow-y-auto px-4 py-3">
+                <div className="col-span-2 flex flex-col gap-1">
+                  <span className={labelClassName}>Дата исследования</span>
+                  <DatePicker value={studyDate} onSelect={setStudyDate} disabled={busy} />
+                </div>
+
+                <label className="col-span-2 flex flex-col gap-1">
+                  <span className={labelClassName}>Направительный диагноз</span>
+                  <textarea
+                    rows={2}
+                    value={referralDiagnosis}
+                    disabled={busy}
+                    onChange={(event) => setReferralDiagnosis(event.target.value)}
+                    className={`${inputClassName} resize-none`}
+                  />
+                </label>
+
+                <StudyFieldSelect
+                  label="Область исследования"
+                  value={studyArea}
+                  options={XRAY_STUDY_AREAS}
+                  onChange={setStudyArea}
+                  disabled={busy}
+                  placeholder="Не выбрано"
+                />
+                <StudyFieldSelect
+                  label="Тип исследования"
+                  value={studyType}
+                  options={XRAY_STUDY_TYPES}
+                  onChange={setStudyType}
+                  disabled={busy}
+                  placeholder={isEditing ? 'Не выбрано' : undefined}
+                />
+
+                <StudyFieldSelect
+                  label="Кассета"
+                  value={cassette}
+                  options={XRAY_CASSETTES}
+                  onChange={setCassette}
+                  disabled={busy}
+                  placeholder="Не выбрано"
+                />
+                <StudyFieldSelect
+                  label="Количество исследований"
+                  value={studyCount}
+                  options={STUDY_COUNT_OPTIONS}
+                  onChange={setStudyCount}
+                  disabled={busy}
+                  placeholder={isEditing ? 'Не выбрано' : undefined}
+                />
+
+                <label className="flex flex-col gap-1">
+                  <span className={labelClassName}>Доза облучения</span>
+                  <input
+                    type="text"
+                    value={radiationDose}
+                    inputMode="decimal"
+                    disabled={busy}
+                    placeholder="например, 0.520"
+                    onChange={(event) => setRadiationDose(maskDose(event.target.value))}
+                    className={inputClassName}
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className={labelClassName}>Направил</span>
+                  <PatientXrayReferredByPicker
+                    value={referredBy}
+                    onChange={setReferredBy}
+                    disabled={busy}
+                  />
+                </label>
+
+                {error !== null && (
+                  <p className="col-span-2 text-xs leading-snug text-red-600">{error}</p>
+                )}
+              </div>
+
+              <footer
+                className={
+                  'flex shrink-0 items-center gap-2 border-t border-neutral-100 px-4 py-3 ' +
+                  (isEditing ? 'justify-between' : 'justify-end')
+                }
+              >
+                {isEditing && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingDelete(true)}
+                    disabled={busy}
+                    className={deleteButtonClassName}
+                  >
+                    Удалить исследование
+                  </button>
+                )}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    disabled={busy}
+                    className={cancelButtonClassName}
+                  >
+                    Отмена
+                  </button>
+                  <button type="submit" disabled={!canSubmit} className={submitButtonClassName}>
+                    {saving ? 'Сохранение…' : isEditing ? 'Сохранить' : 'Добавить'}
+                  </button>
+                </div>
+              </footer>
+            </form>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {confirmingDelete && (
+        <ConfirmDialog
+          title="Удалить исследование?"
+          text="Исследование будет удалено из базы вместе с описанием и заключением, без возможности восстановления."
+          confirmLabel="Удалить"
+          pendingLabel="Удаление…"
+          pending={deleting}
+          onConfirm={() => void handleDelete()}
+          onCancel={() => setConfirmingDelete(false)}
+        />
+      )}
+
+      <Toast toast={toast} />
+    </>
   )
 }

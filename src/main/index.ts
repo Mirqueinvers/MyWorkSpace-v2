@@ -21,6 +21,7 @@ import { addReminder, deleteReminder, listReminders, startReminderScheduler } fr
 import {
   addXrayStudy,
   countXrayStudies,
+  deleteXrayStudy,
   listReferredBy,
   listXrayStudies,
   updateXrayStudy,
@@ -118,7 +119,7 @@ function registerPatientIpc(): void {
 }
 
 // Рентген: таблица xray_studies — чтение исследований пациента, заведение нового (форма
-// в навигаторе разделов карты), правка полей строки (та же форма по карандашу в строке
+// в навигаторе разделов карты), правка и удаление строки (та же форма по карандашу в строке
 // списка) и сохранение описания (окно исследования).
 function registerXrayIpc(): void {
   ipcMain.handle('xray:studies', async (_event, patientId: number) => {
@@ -140,6 +141,10 @@ function registerXrayIpc(): void {
 
   ipcMain.handle('xray:update', async (_event, id: number, input: XrayStudyUpdateInput) => {
     return updateXrayStudy(id, input)
+  })
+
+  ipcMain.handle('xray:delete', async (_event, id: number) => {
+    await deleteXrayStudy(id)
   })
 
   ipcMain.handle('xray:update-description', async (_event, id: number, description: string) => {

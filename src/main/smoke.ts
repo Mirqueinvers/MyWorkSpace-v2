@@ -13,6 +13,7 @@ import { addReminder, deleteReminder, listReminders } from './reminders'
 import {
   addXrayStudy,
   countXrayStudies,
+  deleteXrayStudy,
   listReferredBy,
   listXrayStudies,
   updateXrayStudy,
@@ -264,6 +265,21 @@ async function smokeTestXray(): Promise<void> {
     }
     console.log('[smoke] xray study update ok (поля правятся, описание на месте)')
 
+    // Удаление из правки той же формы: уходит только своя строка, соседние исследования
+    // пациента остаются на месте.
+    const removable = await addXrayStudy({ ...newStudyInput, studyDate: '2030-07-07' })
+    await deleteXrayStudy(removable.id)
+    const afterDelete = await listXrayStudies(patient.id)
+    if (afterDelete.some((item) => item.id === removable.id)) {
+      throw new Error('[smoke] xray: удалённое исследование осталось в списке')
+    }
+    if (afterDelete.length !== 2) {
+      throw new Error(
+        `[smoke] xray: после удаления ждали 2 исследования, а не ${afterDelete.length}`
+      )
+    }
+    console.log('[smoke] xray study delete ok (строка уходит, соседние исследования на месте)')
+
     // Некорректные данные main не принимает: проверки те же, что стоят на пути формы, и
     // ни одна из них не доходит до записи — чистить после отказов нечего.
     await assertRejected('дата без такого дня', () =>
@@ -293,6 +309,8 @@ async function smokeTestXray(): Promise<void> {
     await assertRejected('правка: исследования нет в базе', () =>
       updateXrayStudy(2147483647, editStudyInput)
     )
+    await assertRejected('удаление: некорректный id исследования', () => deleteXrayStudy(0))
+    await assertRejected('удаление: исследования нет в базе', () => deleteXrayStudy(2147483647))
 
     // Удаление пациента уносит и его исследования: строки не должны остаться без пациента.
     await deletePatient(patient.id)

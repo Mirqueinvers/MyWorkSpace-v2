@@ -78,7 +78,7 @@ const patients = {
   }
 }
 
-// Рентген: чтение исследований пациента, заведение нового, правка полей строки и сохранение
+// Рентген: чтение исследований пациента, заведение нового, правка и удаление строки, сохранение
 // описания (таблица xray_studies в main process). studies/count — то, что показывает вкладка
 // «Рентген»; referredBy — подсказки поля «Направил» в форме исследования.
 const xray = {
@@ -96,6 +96,9 @@ const xray = {
   },
   update: (id: number, input: XrayStudyUpdateInput): Promise<XrayStudyDto> => {
     return ipcRenderer.invoke('xray:update', id, input) as Promise<XrayStudyDto>
+  },
+  delete: (id: number): Promise<void> => {
+    return ipcRenderer.invoke('xray:delete', id) as Promise<void>
   },
   updateDescription: (id: number, description: string): Promise<XrayStudyDto> => {
     return ipcRenderer.invoke('xray:update-description', id, description) as Promise<XrayStudyDto>

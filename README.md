@@ -145,8 +145,8 @@ implementation that drifts from the contract does not compile. Channels are name
 - `xray_studies` is the content of the **«Рентген»** tab. Rows arrive through the one-shot v1
   transfer and through the **«Новое исследование»** form in the card's section navigator; the
   columns repeat v1 and the transferred ids are kept as they are.
-- Channels: `xray:studies`, `xray:count`, `xray:add`, `xray:update`, `xray:referred-by`,
-  `xray:update-description` (`src/main/xray.ts`).
+- Channels: `xray:studies`, `xray:count`, `xray:add`, `xray:update`, `xray:delete`,
+  `xray:referred-by`, `xray:update-description` (`src/main/xray.ts`).
   The form selects are drawn from the shared lists (`XRAY_STUDY_AREAS`, `XRAY_STUDY_TYPES`,
   `XRAY_CASSETTES`, `XRAY_STUDY_COUNTS`), and main rejects anything outside them — a "custom"
   value means a corrupted request, not a user choice. Main also checks that the patient exists.
@@ -155,8 +155,11 @@ implementation that drifts from the contract does not compile. Channels are name
 - The list is a table — «Дата · Вид · Область · Кассета · Снимков · Доза · Направил · Диагноз» —
   newest first, grouped by date into collapsible branches. The pencil at the end of a row opens the
   same form in edit mode (**«Редактирование исследования»**): the study fields are saved through
-  `xray:update`, the patient and the description stay as they are. A value the form does not offer
-  (v1 kept a latin «x» in a cassette, 12 and 21 shots) opens blank and waits for a listed choice.
+  `xray:update`, the patient and the description stay as they are. «Удалить исследование» in the
+  form's footer removes the row through `xray:delete` behind `ui/ConfirmDialog.tsx` (its description
+  goes with it); the **«Исследование удалено»** toast is drawn by `PatientTabs`. A value the form
+  does not offer (v1 kept a latin «x» in a cassette, 12 and 21 shots) opens blank and waits for a
+  listed choice.
   The data is loaded by `useXrayStudies`
   (`components/patients/xray/xray.ts`), which is why the number on the tab is ready before the tab is
   opened. The study description is stored but not shown in a row: it does not fit.

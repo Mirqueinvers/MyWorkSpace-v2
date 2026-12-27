@@ -206,6 +206,25 @@ export async function updateXrayStudy(
 }
 
 /**
+ * Удаляет исследование — кнопка «Удалить исследование» в правке той же формы. Описание уходит
+ * вместе со строкой: оно её колонка.
+ *
+ * Существование строки проверяем сами, как и в updateXrayStudy: окно ждёт обычного отказа
+ * с понятным текстом, а не ошибку Prisma.
+ */
+export async function deleteXrayStudy(id: number): Promise<void> {
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new Error(`некорректный id исследования: ${id}`)
+  }
+
+  const prisma = getPrisma()
+  const study = await prisma.xrayStudy.findUnique({ where: { id }, select: { id: true } })
+  if (study === null) throw new Error(`исследование ${id} не найдено в базе`)
+
+  await prisma.xrayStudy.delete({ where: { id } })
+}
+
+/**
  * Сохраняет описание исследования — колонку description целиком, вместе с заключением:
  * renderer собирает её в том же виде, в каком её писал v1 («описание\n\nЗаключение: вывод»),
  * и разбирает обратно при открытии окна исследования.
