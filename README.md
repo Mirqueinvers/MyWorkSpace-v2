@@ -315,14 +315,16 @@ implementation that drifts from the contract does not compile. Channels are name
   the patellofemoral group and the «Девиация» group — only «Артроз» (коксартроз),
   «Эндопротезирование» and «Остеопороз» — and names «тазобедренный сустав» /
   «тазобедренные суставы» instead.
-  The shoulder-joints window (`shoulder/diagnosis.ts`) keeps the two Kellgren–Lawrence groups with
-  the shoulder joint in place of the knee and «Артроз акромиально-ключичного сустава» in place of
-  the patellofemoral one, plus «Остеопороз»; it has no «Эндопротезирование» and no «Девиация», and
+  The shoulder-joints window (`shoulder/diagnosis.ts`) keeps the two Kellgren–Lawrence groups —
+  «Артроз» for the shoulder joint and «Артроз акромиально-ключичного сустава» in place of the
+  patellofemoral one — plus «Остеопороз»; it has no «Эндопротезирование» and no «Девиация», and
   adds the «Импиджмент-синдром» toggle («Субакромиальный»), whose pick closes the conclusion with
   «Косвенные рентген-признаки субакромиального импинджмент-синдрома справа.» («слева», «с обеих
-  сторон» for the other picks). An impingement-only pick drops the normal sentence, so «Добавить»
-  gives «Рентгенологических признаков патологических изменений плечевых суставов не выявлено.»
-  only when nothing at all is picked.
+  сторон» for the other picks). Its arthrosis clauses carry the side inside the joint name —
+  «артроза правого плечевого сустава II стадии», «артроза плечевых суставов II стадии», the sides
+  split as «артроза плечевых суставов: справа … , слева …» when the grades differ. An
+  impingement-only pick drops the normal sentence, so «Добавить» gives «Рентгенологических признаков
+  патологических изменений плечевых суставов не выявлено.» only when nothing at all is picked.
 - An empty section tells two cases apart: an empty table (no transfer yet — a placeholder with the
   `npm run db:import` command) and "this patient has no studies", via `xray:count`.
 

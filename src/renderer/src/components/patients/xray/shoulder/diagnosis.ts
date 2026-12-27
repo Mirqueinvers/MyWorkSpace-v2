@@ -45,11 +45,6 @@ export const SHOULDER_DIAGNOSIS_DEFAULT: ShoulderDiagnosis = {
 export const SHOULDER_ARTHROSIS_NORMAL_DIAGNOSIS =
   'Рентгенологических признаков патологических изменений плечевых суставов не выявлено.'
 
-const GROUP_NAMES: Record<ShoulderDiagnosisGroup, string> = {
-  shoulder: 'артроза плечевого сустава',
-  acJoint: 'артроза акромиально-ключичного сустава'
-}
-
 const OSTEOPOROSIS_PHRASES: Record<ShoulderOsteoporosis, string> = {
   Околосуставной: 'околосуставного остеопороза',
   Диффузный: 'диффузного остеопороза'
@@ -59,6 +54,19 @@ interface ShoulderSideJoints {
   right: string
   left: string
   both: string
+}
+
+const ARTHROSIS_JOINTS: Record<ShoulderDiagnosisGroup, ShoulderSideJoints> = {
+  shoulder: {
+    right: 'правого плечевого сустава',
+    left: 'левого плечевого сустава',
+    both: 'плечевых суставов'
+  },
+  acJoint: {
+    right: 'правого акромиально-ключичного сустава',
+    left: 'левого акромиально-ключичного сустава',
+    both: 'акромиально-ключичных суставов'
+  }
 }
 
 const sideJointClauses = <T>(
@@ -87,13 +95,16 @@ const osteoporosisBones = (osteoporosis: ShoulderOsteoporosis, joints: string): 
 const osteoporosisClauses = ({ right, left }: ShoulderSideOsteoporosis): string[] =>
   sideJointClauses({ right, left }, osteoporosisBones, OSTEOPOROSIS_JOINTS)
 
-const groupClause = (name: string, { right, left }: ShoulderSideGrades): string | null => {
+const groupClause = (
+  joints: ShoulderSideJoints,
+  { right, left }: ShoulderSideGrades
+): string | null => {
   if (right === '0' && left === '0') return null
-  if (right === left) return `двухстороннего ${name} ${right} стадии`
-  if (left === '0') return `правостороннего ${name} ${right} стадии`
-  if (right === '0') return `левостороннего ${name} ${left} стадии`
+  if (right === left) return `артроза ${joints.both} ${right} стадии`
+  if (left === '0') return `артроза ${joints.right} ${right} стадии`
+  if (right === '0') return `артроза ${joints.left} ${left} стадии`
 
-  return `двухстороннего ${name}: справа ${right} стадии, слева ${left} стадии`
+  return `артроза ${joints.both}: справа ${right} стадии, слева ${left} стадии`
 }
 
 const IMPINGEMENT_FINDING = 'субакромиального импинджмент-синдрома'
@@ -112,7 +123,7 @@ export const shoulderDiagnosis = ({
   impingement
 }: ShoulderDiagnosis): string => {
   const clauses = SHOULDER_DIAGNOSIS_GROUPS.map((group) =>
-    groupClause(GROUP_NAMES[group], grades[group])
+    groupClause(ARTHROSIS_JOINTS[group], grades[group])
   ).filter((clause): clause is string => clause !== null)
 
   const parts: string[] = []
