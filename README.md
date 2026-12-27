@@ -287,8 +287,9 @@ implementation that drifts from the contract does not compile. Channels are name
   Stacking order and what closes what are documented next to the components in
   `components/patients/xray/knee/`; the phrases themselves — in its `description/` folder.
 - The **«Заключение»** button of the study-detail window opens the diagnosis window of the area
-  (`JOINT_DIAGNOSIS_MODALS` in `jointDiagnosisModals.ts`; only the knee and the hip joints have
-  one so far, so the button is disabled for the rest): a compact window split into two halves —
+  (`JOINT_DIAGNOSIS_MODALS` in `jointDiagnosisModals.ts`; only the knee, the hip and the shoulder
+  joints have one so far, so the button is disabled for the rest): a compact window split into two
+  halves —
   the right and the left joint, each headed by a centered `R` / `L` badge — each half listing its
   choice groups
   under thin dividers: two Kellgren–Lawrence groups — «Артроз» and «Артроз
@@ -314,6 +315,14 @@ implementation that drifts from the contract does not compile. Channels are name
   the patellofemoral group and the «Девиация» group — only «Артроз» (коксартроз),
   «Эндопротезирование» and «Остеопороз» — and names «тазобедренный сустав» /
   «тазобедренные суставы» instead.
+  The shoulder-joints window (`shoulder/diagnosis.ts`) keeps the two Kellgren–Lawrence groups with
+  the shoulder joint in place of the knee and «Артроз акромиально-ключичного сустава» in place of
+  the patellofemoral one, plus «Остеопороз»; it has no «Эндопротезирование» and no «Девиация», and
+  adds the «Импиджмент-синдром» toggle («Субакромиальный»), whose pick closes the conclusion with
+  «Косвенные рентген-признаки субакромиального импинджмент-синдрома справа.» («слева», «с обеих
+  сторон» for the other picks). An impingement-only pick drops the normal sentence, so «Добавить»
+  gives «Рентгенологических признаков патологических изменений плечевых суставов не выявлено.»
+  only when nothing at all is picked.
 - An empty section tells two cases apart: an empty table (no transfer yet — a placeholder with the
   `npm run db:import` command) and "this patient has no studies", via `xray:count`.
 
