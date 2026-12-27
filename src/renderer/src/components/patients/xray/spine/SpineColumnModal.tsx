@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { spineColumnDescription } from './description/column'
-import type { SpineSection } from './section'
 import { VERTEBRAE, vertebraClassName } from './vertebrae'
 
 interface SpineColumnModalProps {
-  section: SpineSection
   onAddText: (text: string) => void
   onClose: () => void
 }
@@ -21,7 +19,6 @@ const addButtonClassName =
   'disabled:cursor-default disabled:bg-neutral-300'
 
 export default function SpineColumnModal({
-  section,
   onAddText,
   onClose
 }: SpineColumnModalProps): React.JSX.Element {
@@ -48,10 +45,8 @@ export default function SpineColumnModal({
   const addDescription = (): void => {
     if (rangeStart === null || rangeEnd === null) return
 
-    // This modal announces a new section, so its sentence starts one blank line below the text.
-    onAddText(
-      `\n${spineColumnDescription(section, vertebrae[rangeStart].label, vertebrae[rangeEnd].label)}`
-    )
+    // The level sentence continues the block the «Проекции» window opened, so it takes no blank line.
+    onAddText(spineColumnDescription(vertebrae[rangeStart].label, vertebrae[rangeEnd].label))
     onClose()
   }
 

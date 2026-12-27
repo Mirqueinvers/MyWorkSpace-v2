@@ -225,7 +225,16 @@ implementation that drifts from the contract does not compile. Channels are name
   правой бедренной кости не нарушена» after a left one); otherwise the phrase names both hip joints.
   The spine has a panel of its own — `spine/SpineDescriptionPanel.tsx`, mapped to
   «Шейный отдел позвоночника», «Поясничный отдел позвоночника», «Грудной отдел позвоночника» and
-  «Грудопоясничный отдел позвоночника». Its inline plaques are section-aware: «Лордоз» for the
+  «Грудопоясничный отдел позвоночника». Its first plaque, «Проекции»
+  (`spine/SpineProjectionsModal.tsx`, `spine/description/projection.ts`), appends the study intro:
+  the cervical study offers «Боковая с пробами» by default, then «Боковая», «Прямая» and «Прямая +
+  боковая»; the rest share «Прямая и боковая» by default, «Прямая» and «Боковая». The intro names the
+  department — «На представленных рентгенограммах шейного отдела позвоночника, выполненных в
+  боковой проекции, костно-деструктивных и костно-травматических изменений не выявлено.» — and the
+  cervical functional-test shot keeps no «выполненных»: «… позвоночника в боковой проекции с
+  выполнением функциональных проб костно-деструктивных и костно-травматических изменений не
+  выявлено.»
+  Its inline plaques are section-aware: «Лордоз» for the
   lumbar section, «Кифоз» for the thoracic one, both for the thoracolumbar study, and «Аномалия
   Киммерле» («Полная» / «Не полная», `spine/description/kimmerle.ts`) for the cervical one, which has
   no scoliosis plaque either. The panel holds a plaque per finding, most of them opening a window.
@@ -235,11 +244,9 @@ implementation that drifts from the contract does not compile. Channels are name
   «Позвоночный столб» stacks vertebra plaques: C1–C7 in light
   burgundy, Th1–Th12 in blue, L1–L5 in light yellow, S1 in light green
   (`spine/SpineColumnModal.tsx`). Two picked vertebrae bound the visualized level: the plaques
-  between them keep their colour, the rest turn grey, and «Добавить» appends a two-line block
-  (`spine/description/column.ts`) — «На представленных рентгенограммах пояснично-крестцового отдела
-  позвоночника костно-травматических и костно-деструктивных изменений не выявлено.» (the intro
-  names the section — пояснично-крестцовый, грудной, грудопоясничный or шейный), followed by
-  «Позвоночный столб визуализируется на уровне C3–Th7.» on a new line.
+  between them keep their colour, the rest turn grey, and «Добавить» appends the level sentence
+  «Позвоночный столб визуализируется на уровне C3–Th7.» right under the intro, with no blank line
+  (`spine/description/column.ts`).
   «Межпозвонковые диски» (`spine/SpineIntervertebralDiscsModal.tsx`) is a window of the study-detail
   size: the severity buttons «Норма», «Умеренно», «Выраженно», «Резко» across the left two thirds and
   the compact plaques of the whole spine (`VERTEBRAE`, C1–S1) in the right third.

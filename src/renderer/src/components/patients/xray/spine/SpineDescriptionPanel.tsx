@@ -24,6 +24,7 @@ import SpineEndplatesModal from './SpineEndplatesModal'
 import SpineIntervertebralDiscsModal from './SpineIntervertebralDiscsModal'
 import SpineListhesisModal from './SpineListhesisModal'
 import SpineOsteophytesModal from './SpineOsteophytesModal'
+import SpineProjectionsModal from './SpineProjectionsModal'
 import SpineScoliosisModal from './SpineScoliosisModal'
 
 export interface SpineDescriptionPanelProps {
@@ -103,6 +104,7 @@ export default function SpineDescriptionPanel({
   onSetDiagnosis,
   onStackedOpenChange
 }: SpineDescriptionPanelProps): React.JSX.Element {
+  const [projectionsOpen, setProjectionsOpen] = useState(false)
   const [columnOpen, setColumnOpen] = useState(false)
   const [discsOpen, setDiscsOpen] = useState(false)
   const [endplatesOpen, setEndplatesOpen] = useState(false)
@@ -113,7 +115,13 @@ export default function SpineDescriptionPanel({
   const [paravertebralOpen, setParavertebralOpen] = useState(false)
 
   const stackedOpen =
-    columnOpen || discsOpen || endplatesOpen || osteophytesOpen || scoliosisOpen || listhesisOpen
+    projectionsOpen ||
+    columnOpen ||
+    discsOpen ||
+    endplatesOpen ||
+    osteophytesOpen ||
+    scoliosisOpen ||
+    listhesisOpen
 
   useEffect(() => {
     onStackedOpenChange(stackedOpen)
@@ -137,6 +145,9 @@ export default function SpineDescriptionPanel({
   return (
     <>
       <div className="flex flex-col gap-2">
+        <button type="button" onClick={() => setProjectionsOpen(true)} className={buttonClassName}>
+          Проекции
+        </button>
         <button type="button" onClick={() => setColumnOpen(true)} className={buttonClassName}>
           Позвоночный столб
         </button>
@@ -238,12 +249,16 @@ export default function SpineDescriptionPanel({
         />
       </div>
 
-      {columnOpen && (
-        <SpineColumnModal
+      {projectionsOpen && (
+        <SpineProjectionsModal
           section={section}
           onAddText={onAddText}
-          onClose={() => setColumnOpen(false)}
+          onClose={() => setProjectionsOpen(false)}
         />
+      )}
+
+      {columnOpen && (
+        <SpineColumnModal onAddText={onAddText} onClose={() => setColumnOpen(false)} />
       )}
 
       {discsOpen && (
