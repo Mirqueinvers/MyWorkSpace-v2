@@ -1,6 +1,6 @@
 import { VERTEBRAE } from './vertebrae'
 
-export const SPINE_OSTEOCHONDROSIS_GRADES = ['0', '1', '2', '3', '4', '5'] as const
+export const SPINE_OSTEOCHONDROSIS_GRADES = ['0', 'I', 'II', 'III', 'IV'] as const
 
 export type SpineOsteochondrosisGrade = (typeof SPINE_OSTEOCHONDROSIS_GRADES)[number]
 
