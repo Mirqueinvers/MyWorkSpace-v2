@@ -4,6 +4,7 @@ import ElbowDiagnosisModal from './elbow/ElbowDiagnosisModal'
 import HipDiagnosisModal from './hip/HipDiagnosisModal'
 import KneeDiagnosisModal from './knee/KneeDiagnosisModal'
 import ShoulderDiagnosisModal from './shoulder/ShoulderDiagnosisModal'
+import SinusesDiagnosisModal from './sinuses/SinusesDiagnosisModal'
 import SpineDiagnosisModal, {
   CervicalSpineDiagnosisModal,
   ThoracicSpineDiagnosisModal,
@@ -25,6 +26,7 @@ export const JOINT_DIAGNOSIS_MODALS: Readonly<
   'Тазобедренных суставов': HipDiagnosisModal,
   'Плечевых суставов': ShoulderDiagnosisModal,
   'Голеностопных суставов': AnkleDiagnosisModal,
+  'Придаточных пазух носа': SinusesDiagnosisModal,
   'Шейный отдел позвоночника': CervicalSpineDiagnosisModal,
   'Грудной отдел позвоночника': ThoracicSpineDiagnosisModal,
   'Грудопоясничный отдел позвоночника': ThoracolumbarSpineDiagnosisModal,
