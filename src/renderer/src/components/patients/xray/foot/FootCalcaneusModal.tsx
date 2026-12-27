@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom'
 import FootCalcaneusGeneralMarker from './FootCalcaneusGeneralMarker'
 import FootCalcaneusMarker from './FootCalcaneusMarker'
 import {
-  CALCANEUS_POINT_IDS,
   calcaneusDescription,
   type CalcaneusBoneDestruction,
   type CalcaneusMark,
@@ -103,8 +102,6 @@ export default function FootCalcaneusModal({
     setMarks((current) => ({ ...current, [point]: mark }))
   }
 
-  const hasMarkedPoints = CALCANEUS_POINT_IDS.some((point) => marks[point] !== null)
-
   const addDescription = (): void => {
     // The window opens a new part of the protocol, so the block starts one blank line below the text.
     onAddText(
@@ -133,7 +130,6 @@ export default function FootCalcaneusModal({
           <button
             type="button"
             aria-label="Добавить описание пяточных костей в текстовое поле"
-            disabled={!hasMarkedPoints}
             onClick={addDescription}
             className={`mr-auto ${addButtonClassName}`}
           >
