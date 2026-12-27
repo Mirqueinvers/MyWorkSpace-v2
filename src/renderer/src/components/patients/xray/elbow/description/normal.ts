@@ -7,6 +7,7 @@ export const ELBOW_PARAARTICULAR_TISSUES_PHRASE =
 
 // The general window builds the same phrase from the picks it opens on, which is the norm.
 const ELBOW_GENERAL_NORMAL = elbowGeneralDescription({
+  projection: 'Прямая',
   boneDestruction: 'Не выявлены',
   congruence: 'Не нарушена',
   osteoporosis: null
