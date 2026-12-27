@@ -11,6 +11,7 @@ import {
 import { parseISODateString, startOfDayLocal, toISODateString } from '../../../lib/calendar'
 import { useToast } from '../../../lib/toast'
 import PatientXrayReferredByPicker from './PatientXrayReferredByPicker'
+import { studyAreaPreset } from './studyAreaPresets'
 import DatePicker from '../../ui/DatePicker'
 import ConfirmDialog from '../../ui/ConfirmDialog'
 import Select from '../../ui/Select'
@@ -116,6 +117,7 @@ export default function PatientXrayStudyFormModal(
   const onDeleted = props.mode === 'edit' ? props.onDeleted : null
   const isEditing = study !== null
   const initialArea = props.mode === 'edit' ? props.study.studyArea : (props.initialArea ?? '')
+  const initialPreset = study === null ? studyAreaPreset(initialArea) : null
 
   const [studyDate, setStudyDate] = useState(() => initialStudyDate(study))
   const [referralDiagnosis, setReferralDiagnosis] = useState(study?.referralDiagnosis ?? '')
@@ -124,12 +126,16 @@ export default function PatientXrayStudyFormModal(
     study === null ? XRAY_STUDY_TYPES[0] : listedOrBlank(XRAY_STUDY_TYPES, study.studyType)
   )
   const [cassette, setCassette] = useState(() =>
-    study === null ? '' : listedOrBlank(XRAY_CASSETTES, study.cassette)
+    study === null ? (initialPreset?.cassette ?? '') : listedOrBlank(XRAY_CASSETTES, study.cassette)
   )
   const [studyCount, setStudyCount] = useState(() =>
-    study === null ? '1' : listedOrBlank(STUDY_COUNT_OPTIONS, String(study.studyCount))
+    study === null
+      ? String(initialPreset?.studyCount ?? 1)
+      : listedOrBlank(STUDY_COUNT_OPTIONS, String(study.studyCount))
   )
-  const [radiationDose, setRadiationDose] = useState(study?.radiationDose ?? '')
+  const [radiationDose, setRadiationDose] = useState(
+    study?.radiationDose ?? initialPreset?.radiationDose ?? ''
+  )
   const [referredBy, setReferredBy] = useState(study?.referredBy ?? '')
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -188,6 +194,15 @@ export default function PatientXrayStudyFormModal(
     } finally {
       setDeleting(false)
     }
+  }
+
+  const handleAreaChange = (area: string): void => {
+    setStudyArea(area)
+    const preset = studyAreaPreset(area)
+    if (preset === null) return
+    setCassette(preset.cassette)
+    setStudyCount(String(preset.studyCount))
+    setRadiationDose(preset.radiationDose)
   }
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
@@ -271,7 +286,7 @@ export default function PatientXrayStudyFormModal(
                   label="Область исследования"
                   value={studyArea}
                   options={XRAY_STUDY_AREAS}
-                  onChange={setStudyArea}
+                  onChange={handleAreaChange}
                   disabled={busy}
                   placeholder="Не выбрано"
                 />

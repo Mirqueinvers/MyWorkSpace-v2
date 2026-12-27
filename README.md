@@ -154,6 +154,9 @@ implementation that drifts from the contract does not compile. Channels are name
   are the same choice as the form's «Область исследования» select, grouped so that a limb, the
   spine, the ribs and the head are picked either as a whole or by their subsection. The subsection
   names are stored in `study_area` next to the v1 values; the form then opens with the area chosen.
+  Choosing an area — in the list or in the form's select — fills «Кассета», «Количество исследований»
+  and «Доза облучения» from the per-area table in `studyAreaPresets.ts`; an area without a preset
+  keeps the values the form already holds.
 - Deleting a patient removes their studies in the same transaction: the SQLite connection runs
   without foreign keys, so `ON DELETE CASCADE` cannot be relied on.
 - The list is a table — «Дата · Вид · Область · Кассета · Снимков · Доза · Направил · Диагноз» —
