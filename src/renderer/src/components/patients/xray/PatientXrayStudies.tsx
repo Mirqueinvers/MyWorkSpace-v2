@@ -15,6 +15,8 @@ interface PatientXrayStudiesProps {
   onRetry: () => void
   /** The study description is saved: re-read the list so it keeps the new text. */
   onRefresh: () => void
+  /** The pencil of a row: the study fields go back into the form that created them. */
+  onEdit: (study: XrayStudyDto) => void
 }
 
 const COLUMNS = [
@@ -40,10 +42,11 @@ const COLUMNS = [
     className: 'px-3 text-right tabular-nums wrap-anywhere'
   },
   { key: 'referredBy', label: 'Направил', width: 'w-[12%]', className: 'px-3 wrap-anywhere' },
-  { key: 'referralDiagnosis', label: 'Диагноз', width: 'w-[36%]', className: 'px-3 wrap-anywhere' }
+  { key: 'referralDiagnosis', label: 'Диагноз', width: 'w-[32%]', className: 'px-3 wrap-anywhere' },
+  { key: 'actions', label: '', width: 'w-[3rem]', className: 'pl-1 pr-3 text-right' }
 ] as const
 
-type ValueColumnKey = Exclude<(typeof COLUMNS)[number]['key'], 'studyDate'>
+type ValueColumnKey = Exclude<(typeof COLUMNS)[number]['key'], 'studyDate' | 'actions'>
 
 function cellValue(columnKey: ValueColumnKey, study: XrayStudyDto): string {
   switch (columnKey) {
@@ -64,6 +67,24 @@ function cellValue(columnKey: ValueColumnKey, study: XrayStudyDto): string {
   }
 }
 
+function EditIcon(): React.JSX.Element {
+  return (
+    <svg
+      aria-hidden="true"
+      className="h-3.5 w-3.5 shrink-0"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  )
+}
+
 type BranchGuide = '├' | '└'
 
 const rowClassName =
@@ -74,10 +95,11 @@ const rowClassName =
 interface XrayStudyRowProps {
   study: XrayStudyDto
   onOpen: (study: XrayStudyDto) => void
+  onEdit: (study: XrayStudyDto) => void
   branch: BranchGuide
 }
 
-function XrayStudyRow({ study, onOpen, branch }: XrayStudyRowProps): React.JSX.Element {
+function XrayStudyRow({ study, onOpen, onEdit, branch }: XrayStudyRowProps): React.JSX.Element {
   const open = (): void => onOpen(study)
 
   return (
@@ -97,6 +119,25 @@ function XrayStudyRow({ study, onOpen, branch }: XrayStudyRowProps): React.JSX.E
             <span aria-hidden="true" className="pl-3 text-neutral-300">
               {branch}
             </span>
+          ) : column.key === 'actions' ? (
+            // The row itself opens the study window, so the pencil keeps its click and its keys.
+            <button
+              type="button"
+              aria-label="Редактировать исследование"
+              title="Редактировать"
+              onClick={(event) => {
+                event.stopPropagation()
+                onEdit(study)
+              }}
+              onKeyDown={(event) => event.stopPropagation()}
+              className={
+                'inline-flex shrink-0 items-center justify-center rounded-full p-1 ' +
+                'text-neutral-500 outline-none transition-colors duration-100 hover:bg-neutral-200 ' +
+                'hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-sky-300'
+              }
+            >
+              <EditIcon />
+            </button>
           ) : (
             cellValue(column.key, study)
           )}
@@ -128,9 +169,10 @@ function BranchChevron({ expanded }: { expanded: boolean }): React.JSX.Element {
 interface XrayStudyGroupRowsProps {
   group: XrayStudyGroup
   onOpen: (study: XrayStudyDto) => void
+  onEdit: (study: XrayStudyDto) => void
 }
 
-function XrayStudyGroupRows({ group, onOpen }: XrayStudyGroupRowsProps): React.JSX.Element {
+function XrayStudyGroupRows({ group, onOpen, onEdit }: XrayStudyGroupRowsProps): React.JSX.Element {
   const [expanded, setExpanded] = useState(true)
   const lastIndex = group.studies.length - 1
   const toggle = (): void => setExpanded((value) => !value)
@@ -163,6 +205,7 @@ function XrayStudyGroupRows({ group, onOpen }: XrayStudyGroupRowsProps): React.J
             key={study.id}
             study={study}
             onOpen={onOpen}
+            onEdit={onEdit}
             branch={index === lastIndex ? '└' : '├'}
           />
         ))}
@@ -173,7 +216,8 @@ function XrayStudyGroupRows({ group, onOpen }: XrayStudyGroupRowsProps): React.J
 export default function PatientXrayStudies({
   state,
   onRetry,
-  onRefresh
+  onRefresh,
+  onEdit
 }: PatientXrayStudiesProps): React.JSX.Element {
   const [areaModalOpen, setAreaModalOpen] = useState(false)
   const [study, setStudy] = useState<XrayStudyDto | null>(null)
@@ -263,7 +307,9 @@ export default function PatientXrayStudies({
           {groups.map((group) => {
             const groupKey = `${group.studies[0].patientId}:${group.studyDate}`
 
-            return <XrayStudyGroupRows key={groupKey} group={group} onOpen={openStudy} />
+            return (
+              <XrayStudyGroupRows key={groupKey} group={group} onOpen={openStudy} onEdit={onEdit} />
+            )
           })}
         </tbody>
       </table>

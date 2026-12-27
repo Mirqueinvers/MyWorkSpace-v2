@@ -34,6 +34,23 @@ export function toISODateString(date: Date): string {
   return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
 }
 
+/**
+ * 'YYYY-MM-DD' → локальная дата (начало дня) — обратное к toISODateString. null — строка не в
+ * этом формате или такого дня нет (2030-02-31 подходит под маску, но его не существует):
+ * форма исследования ждёт день, который можно показать в календаре.
+ */
+export function parseISODateString(value: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  if (match === null) return null
+
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  if (month < 1 || month > 12 || day < 1 || day > getDaysInMonth(year, month)) return null
+
+  return startOfDayLocal(new Date(year, month - 1, day))
+}
+
 export function isSameLocalDay(a: Date, b: Date): boolean {
   return (
     a.getFullYear() === b.getFullYear() &&

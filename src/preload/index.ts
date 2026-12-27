@@ -8,7 +8,8 @@ import type {
   ReminderDto,
   ReminderInput,
   XrayStudyDto,
-  XrayStudyInput
+  XrayStudyInput,
+  XrayStudyUpdateInput
 } from '@shared/ipc'
 
 // Кастомный titlebar: методы управления окном и подписка на смену состояния.
@@ -77,9 +78,9 @@ const patients = {
   }
 }
 
-// Рентген: чтение исследований пациента, заведение нового и сохранение описания (таблица
-// xray_studies в main process). studies/count — то, что показывает вкладка «Рентген»;
-// referredBy — подсказки поля «Направил» в форме нового исследования.
+// Рентген: чтение исследований пациента, заведение нового, правка полей строки и сохранение
+// описания (таблица xray_studies в main process). studies/count — то, что показывает вкладка
+// «Рентген»; referredBy — подсказки поля «Направил» в форме исследования.
 const xray = {
   studies: (patientId: number): Promise<XrayStudyDto[]> => {
     return ipcRenderer.invoke('xray:studies', patientId) as Promise<XrayStudyDto[]>
@@ -92,6 +93,9 @@ const xray = {
   },
   add: (input: XrayStudyInput): Promise<XrayStudyDto> => {
     return ipcRenderer.invoke('xray:add', input) as Promise<XrayStudyDto>
+  },
+  update: (id: number, input: XrayStudyUpdateInput): Promise<XrayStudyDto> => {
+    return ipcRenderer.invoke('xray:update', id, input) as Promise<XrayStudyDto>
   },
   updateDescription: (id: number, description: string): Promise<XrayStudyDto> => {
     return ipcRenderer.invoke('xray:update-description', id, description) as Promise<XrayStudyDto>

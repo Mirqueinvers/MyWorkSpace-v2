@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import type { XrayStudyDto } from '@shared/ipc'
 import { useXrayStudies } from './xray/xray'
 import { useToast } from '../../lib/toast'
 import PatientXrayStudies from './xray/PatientXrayStudies'
@@ -74,6 +75,8 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
   const { state: xrayState, retry: retryXray, refresh: refreshXray } = useXrayStudies(patientId)
   /** The new-study form is open: the button in the strip above the section window. */
   const [isAddingStudy, setIsAddingStudy] = useState(false)
+  /** The study whose fields the form edits: the pencil of its row in the list. */
+  const [editingStudy, setEditingStudy] = useState<XrayStudyDto | null>(null)
   // The toast is shown by the section the row went to: the patient card knows nothing about the add.
   const { toast, showToast } = useToast()
   /** The study count for the badge; null until the data arrives (no badge then). */
@@ -168,7 +171,12 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
           }
         >
           {activeTab.id === 'xray' ? (
-            <PatientXrayStudies state={xrayState} onRetry={retryXray} onRefresh={refreshXray} />
+            <PatientXrayStudies
+              state={xrayState}
+              onRetry={retryXray}
+              onRefresh={refreshXray}
+              onEdit={setEditingStudy}
+            />
           ) : (
             <p className="text-sm leading-relaxed text-neutral-500">
               {EMPTY_TAB_HINTS[activeTab.id]}
@@ -179,12 +187,26 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
 
       {isAddingStudy && (
         <PatientXrayStudyFormModal
+          mode="create"
           patientId={patientId}
           onClose={() => setIsAddingStudy(false)}
           onSaved={() => {
             setIsAddingStudy(false)
             refreshXray()
             showToast({ tone: 'success', text: 'Исследование добавлено' })
+          }}
+        />
+      )}
+
+      {editingStudy !== null && (
+        <PatientXrayStudyFormModal
+          mode="edit"
+          study={editingStudy}
+          onClose={() => setEditingStudy(null)}
+          onSaved={() => {
+            setEditingStudy(null)
+            refreshXray()
+            showToast({ tone: 'success', text: 'Исследование сохранено' })
           }}
         />
       )}

@@ -4,7 +4,8 @@ import {
   XRAY_STUDY_COUNTS,
   XRAY_STUDY_TYPES,
   type XrayStudyDto,
-  type XrayStudyInput
+  type XrayStudyInput,
+  type XrayStudyUpdateInput
 } from '../shared/ipc'
 import { getPrisma } from './db'
 
@@ -78,7 +79,7 @@ function isListedValue(values: readonly string[], value: string): boolean {
   return values.includes(value)
 }
 
-/** Что готовит prepareStudyData: колонки строки без служебных (пациент, время заведения). */
+/** Что готовит prepareStudyData: колонки строки без служебных (пациент, время, описание). */
 interface PreparedStudy {
   studyDate: string
   referralDiagnosis: string
@@ -88,19 +89,20 @@ interface PreparedStudy {
   studyCount: number
   radiationDose: string
   referredBy: string
-  description: string
 }
 
 /**
  * Данные формы → колонки строки. Значения сверяются со списками контракта (src/shared/ipc.ts):
  * из них же нарисованы селекты формы, поэтому «своё» значение здесь означает не расхождение
- * с формой, а испорченный запрос — такую строку в базу не пишем.
+ * с формой, а испорченный запрос — такую строку в базу не пишем. Правило одно для заведения
+ * и правки: в v1 встречаются значения вне списков (латинская «x» в кассете, 12 и 21 снимок),
+ * и строка с ними правится только после того, как поле выбрано из списка заново.
  *
  * Строки обрезаются по краям: в поле их легко набрать с пробелом, а в списке и в отчётах
  * (именно так эти значения и читаются) хвостовой пробел уже мешает. Диагноз, доза и
  * «Направил» могут быть пустыми — так их держит и v1.
  */
-function prepareStudyData(input: XrayStudyInput): PreparedStudy {
+function prepareStudyData(input: XrayStudyUpdateInput): PreparedStudy {
   const studyDate = input.studyDate.trim()
   if (!isRealStudyDate(studyDate)) {
     throw new Error(`некорректная дата исследования: «${studyDate}», ожидался формат ГГГГ-ММ-ДД`)
@@ -133,10 +135,7 @@ function prepareStudyData(input: XrayStudyInput): PreparedStudy {
     cassette,
     studyCount: input.studyCount,
     radiationDose: input.radiationDose.trim(),
-    referredBy: input.referredBy.trim(),
-    // Описания в форме нет: его пишут по ходу снимка. Пустая строка — то же, что у части
-    // строк v1; ни список, ни окно области исследования описания не показывают.
-    description: ''
+    referredBy: input.referredBy.trim()
   }
 }
 
@@ -168,9 +167,40 @@ export async function addXrayStudy(input: XrayStudyInput): Promise<XrayStudyDto>
   return prisma.xrayStudy.create({
     data: {
       ...prepareStudyData(input),
+      // Описания в форме нет: его пишут по ходу снимка. Пустая строка — то же, что у части
+      // строк v1; ни список, ни окно области исследования описания не показывают.
+      description: '',
       patientId,
       createdAt: new Date().toISOString()
     },
+    select: STUDY_FIELDS
+  })
+}
+
+/**
+ * Сохраняет поля исследования из формы «Редактирование исследования» — та же форма, что
+ * заводит строку, только открытая по карандашу в строке списка. Описание не трогаем: оно
+ * живёт своей кнопкой (updateXrayStudyDescription ниже) и в форме его нет, а правка кассеты
+ * или дозы не должна затирать текст, набранный в окне исследования.
+ *
+ * Существование строки проверяем сами — как и в updateXrayStudyDescription: окно ждёт
+ * обычного отказа с понятным текстом, а не ошибку Prisma.
+ */
+export async function updateXrayStudy(
+  id: number,
+  input: XrayStudyUpdateInput
+): Promise<XrayStudyDto> {
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new Error(`некорректный id исследования: ${id}`)
+  }
+
+  const prisma = getPrisma()
+  const study = await prisma.xrayStudy.findUnique({ where: { id }, select: { id: true } })
+  if (study === null) throw new Error(`исследование ${id} не найдено в базе`)
+
+  return prisma.xrayStudy.update({
+    where: { id },
+    data: prepareStudyData(input),
     select: STUDY_FIELDS
   })
 }

@@ -15,6 +15,7 @@ import {
   countXrayStudies,
   listReferredBy,
   listXrayStudies,
+  updateXrayStudy,
   updateXrayStudyDescription
 } from './xray'
 
@@ -231,6 +232,38 @@ async function smokeTestXray(): Promise<void> {
     }
     console.log(`[smoke] xray referred-by ok (${referredBy.length} значений, заведённые видны)`)
 
+    // Правка полей из формы «Редактирование исследования»: колонки строки меняются, а описание,
+    // набранное в окне исследования, остаётся на месте — форма его не показывает и не трогает.
+    const editStudyInput = {
+      studyDate: '2030-06-06',
+      referralDiagnosis: 'Перелом луча в типичном месте',
+      studyArea: 'Верхние конечности',
+      studyType: 'Урография',
+      cassette: '24х30',
+      studyCount: 3,
+      radiationDose: '0.100',
+      referredBy: 'Хирург'
+    }
+    const edited = await updateXrayStudy(newer.id, editStudyInput)
+    if (
+      edited.id !== newer.id ||
+      edited.patientId !== patient.id ||
+      edited.studyDate !== editStudyInput.studyDate ||
+      edited.referralDiagnosis !== editStudyInput.referralDiagnosis ||
+      edited.studyArea !== editStudyInput.studyArea ||
+      edited.studyType !== editStudyInput.studyType ||
+      edited.cassette !== editStudyInput.cassette ||
+      edited.studyCount !== editStudyInput.studyCount ||
+      edited.radiationDose !== editStudyInput.radiationDose ||
+      edited.referredBy !== editStudyInput.referredBy
+    ) {
+      throw new Error('[smoke] xray: правка полей исследования вернула строку не той формы')
+    }
+    if (edited.description !== savedDescription) {
+      throw new Error('[smoke] xray: правка полей стёрла описание исследования')
+    }
+    console.log('[smoke] xray study update ok (поля правятся, описание на месте)')
+
     // Некорректные данные main не принимает: проверки те же, что стоят на пути формы, и
     // ни одна из них не доходит до записи — чистить после отказов нечего.
     await assertRejected('дата без такого дня', () =>
@@ -247,6 +280,18 @@ async function smokeTestXray(): Promise<void> {
     )
     await assertRejected('некорректный id исследования', () =>
       updateXrayStudyDescription(0, 'текст')
+    )
+    await assertRejected('правка: кассета с латинской «x»', () =>
+      updateXrayStudy(newer.id, { ...editStudyInput, cassette: '30x40' })
+    )
+    await assertRejected('правка: число снимков вне списка', () =>
+      updateXrayStudy(newer.id, { ...editStudyInput, studyCount: 12 })
+    )
+    await assertRejected('правка: некорректный id исследования', () =>
+      updateXrayStudy(0, editStudyInput)
+    )
+    await assertRejected('правка: исследования нет в базе', () =>
+      updateXrayStudy(2147483647, editStudyInput)
     )
 
     // Удаление пациента уносит и его исследования: строки не должны остаться без пациента.

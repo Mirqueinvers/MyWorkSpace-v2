@@ -10,7 +10,12 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { disconnectPrisma, ensureDatabaseSchema } from './db'
-import type { PatientInput, ReminderInput, XrayStudyInput } from '../shared/ipc'
+import type {
+  PatientInput,
+  ReminderInput,
+  XrayStudyInput,
+  XrayStudyUpdateInput
+} from '../shared/ipc'
 import { addPatient, countPatients, deletePatient, searchPatients, updatePatient } from './patients'
 import { addReminder, deleteReminder, listReminders, startReminderScheduler } from './reminders'
 import {
@@ -18,6 +23,7 @@ import {
   countXrayStudies,
   listReferredBy,
   listXrayStudies,
+  updateXrayStudy,
   updateXrayStudyDescription
 } from './xray'
 import { smokeTest } from './smoke'
@@ -112,8 +118,8 @@ function registerPatientIpc(): void {
 }
 
 // Рентген: таблица xray_studies — чтение исследований пациента, заведение нового (форма
-// «Новое исследование» в навигаторе разделов карты) и сохранение описания (окно исследования).
-// Остальные поля не правятся: строка исследования — запись о выполненном снимке.
+// в навигаторе разделов карты), правка полей строки (та же форма по карандашу в строке
+// списка) и сохранение описания (окно исследования).
 function registerXrayIpc(): void {
   ipcMain.handle('xray:studies', async (_event, patientId: number) => {
     return listXrayStudies(patientId)
@@ -130,6 +136,10 @@ function registerXrayIpc(): void {
 
   ipcMain.handle('xray:add', async (_event, input: XrayStudyInput) => {
     return addXrayStudy(input)
+  })
+
+  ipcMain.handle('xray:update', async (_event, id: number, input: XrayStudyUpdateInput) => {
+    return updateXrayStudy(id, input)
   })
 
   ipcMain.handle('xray:update-description', async (_event, id: number, description: string) => {

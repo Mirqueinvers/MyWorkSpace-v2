@@ -5,9 +5,10 @@ import {
   XRAY_STUDY_AREAS,
   XRAY_STUDY_COUNTS,
   XRAY_STUDY_TYPES,
-  type XrayStudyDto
+  type XrayStudyDto,
+  type XrayStudyUpdateInput
 } from '@shared/ipc'
-import { startOfDayLocal, toISODateString } from '../../../lib/calendar'
+import { parseISODateString, startOfDayLocal, toISODateString } from '../../../lib/calendar'
 import PatientXrayReferredByPicker from './PatientXrayReferredByPicker'
 import DatePicker from '../../ui/DatePicker'
 import Select from '../../ui/Select'
@@ -35,6 +36,21 @@ function maskDose(raw: string): string {
     .split('.')
   if (rest.length === 0) return whole
   return `${whole}.${rest.join('').slice(0, DOSE_FRACTION_DIGITS)}`
+}
+
+const STUDY_COUNT_OPTIONS = XRAY_STUDY_COUNTS.map(String)
+
+// v1 kept values the form does not offer (a latin «x» in a cassette, 12 shots, a broken study
+// type). Main rejects anything outside the shared lists, so such a field opens blank and waits
+// for a listed choice instead of silently turning into another value.
+function listedOrBlank(options: ReadonlyArray<string>, value: string): string {
+  return options.includes(value) ? value : ''
+}
+
+// A study date the calendar cannot represent (empty or corrupted in v1) opens on today.
+function initialStudyDate(study: XrayStudyDto | null): Date {
+  const stored = study === null ? null : parseISODateString(study.studyDate)
+  return stored ?? startOfDayLocal(new Date())
 }
 
 interface StudyFieldSelectProps {
@@ -67,25 +83,38 @@ function StudyFieldSelect({
   )
 }
 
-interface PatientXrayStudyFormModalProps {
-  patientId: number
+interface PatientXrayStudyFormCommonProps {
   onClose: () => void
   onSaved: (study: XrayStudyDto) => void
 }
 
-export default function PatientXrayStudyFormModal({
-  patientId,
-  onClose,
-  onSaved
-}: PatientXrayStudyFormModalProps): React.JSX.Element {
-  const [studyDate, setStudyDate] = useState(() => startOfDayLocal(new Date()))
-  const [referralDiagnosis, setReferralDiagnosis] = useState('')
-  const [studyArea, setStudyArea] = useState('')
-  const [studyType, setStudyType] = useState<string>(XRAY_STUDY_TYPES[0])
-  const [cassette, setCassette] = useState('')
-  const [studyCount, setStudyCount] = useState('1')
-  const [radiationDose, setRadiationDose] = useState('')
-  const [referredBy, setReferredBy] = useState('')
+type PatientXrayStudyFormModalProps =
+  | (PatientXrayStudyFormCommonProps & { mode: 'create'; patientId: number })
+  | (PatientXrayStudyFormCommonProps & { mode: 'edit'; study: XrayStudyDto })
+
+export default function PatientXrayStudyFormModal(
+  props: PatientXrayStudyFormModalProps
+): React.JSX.Element {
+  const { onClose, onSaved } = props
+  const study = props.mode === 'edit' ? props.study : null
+  const isEditing = study !== null
+
+  const [studyDate, setStudyDate] = useState(() => initialStudyDate(study))
+  const [referralDiagnosis, setReferralDiagnosis] = useState(study?.referralDiagnosis ?? '')
+  const [studyArea, setStudyArea] = useState(() =>
+    study === null ? '' : listedOrBlank(XRAY_STUDY_AREAS, study.studyArea)
+  )
+  const [studyType, setStudyType] = useState(() =>
+    study === null ? XRAY_STUDY_TYPES[0] : listedOrBlank(XRAY_STUDY_TYPES, study.studyType)
+  )
+  const [cassette, setCassette] = useState(() =>
+    study === null ? '' : listedOrBlank(XRAY_CASSETTES, study.cassette)
+  )
+  const [studyCount, setStudyCount] = useState(() =>
+    study === null ? '1' : listedOrBlank(STUDY_COUNT_OPTIONS, String(study.studyCount))
+  )
+  const [radiationDose, setRadiationDose] = useState(study?.radiationDose ?? '')
+  const [referredBy, setReferredBy] = useState(study?.referredBy ?? '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -97,32 +126,56 @@ export default function PatientXrayStudyFormModal({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onClose, saving])
 
-  const canSubmit = !saving && studyArea !== '' && cassette !== ''
+  const input: XrayStudyUpdateInput = {
+    studyDate: toISODateString(studyDate),
+    referralDiagnosis: referralDiagnosis.trim(),
+    studyArea,
+    studyType,
+    cassette,
+    studyCount: Number(studyCount),
+    radiationDose: radiationDose.trim(),
+    referredBy: referredBy.trim()
+  }
+
+  // Editing opens the stored row in the form, so an untouched save must change nothing; a field
+  // whose stored value is outside the lists opens blank, so it counts as changed.
+  const isDirty =
+    study !== null &&
+    (input.studyDate !== study.studyDate ||
+      input.referralDiagnosis !== study.referralDiagnosis ||
+      input.studyArea !== study.studyArea ||
+      input.studyType !== study.studyType ||
+      input.cassette !== study.cassette ||
+      input.studyCount !== study.studyCount ||
+      input.radiationDose !== study.radiationDose ||
+      input.referredBy !== study.referredBy)
+
+  const listsChosen = studyArea !== '' && studyType !== '' && cassette !== '' && studyCount !== ''
+  const canSubmit = !saving && listsChosen && (!isEditing || isDirty)
+  const title = isEditing ? 'Редактирование исследования' : 'Новое исследование'
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
     if (!canSubmit) return
 
-    const studyDateISO = toISODateString(studyDate)
-
     setSaving(true)
     setError(null)
     try {
-      const saved = await window.api.xray.add({
-        patientId,
-        studyDate: studyDateISO,
-        referralDiagnosis: referralDiagnosis.trim(),
-        studyArea,
-        studyType,
-        cassette,
-        studyCount: Number(studyCount),
-        radiationDose: radiationDose.trim(),
-        referredBy: referredBy.trim()
-      })
+      const saved =
+        props.mode === 'create'
+          ? await window.api.xray.add({ patientId: props.patientId, ...input })
+          : await window.api.xray.update(props.study.id, input)
       onSaved(saved)
     } catch (cause) {
-      console.error('[xray] не удалось добавить исследование:', cause)
-      setError('Не удалось добавить исследование. Попробуйте ещё раз.')
+      console.error(
+        isEditing ? '[xray] failed to save the study:' : '[xray] failed to add a study:',
+        cause
+      )
+      setError(
+        isEditing
+          ? 'Не удалось сохранить изменения. Попробуйте ещё раз.'
+          : 'Не удалось добавить исследование. Попробуйте ещё раз.'
+      )
     } finally {
       setSaving(false)
     }
@@ -132,15 +185,12 @@ export default function PatientXrayStudyFormModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Новое исследование"
+      aria-label={title}
       className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4"
     >
-
       <div className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
         <header className="flex shrink-0 items-center justify-between border-b border-neutral-100 px-4 py-2.5">
-          <h3 className="text-xs font-semibold tracking-wide text-neutral-800">
-            Новое исследование
-          </h3>
+          <h3 className="text-xs font-semibold tracking-wide text-neutral-800">{title}</h3>
           <button
             type="button"
             aria-label="Закрыть"
@@ -162,7 +212,6 @@ export default function PatientXrayStudyFormModal({
           onSubmit={(event) => void handleSubmit(event)}
           className="flex min-h-0 flex-1 flex-col"
         >
-
           <div className="no-scrollbar grid min-h-0 flex-1 grid-cols-2 gap-2.5 overflow-y-auto px-4 py-3">
             <div className="col-span-2 flex flex-col gap-1">
               <span className={labelClassName}>Дата исследования</span>
@@ -194,6 +243,7 @@ export default function PatientXrayStudyFormModal({
               options={XRAY_STUDY_TYPES}
               onChange={setStudyType}
               disabled={saving}
+              placeholder={isEditing ? 'Не выбрано' : undefined}
             />
 
             <StudyFieldSelect
@@ -207,9 +257,10 @@ export default function PatientXrayStudyFormModal({
             <StudyFieldSelect
               label="Количество исследований"
               value={studyCount}
-              options={XRAY_STUDY_COUNTS.map(String)}
+              options={STUDY_COUNT_OPTIONS}
               onChange={setStudyCount}
               disabled={saving}
+              placeholder={isEditing ? 'Не выбрано' : undefined}
             />
 
             <label className="flex flex-col gap-1">
@@ -249,7 +300,7 @@ export default function PatientXrayStudyFormModal({
               Отмена
             </button>
             <button type="submit" disabled={!canSubmit} className={submitButtonClassName}>
-              {saving ? 'Сохранение…' : 'Добавить'}
+              {saving ? 'Сохранение…' : isEditing ? 'Сохранить' : 'Добавить'}
             </button>
           </footer>
         </form>
