@@ -177,8 +177,7 @@ export default function HipGeneralModal({
       headFindings,
       endoprosthesis
     })
-    // A whole conclusion block starts one blank line below the text above it.
-    onAddText(`\n${phrase}`)
+    onAddText(phrase)
     onClose()
   }
 

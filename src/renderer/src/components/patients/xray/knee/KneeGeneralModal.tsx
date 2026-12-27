@@ -117,8 +117,7 @@ export default function KneeGeneralModal({
       side,
       endoprosthesis
     })
-    // A whole conclusion block starts one blank line below the text above it.
-    onAddText(`\n${phrase}`)
+    onAddText(phrase)
     onClose()
   }
 
