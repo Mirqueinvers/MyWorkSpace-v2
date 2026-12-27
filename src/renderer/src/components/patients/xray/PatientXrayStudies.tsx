@@ -173,10 +173,10 @@ export default function PatientXrayStudies({
   onRetry
 }: PatientXrayStudiesProps): React.JSX.Element {
   const [areaModalOpen, setAreaModalOpen] = useState(false)
-  const [studyDetail, setStudyDetail] = useState<{ area: string; label: string } | null>(null)
-  const selectSubOption = (area: string, label: string): void => {
+  const [studyArea, setStudyArea] = useState<string | null>(null)
+  const selectArea = (area: string): void => {
     setAreaModalOpen(false)
-    setStudyDetail({ area, label })
+    setStudyArea(area)
   }
 
   if (state.status === 'error') {
@@ -262,16 +262,12 @@ export default function PatientXrayStudies({
       {areaModalOpen && (
         <PatientXrayStudyAreaModal
           onClose={() => setAreaModalOpen(false)}
-          onSubOptionSelect={selectSubOption}
+          onAreaSelect={selectArea}
         />
       )}
 
-      {studyDetail !== null && (
-        <PatientXrayStudyDetailModal
-          areaLabel={studyDetail.area}
-          subOptionLabel={studyDetail.label}
-          onClose={() => setStudyDetail(null)}
-        />
+      {studyArea !== null && (
+        <PatientXrayStudyDetailModal areaLabel={studyArea} onClose={() => setStudyArea(null)} />
       )}
     </>
   )

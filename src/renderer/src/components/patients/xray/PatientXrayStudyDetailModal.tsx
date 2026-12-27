@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { studyDescriptionDraft } from './xray'
 import { JOINT_DESCRIPTION_PANELS } from './jointDescriptionPanels'
 import { JOINT_DIAGNOSIS_MODALS } from './jointDiagnosisModals'
 
 interface PatientXrayStudyDetailModalProps {
   areaLabel: string
-  subOptionLabel: string
   onClose: () => void
 }
 
@@ -29,7 +27,6 @@ const closeButtonClassName =
 
 export default function PatientXrayStudyDetailModal({
   areaLabel,
-  subOptionLabel,
   onClose
 }: PatientXrayStudyDetailModalProps): React.JSX.Element {
   const [panelStackedOpen, setPanelStackedOpen] = useState(false)
@@ -44,10 +41,7 @@ export default function PatientXrayStudyDetailModal({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [stackedOpen, onClose])
 
-  const [description, setDescription] = useState(() =>
-    studyDescriptionDraft(areaLabel, subOptionLabel)
-  )
-
+  const [description, setDescription] = useState('')
   const [diagnosis, setDiagnosis] = useState('')
 
   const appendDescription = (text: string): void => {
@@ -65,7 +59,7 @@ export default function PatientXrayStudyDetailModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={`Исследование: ${areaLabel} — ${subOptionLabel}`}
+        aria-label={`Исследование: ${areaLabel}`}
         className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4"
       >
         <div className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">

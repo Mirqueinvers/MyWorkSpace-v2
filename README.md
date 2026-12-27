@@ -157,10 +157,9 @@ implementation that drifts from the contract does not compile. Channels are name
   opened. The study description is stored but not shown in a row: it does not fit.
 - The **«Направил»** field suggests the unique non-empty `referred_by` values of the whole table
   (`xray:referred-by`), sorted with `localeCompare('ru')` — SQLite compares Cyrillic by bytes.
-- Clicking a row runs the description flow: a marker on the body figure → projection → detail
-  window. The areas are `ui/MarkerGroupSelect` markers: a panel lists the projections under
-  captioned groups, so the thoracic marker also carries the thoracolumbar ones and the foot marker
-  the flatfoot and heel bone ones. It is a scaffold — nothing is saved and the area names are
+- Clicking a row runs the description flow: a marker on the body figure → detail window. The areas
+  are `ui/MarkerButton` circles: a click opens the window straight away, and the thoracic marker
+  covers the thoracolumbar study too. It is a scaffold — nothing is saved and the area names are
   still placeholders. What stands beside the description
   comes from the joint the study is of: `JOINT_DESCRIPTION_PANELS`
   (`src/renderer/src/components/patients/xray/jointDescriptionPanels.ts`) maps an area caption to its
@@ -170,12 +169,10 @@ implementation that drifts from the contract does not compile. Channels are name
   diagnosis line); the first five open a window and append a generated phrase to the description
   (`kneeGeneralDescription` / `jointSpaceDescription` / `jointSurfaceDescription` /
   `osteophyteDescription` / `patellaOsteophyteDescription` / `patellaJointSpaceDescription`), the
-  last two append fixed text without a window (`common/DescriptionPhraseButton.tsx`), and the
-  description draft of a picked projection comes from `studyDescriptionDraft`
-  (`components/patients/xray/xray.ts`). The knee phrase builders live in
-  `components/patients/xray/knee/description/` (`jointSpace.ts`, `jointSurfaces.ts`, `osteophytes.ts`,
-  `patella.ts`, `general.ts`, sharing the vocabulary of `common.ts`). The patella window shows the axial
-  radiograph on the right half
+  last two append fixed text without a window (`common/DescriptionPhraseButton.tsx`). The knee
+  phrase builders live in `components/patients/xray/knee/description/` (`jointSpace.ts`,
+  `jointSurfaces.ts`, `osteophytes.ts`, `patella.ts`, `general.ts`, sharing the vocabulary of
+  `common.ts`). The patella window shows the axial radiograph on the right half
   and its mirrored copy on the left one, with the joint space of each patella circled just inside the
   centre of its half, towards the seam between the two pictures (the four degrees of the knee joints
   window) and the upper and the lower pole of each

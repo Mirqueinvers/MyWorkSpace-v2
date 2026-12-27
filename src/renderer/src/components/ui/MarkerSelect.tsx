@@ -15,18 +15,11 @@ const markerButtonClassName = (isPicked: boolean): string =>
  */
 const OPTION_ROW_HEIGHT = '1.75rem'
 
-/** A caption row of a grouped list — its `h-5` class (see MarkerGroupSelect). */
-const GROUP_CAPTION_HEIGHT = '1.25rem'
-
-/** The `border-t` that separates the groups of a grouped list. */
-const GROUP_SEPARATOR_HEIGHT = '1px'
-
 /** The panel's `py-1` twice plus its two 1 px borders: the height it adds around the option rows. */
 const PANEL_CHROME = '0.625rem'
 
-const panelHeight = (optionCount: number, captionCount = 0, separatorCount = 0): string =>
-  `calc(${optionCount} * ${OPTION_ROW_HEIGHT} + ${captionCount} * ${GROUP_CAPTION_HEIGHT} + ` +
-  `${separatorCount} * ${GROUP_SEPARATOR_HEIGHT} + ${PANEL_CHROME})`
+const panelHeight = (optionCount: number): string =>
+  `calc(${optionCount} * ${OPTION_ROW_HEIGHT} + ${PANEL_CHROME})`
 
 /**
  * The panel is the marker: closed, it is a transparent circle of the marker's size lying exactly over
@@ -157,6 +150,45 @@ export function MarkerFrame({
       </button>
 
       {children({ open, panelId })}
+    </div>
+  )
+}
+
+interface MarkerButtonProps {
+  /** Russian name of the place the marker sits on; see MarkerSelectProps.label. */
+  label: string
+  /** Reports the click at once — there is no panel to unfold. */
+  onClick: () => void
+  /** Where the marker sits, as in MarkerSelectProps.className. */
+  className?: string
+}
+
+/**
+ * A marker with nothing to unfold: the same translucent circle as MarkerSelect, but the click itself
+ * is the pick and goes straight to the caller. The box is built like MarkerFrame's, so the circle
+ * sits centred on its anchor point.
+ */
+export function MarkerButton({
+  label,
+  onClick,
+  className = ''
+}: MarkerButtonProps): React.JSX.Element {
+  return (
+    <div
+      className={`absolute ${className}`}
+      style={{
+        width: MARKER_SIZE.default.width,
+        height: MARKER_SIZE.default.height,
+        marginLeft: `calc(${MARKER_SIZE.default.width} * -0.5)`,
+        marginTop: `calc(${MARKER_SIZE.default.height} * -0.5)`
+      }}
+    >
+      <button
+        type="button"
+        aria-label={label}
+        onClick={onClick}
+        className={markerButtonClassName(false)}
+      />
     </div>
   )
 }
@@ -312,112 +344,6 @@ export default function MarkerSelect<T extends string>({
               />
             )
           })}
-        </div>
-      )}
-    </MarkerFrame>
-  )
-}
-
-/** One row of a grouped list: the Russian text it shows and the pick it reports. */
-interface MarkerSelectOption<T> {
-  value: T
-  label: string
-}
-
-/** A section of a grouped list: rows under a small caption that tells them apart from the neighbours. */
-interface MarkerSelectGroup<T> {
-  /** Russian heading over the rows; a group without one is a plain run of rows. */
-  caption?: string
-  options: readonly MarkerSelectOption<T>[]
-}
-
-interface MarkerGroupSelectProps<T> {
-  /** Russian name of the place the marker sits on; see MarkerSelectProps.label. */
-  label: string
-  groups: readonly MarkerSelectGroup<T>[]
-  /** Reports the picked row; there is no picked state to show, the caller acts on the pick at once. */
-  onPick: (option: MarkerSelectOption<T>) => void
-  className?: string
-  align?: 'start' | 'end'
-  verticalAlign?: 'start' | 'end'
-}
-
-/**
- * The caption is one line at a fixed height, as in HandJointMarker — a wrapped one would clip. It
- * sits on a band darker than the rows' hover, so the heading stands apart from the list at a glance.
- * Hidden while the panel is a closed circle: the panel stays mounted then, and without the fade the
- * band would show through the marker.
- */
-const groupCaptionClassName = (open: boolean): string =>
-  'block h-5 truncate bg-neutral-200 px-2.5 text-[0.62rem] leading-[1.25rem] font-semibold ' +
-  'tracking-wide text-neutral-700 uppercase transition-opacity ' +
-  (open ? 'opacity-100 delay-100 duration-100' : 'opacity-0 duration-100')
-
-/**
- * The same marker over a picture as MarkerSelect, but its panel holds several captioned lists — the
- * thoracic marker carries the thoracolumbar projections under a caption of their own, the foot marker
- * the heel bones. A row reports its pick through onPick instead of a value owned by the caller: a
- * pick opens another window, so there is nothing to keep marked here.
- */
-export function MarkerGroupSelect<T>({
-  label,
-  groups,
-  onPick,
-  className = '',
-  align = 'start',
-  verticalAlign = 'start'
-}: MarkerGroupSelectProps<T>): React.JSX.Element {
-  const optionCount = groups.reduce((count, group) => count + group.options.length, 0)
-  const captionCount = groups.filter(({ caption }) => caption !== undefined).length
-
-  return (
-    <MarkerFrame
-      label={label}
-      pickedSummary={null}
-      isPicked={false}
-      size="default"
-      className={className}
-    >
-      {({ open, panelId }) => (
-        <div
-          id={panelId}
-          role="listbox"
-          aria-label={label}
-          aria-hidden={!open}
-          inert={!open}
-          className={panelClassName(open, align, verticalAlign, 'default')}
-          style={{
-            width: open ? undefined : MARKER_SIZE.default.width,
-            height: open
-              ? panelHeight(optionCount, captionCount, groups.length - 1)
-              : MARKER_SIZE.default.height
-          }}
-        >
-          {groups.map((group, index) => (
-            <div
-              key={group.caption ?? index}
-              role="group"
-              aria-label={group.caption}
-              // The rule sits on the group rather than on the caption, so the caption keeps its full
-              // `h-5`; GROUP_SEPARATOR_HEIGHT counts one per group after the first.
-              className={index === 0 ? undefined : 'border-t border-neutral-100'}
-            >
-              {group.caption !== undefined && (
-                <span aria-hidden="true" className={groupCaptionClassName(open)}>
-                  {group.caption}
-                </span>
-              )}
-              {group.options.map((option) => (
-                <MarkerOptionRow
-                  key={option.label}
-                  label={option.label}
-                  isSelected={false}
-                  open={open}
-                  onPick={() => onPick(option)}
-                />
-              ))}
-            </div>
-          ))}
         </div>
       )}
     </MarkerFrame>

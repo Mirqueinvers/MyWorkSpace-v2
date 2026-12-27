@@ -1,183 +1,97 @@
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { nestedStudyOptionLabel } from './xray'
-import { MarkerGroupSelect } from '../../ui/MarkerSelect'
+import { MarkerButton } from '../../ui/MarkerSelect'
 import fullbodyImage from '../../../assets/fullbody/fullbody.jpg'
+
+type StudyAreaLabel =
+  | 'Придаточных пазух носа'
+  | 'Шейный отдел позвоночника'
+  | 'Грудной отдел позвоночника'
+  | 'Поясничный отдел позвоночника'
+  | 'Плечевых суставов'
+  | 'Локтевых суставов'
+  | 'Луче-запястных суставов'
+  | 'Кистей'
+  | 'Тазобедренных суставов'
+  | 'Коленных суставов'
+  | 'Голеностопных суставов'
+  | 'Стоп'
 
 interface PatientXrayStudyAreaModalProps {
   onClose: () => void
-  onSubOptionSelect: (area: StudyAreaLabel, label: string) => void
-}
-
-const STUDY_AREA_SUB_OPTIONS = {
-  'Коленных суставов': [
-    'В прямой проекции',
-    'В прямой и боковой проекциях',
-    'Правый прямая + боковая',
-    'Левый прямая + боковая'
-  ],
-  'Тазобедренных суставов': ['В прямой проекции', 'Правый прямая', 'Левый прямая'],
-  Кистей: [
-    'В прямой проекции',
-    'В прямой и боковой проекциях',
-    'Правая прямая + боковая',
-    'Левая прямая + боковая'
-  ],
-  Стоп: [
-    'В прямой проекции',
-    'В боковой проекции',
-    'В прямой и боковой проекциях',
-    'Правая прямая + боковая',
-    'Левая прямая + боковая'
-  ],
-  'Поясничный отдел позвоночника': ['В прямой проекции', 'В прямой и боковой проекциях'],
-  'Грудной отдел позвоночника': ['В прямой проекции', 'В прямой и боковой проекциях'],
-  'Грудопоясничный отдел позвоночника': ['В прямой проекции', 'В прямой и боковой проекциях'],
-  'Шейный отдел позвоночника': ['В прямой проекции', 'В прямой и боковой проекциях'],
-  'Голеностопных суставов': [
-    'В прямой проекции',
-    'В прямой и боковой проекциях',
-    'Правый прямая + боковая',
-    'Левый прямая + боковая'
-  ],
-  'Плечевых суставов': ['В прямой проекции', 'Правый в прямой проекции', 'Левый в прямой проекции'],
-  'Придаточных пазух носа': ['В прямой проекции'],
-  'Луче-запястных суставов': [
-    'В прямой проекции',
-    'В прямой и боковой проекциях',
-    'Правая прямая + боковая',
-    'Левая прямая + боковая'
-  ],
-  'Локтевых суставов': [
-    'В прямой проекции',
-    'В прямой и боковой проекциях',
-    'Правый прямая + боковая',
-    'Левый прямая + боковая'
-  ]
-} as const
-
-type StudyAreaLabel = keyof typeof STUDY_AREA_SUB_OPTIONS
-
-/**
- * A row of a group: a plain string is both its text and the label it reports; the object form is for
- * a row whose short text differs from the label the description draft is keyed by.
- */
-type StudyAreaGroupOption = string | { label: string; subOption: string }
-
-interface StudyAreaGroup {
-  /** Heading over the group's rows; a marker of a single area has none. */
-  caption?: string
-  /** The area its picks are reported under: captions and description drafts are keyed by it. */
-  area: StudyAreaLabel
-  options: readonly StudyAreaGroupOption[]
+  onAreaSelect: (area: StudyAreaLabel) => void
 }
 
 interface StudyAreaMarker {
-  /** Russian name of the place — it names the marker and its list for screen readers. */
+  /** Russian name of the place — it names the marker for screen readers. */
   label: string
   /** Anchor on the picture, in the picture's own percentages: `top-… left-…`. */
   position: string
-  /** `end` opens the list upwards — for the markers whose list would run off the modal's bottom. */
-  verticalAlign?: 'start' | 'end'
-  groups: readonly StudyAreaGroup[]
+  /** The area the click reports: description panels and diagnosis windows are keyed by it. */
+  area: StudyAreaLabel
 }
 
-// The heel bones were a third level (a projection of the foot whose side is picked next), so they sit
-// as a group of the foot marker: the rows show the side, the pick reports the composite label.
-const CALCANEUS_OPTIONS: readonly StudyAreaGroupOption[] = ['Обе', 'Правая', 'Левая'].map(
-  (side) => ({
-    label: side,
-    subOption: nestedStudyOptionLabel('Пяточные кости', side)
-  })
-)
-
-/** The whole projection list of one area as a marker's only group. */
-const areaGroup = (area: StudyAreaLabel): StudyAreaGroup => ({
-  area,
-  options: STUDY_AREA_SUB_OPTIONS[area]
-})
-
+// The thoracic marker also covers the thoracolumbar study: the thoracic area is the main one.
 const STUDY_AREA_MARKERS: readonly StudyAreaMarker[] = [
   {
     label: 'Придаточные пазухи носа',
     position: 'top-[13.5%] left-[50%]',
-    groups: [areaGroup('Придаточных пазух носа')]
+    area: 'Придаточных пазух носа'
   },
   {
     label: 'Шейный отдел позвоночника',
     position: 'top-[20%] left-[50%]',
-    groups: [areaGroup('Шейный отдел позвоночника')]
+    area: 'Шейный отдел позвоночника'
   },
   {
     label: 'Грудной отдел позвоночника',
     position: 'top-[35%] left-[50%]',
-    groups: [
-      {
-        caption: 'Грудной отдел',
-        area: 'Грудной отдел позвоночника',
-        options: STUDY_AREA_SUB_OPTIONS['Грудной отдел позвоночника']
-      },
-      {
-        caption: 'Грудопоясничный отдел',
-        area: 'Грудопоясничный отдел позвоночника',
-        options: STUDY_AREA_SUB_OPTIONS['Грудопоясничный отдел позвоночника']
-      }
-    ]
+    area: 'Грудной отдел позвоночника'
   },
   {
     label: 'Поясничный отдел позвоночника',
     position: 'top-[42%] left-[50%]',
-    groups: [areaGroup('Поясничный отдел позвоночника')]
+    area: 'Поясничный отдел позвоночника'
   },
   {
     label: 'Плечевые суставы',
     position: 'top-[25%] left-[37%]',
-    groups: [areaGroup('Плечевых суставов')]
+    area: 'Плечевых суставов'
   },
   {
     label: 'Локтевые суставы',
     position: 'top-[40%] left-[33%]',
-    groups: [areaGroup('Локтевых суставов')]
+    area: 'Локтевых суставов'
   },
   {
     label: 'Луче-запястные суставы',
     position: 'top-[51%] left-[29%]',
-    groups: [areaGroup('Луче-запястных суставов')]
+    area: 'Луче-запястных суставов'
   },
   {
     label: 'Кисти',
     position: 'top-[56%] left-[27%]',
-    groups: [areaGroup('Кистей')]
+    area: 'Кистей'
   },
   {
     label: 'Тазобедренные суставы',
     position: 'top-[51.5%] left-[43.5%]',
-    groups: [areaGroup('Тазобедренных суставов')]
+    area: 'Тазобедренных суставов'
   },
   {
     label: 'Коленные суставы',
     position: 'top-[72%] left-[44%]',
-    groups: [areaGroup('Коленных суставов')]
+    area: 'Коленных суставов'
   },
   {
     label: 'Голеностопные суставы',
     position: 'top-[89.5%] left-[44.5%]',
-    verticalAlign: 'end',
-    groups: [areaGroup('Голеностопных суставов')]
+    area: 'Голеностопных суставов'
   },
   {
     label: 'Стопы',
     position: 'top-[94%] left-[43.5%]',
-    verticalAlign: 'end',
-    groups: [
-      { caption: 'Стопы', area: 'Стоп', options: STUDY_AREA_SUB_OPTIONS['Стоп'] },
-      {
-        caption: 'Плоскостопие',
-        area: 'Стоп',
-        options: [{ label: 'Продольное', subOption: 'Продольное плоскостопие' }]
-      },
-      { caption: 'Пяточные кости', area: 'Стоп', options: CALCANEUS_OPTIONS }
-    ]
+    area: 'Стоп'
   }
 ]
 
@@ -188,7 +102,7 @@ const closeButtonClassName =
 
 export default function PatientXrayStudyAreaModal({
   onClose,
-  onSubOptionSelect
+  onAreaSelect
 }: PatientXrayStudyAreaModalProps): React.JSX.Element {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -225,21 +139,12 @@ export default function PatientXrayStudyAreaModal({
           className="relative aspect-[3/4] min-h-0 w-full bg-[#080f16] bg-contain bg-center bg-no-repeat"
           style={{ backgroundImage: `url(${fullbodyImage})` }}
         >
-          {STUDY_AREA_MARKERS.map(({ label, position, verticalAlign, groups }) => (
-            <MarkerGroupSelect
-              key={label}
+          {STUDY_AREA_MARKERS.map(({ label, position, area }) => (
+            <MarkerButton
+              key={area}
               label={label}
-              groups={groups.map((group) => ({
-                caption: group.caption,
-                options: group.options.map((option) => {
-                  const { label: text, subOption } =
-                    typeof option === 'string' ? { label: option, subOption: option } : option
-                  return { value: { area: group.area, subOption }, label: text }
-                })
-              }))}
-              onPick={({ value }) => onSubOptionSelect(value.area, value.subOption)}
+              onClick={() => onAreaSelect(area)}
               className={position}
-              verticalAlign={verticalAlign}
             />
           ))}
         </div>
