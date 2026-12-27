@@ -4,6 +4,7 @@ import ElbowDiagnosisModal from './elbow/ElbowDiagnosisModal'
 import HipDiagnosisModal from './hip/HipDiagnosisModal'
 import KneeDiagnosisModal from './knee/KneeDiagnosisModal'
 import ShoulderDiagnosisModal from './shoulder/ShoulderDiagnosisModal'
+import SpineDiagnosisModal from './spine/SpineDiagnosisModal'
 import WristDiagnosisModal from './wrist/WristDiagnosisModal'
 
 export interface JointDiagnosisModalProps {
@@ -19,5 +20,9 @@ export const JOINT_DIAGNOSIS_MODALS: Readonly<
   'Луче-запястных суставов': WristDiagnosisModal,
   'Тазобедренных суставов': HipDiagnosisModal,
   'Плечевых суставов': ShoulderDiagnosisModal,
-  'Голеностопных суставов': AnkleDiagnosisModal
+  'Голеностопных суставов': AnkleDiagnosisModal,
+  'Шейный отдел позвоночника': SpineDiagnosisModal,
+  'Грудной отдел позвоночника': SpineDiagnosisModal,
+  'Грудопоясничный отдел позвоночника': SpineDiagnosisModal,
+  'Поясничный отдел позвоночника': SpineDiagnosisModal
 }
