@@ -145,7 +145,8 @@ implementation that drifts from the contract does not compile. Channels are name
 - `xray_studies` is the content of the **«Рентген»** tab. Rows arrive through the one-shot v1
   transfer and through the **«Новое исследование»** form in the card's section navigator; the
   columns repeat v1 and the transferred ids are kept as they are.
-- Channels: `xray:studies`, `xray:count`, `xray:add`, `xray:referred-by` (`src/main/xray.ts`).
+- Channels: `xray:studies`, `xray:count`, `xray:add`, `xray:referred-by`, `xray:update-description`
+  (`src/main/xray.ts`).
   The form selects are drawn from the shared lists (`XRAY_STUDY_AREAS`, `XRAY_STUDY_TYPES`,
   `XRAY_CASSETTES`, `XRAY_STUDY_COUNTS`), and main rejects anything outside them — a "custom"
   value means a corrupted request, not a user choice. Main also checks that the patient exists.
@@ -159,8 +160,10 @@ implementation that drifts from the contract does not compile. Channels are name
   (`xray:referred-by`), sorted with `localeCompare('ru')` — SQLite compares Cyrillic by bytes.
 - Clicking a row runs the description flow: a marker on the body figure → detail window. The areas
   are `ui/MarkerButton` circles: a click opens the window straight away, and the thoracic marker
-  covers the thoracolumbar study too. It is a scaffold — nothing is saved and the area names are
-  still placeholders. What stands beside the description
+  covers the thoracolumbar study too; the area names are still placeholders. The window's
+  «Сохранить»/«Редактировать» writes the description (`описание\n\nЗаключение: вывод`, the v1
+  shape, split back on open) through `xray:update-description`, «Копировать» puts the description
+  and the conclusion on the clipboard. What stands beside the description
   comes from the joint the study is of: `JOINT_DESCRIPTION_PANELS`
   (`src/renderer/src/components/patients/xray/jointDescriptionPanels.ts`) maps an area caption to its
   panel, which the knee joints and the hip joints have. The knee panel offers **«Общее»**,

@@ -13,7 +13,13 @@ import { disconnectPrisma, ensureDatabaseSchema } from './db'
 import type { PatientInput, ReminderInput, XrayStudyInput } from '../shared/ipc'
 import { addPatient, countPatients, deletePatient, searchPatients, updatePatient } from './patients'
 import { addReminder, deleteReminder, listReminders, startReminderScheduler } from './reminders'
-import { addXrayStudy, countXrayStudies, listReferredBy, listXrayStudies } from './xray'
+import {
+  addXrayStudy,
+  countXrayStudies,
+  listReferredBy,
+  listXrayStudies,
+  updateXrayStudyDescription
+} from './xray'
 import { smokeTest } from './smoke'
 
 /**
@@ -105,9 +111,9 @@ function registerPatientIpc(): void {
   })
 }
 
-// Рентген: таблица xray_studies — чтение исследований пациента и заведение нового
-// (форма «Новое исследование» в навигаторе разделов карты). Правок и удаления нет: строка
-// исследования — запись о выполненном снимке.
+// Рентген: таблица xray_studies — чтение исследований пациента, заведение нового (форма
+// «Новое исследование» в навигаторе разделов карты) и сохранение описания (окно исследования).
+// Остальные поля не правятся: строка исследования — запись о выполненном снимке.
 function registerXrayIpc(): void {
   ipcMain.handle('xray:studies', async (_event, patientId: number) => {
     return listXrayStudies(patientId)
@@ -124,6 +130,10 @@ function registerXrayIpc(): void {
 
   ipcMain.handle('xray:add', async (_event, input: XrayStudyInput) => {
     return addXrayStudy(input)
+  })
+
+  ipcMain.handle('xray:update-description', async (_event, id: number, description: string) => {
+    return updateXrayStudyDescription(id, description)
   })
 }
 

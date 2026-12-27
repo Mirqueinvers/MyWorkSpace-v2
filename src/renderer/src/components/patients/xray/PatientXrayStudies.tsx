@@ -13,6 +13,8 @@ import PatientXrayStudyDetailModal from './PatientXrayStudyDetailModal'
 interface PatientXrayStudiesProps {
   state: XrayStudiesState
   onRetry: () => void
+  /** The study description is saved: re-read the list so it keeps the new text. */
+  onRefresh: () => void
 }
 
 const COLUMNS = [
@@ -170,13 +172,19 @@ function XrayStudyGroupRows({ group, onOpen }: XrayStudyGroupRowsProps): React.J
 
 export default function PatientXrayStudies({
   state,
-  onRetry
+  onRetry,
+  onRefresh
 }: PatientXrayStudiesProps): React.JSX.Element {
   const [areaModalOpen, setAreaModalOpen] = useState(false)
+  const [study, setStudy] = useState<XrayStudyDto | null>(null)
   const [studyArea, setStudyArea] = useState<string | null>(null)
   const selectArea = (area: string): void => {
     setAreaModalOpen(false)
     setStudyArea(area)
+  }
+  const closeDetail = (): void => {
+    setStudyArea(null)
+    setStudy(null)
   }
 
   if (state.status === 'error') {
@@ -252,7 +260,10 @@ export default function PatientXrayStudies({
               <XrayStudyGroupRows
                 key={groupKey}
                 group={group}
-                onOpen={() => setAreaModalOpen(true)}
+                onOpen={(nextStudy) => {
+                  setStudy(nextStudy)
+                  setAreaModalOpen(true)
+                }}
               />
             )
           })}
@@ -266,8 +277,13 @@ export default function PatientXrayStudies({
         />
       )}
 
-      {studyArea !== null && (
-        <PatientXrayStudyDetailModal areaLabel={studyArea} onClose={() => setStudyArea(null)} />
+      {studyArea !== null && study !== null && (
+        <PatientXrayStudyDetailModal
+          study={study}
+          areaLabel={studyArea}
+          onClose={closeDetail}
+          onSaved={onRefresh}
+        />
       )}
     </>
   )

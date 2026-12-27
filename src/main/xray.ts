@@ -176,6 +176,33 @@ export async function addXrayStudy(input: XrayStudyInput): Promise<XrayStudyDto>
 }
 
 /**
+ * Сохраняет описание исследования — колонку description целиком, вместе с заключением:
+ * renderer собирает её в том же виде, в каком её писал v1 («описание\n\nЗаключение: вывод»),
+ * и разбирает обратно при открытии окна исследования.
+ *
+ * Существование строки проверяем сами: иначе Prisma бросила бы свою ошибку, а окно ждёт
+ * обычного отказа с понятным текстом (как и с некорректным id).
+ */
+export async function updateXrayStudyDescription(
+  id: number,
+  description: string
+): Promise<XrayStudyDto> {
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new Error(`некорректный id исследования: ${id}`)
+  }
+
+  const prisma = getPrisma()
+  const study = await prisma.xrayStudy.findUnique({ where: { id }, select: { id: true } })
+  if (study === null) throw new Error(`исследование ${id} не найдено в базе`)
+
+  return prisma.xrayStudy.update({
+    where: { id },
+    data: { description: description.trim() },
+    select: STUDY_FIELDS
+  })
+}
+
+/**
  * Кто направлял исследования раньше — уникальные непустые значения колонки referred_by по
  * всей таблице: направивший врач общий для пациентов, а не список на каждого. Это подсказки
  * поля «Направил» в форме нового исследования, поэтому список растёт сам собой — каждое

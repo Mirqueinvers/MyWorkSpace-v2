@@ -168,7 +168,7 @@ export default function PatientTabs({ patientId }: PatientTabsProps): React.JSX.
           }
         >
           {activeTab.id === 'xray' ? (
-            <PatientXrayStudies state={xrayState} onRetry={retryXray} />
+            <PatientXrayStudies state={xrayState} onRetry={retryXray} onRefresh={refreshXray} />
           ) : (
             <p className="text-sm leading-relaxed text-neutral-500">
               {EMPTY_TAB_HINTS[activeTab.id]}

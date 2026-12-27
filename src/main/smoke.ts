@@ -10,7 +10,13 @@ import {
   updatePatient
 } from './patients'
 import { addReminder, deleteReminder, listReminders } from './reminders'
-import { addXrayStudy, countXrayStudies, listReferredBy, listXrayStudies } from './xray'
+import {
+  addXrayStudy,
+  countXrayStudies,
+  listReferredBy,
+  listXrayStudies,
+  updateXrayStudyDescription
+} from './xray'
 
 /**
  * Headless-проверка Prisma/SQLite: запускается вместо окна приложения.
@@ -91,13 +97,13 @@ async function smokeTestPatients(): Promise<void> {
 }
 
 /**
- * Проверяет, что main отказал во входных данных исследования: строка не проходит проверку
- * и в базу не попадает — поэтому чистить после такого вызова нечего.
+ * Проверяет, что main отказал: вызов не проходит проверку и до записи в базу не доходит —
+ * поэтому чистить после такого вызова нечего.
  */
-async function assertAddRejected(label: string, input: XrayStudyInput): Promise<void> {
+async function assertRejected(label: string, run: () => Promise<unknown>): Promise<void> {
   let rejected = false
   try {
-    await addXrayStudy(input)
+    await run()
   } catch {
     rejected = true
   }
@@ -198,6 +204,19 @@ async function smokeTestXray(): Promise<void> {
     }
     console.log('[smoke] xray studies ok (2 исследования, свежие сверху)')
 
+    // Сохранение описания из окна исследования: текст ложится в ту же колонку description
+    // и читается оттуда без искажений — на это опирается кнопка «Сохранить» в окне.
+    const savedDescription = 'Рентгенография кисти.\n\nЗаключение: без патологии.'
+    const updated = await updateXrayStudyDescription(newer.id, savedDescription)
+    if (updated.description !== savedDescription) {
+      throw new Error('[smoke] xray: сохранение описания вернуло не тот текст')
+    }
+    const reread = await listXrayStudies(patient.id)
+    if (reread[0].description !== savedDescription) {
+      throw new Error('[smoke] xray: описание не читается списком после сохранения')
+    }
+    console.log('[smoke] xray description save ok (описание ложится в строку исследования)')
+
     // Подсказки поля «Направил»: список собирается из значений колонки (заведённые выше врачи
     // должны в нём быть — как и значения из v1) и отсортирован по-русски, а не по байтам.
     const referredBy = await listReferredBy()
@@ -214,10 +233,21 @@ async function smokeTestXray(): Promise<void> {
 
     // Некорректные данные main не принимает: проверки те же, что стоят на пути формы, и
     // ни одна из них не доходит до записи — чистить после отказов нечего.
-    await assertAddRejected('дата без такого дня', { ...newStudyInput, studyDate: '2030-02-31' })
-    await assertAddRejected('число снимков вне списка', { ...newStudyInput, studyCount: 7 })
-    await assertAddRejected('область не из списка', { ...newStudyInput, studyArea: 'Что-то своё' })
-    await assertAddRejected('неизвестный пациент', { ...newStudyInput, patientId: -1 })
+    await assertRejected('дата без такого дня', () =>
+      addXrayStudy({ ...newStudyInput, studyDate: '2030-02-31' })
+    )
+    await assertRejected('число снимков вне списка', () =>
+      addXrayStudy({ ...newStudyInput, studyCount: 7 })
+    )
+    await assertRejected('область не из списка', () =>
+      addXrayStudy({ ...newStudyInput, studyArea: 'Что-то своё' })
+    )
+    await assertRejected('неизвестный пациент', () =>
+      addXrayStudy({ ...newStudyInput, patientId: -1 })
+    )
+    await assertRejected('некорректный id исследования', () =>
+      updateXrayStudyDescription(0, 'текст')
+    )
 
     // Удаление пациента уносит и его исследования: строки не должны остаться без пациента.
     await deletePatient(patient.id)
