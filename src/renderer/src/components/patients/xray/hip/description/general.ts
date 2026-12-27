@@ -1,3 +1,4 @@
+export const HIP_PROJECTION_OPTIONS = ['Прямая', 'Правый в прямой', 'Левый в прямой'] as const
 export const HIP_BONE_DESTRUCTION_OPTIONS = ['Не выявлены', 'Выявлены'] as const
 export const HIP_CONGRUENCE_OPTIONS = [
   'Не нарушена',
@@ -14,12 +15,14 @@ export const HIP_HEAD_SPHERICITY_OPTIONS = [
 ] as const
 export const HIP_ENDOPROSTHESIS_OPTIONS = ['Справа', 'Слева', 'С двух сторон'] as const
 
+export type HipProjection = (typeof HIP_PROJECTION_OPTIONS)[number]
 export type HipBoneDestruction = (typeof HIP_BONE_DESTRUCTION_OPTIONS)[number]
 export type HipCongruence = (typeof HIP_CONGRUENCE_OPTIONS)[number]
 export type HipHeadFinding = (typeof HIP_HEAD_SPHERICITY_OPTIONS)[number]
 export type HipEndoprosthesis = (typeof HIP_ENDOPROSTHESIS_OPTIONS)[number]
 
 export interface HipGeneralCharacteristics {
+  projection: HipProjection
   boneDestruction: HipBoneDestruction
   congruence: HipCongruence
   /** Flattening and deformation combine, so this is a set of picks; empty means the norm. */
@@ -27,7 +30,15 @@ export interface HipGeneralCharacteristics {
   endoprosthesis: HipEndoprosthesis | null
 }
 
-const HIP_GENERAL_PREAMBLE = 'На представленных рентгенограммах обоих тазобедренных суставов'
+// A one-joint projection describes that hip only, so the preamble drops "обоих".
+const HIP_GENERAL_PREAMBLES: Record<HipProjection, string> = {
+  Прямая:
+    'На представленных рентгенограммах обоих тазобедренных суставов, выполненных в прямой проекции',
+  'Правый в прямой':
+    'На представленных рентгенограммах правого тазобедренного сустава, выполненных в прямой проекции',
+  'Левый в прямой':
+    'На представленных рентгенограммах левого тазобедренного сустава, выполненных в прямой проекции'
+}
 
 const HIP_BONE_DESTRUCTION_CLAUSES: Record<HipBoneDestruction, string> = {
   'Не выявлены': 'костно-деструктивных и костно-травматических изменений не выявлено.',
@@ -137,10 +148,10 @@ function hipHeadSphericitySentence(
 }
 
 export function hipGeneralDescription(characteristics: HipGeneralCharacteristics): string {
-  const { boneDestruction, congruence, headFindings, endoprosthesis } = characteristics
+  const { projection, boneDestruction, congruence, headFindings, endoprosthesis } = characteristics
 
   const phrase = [
-    `${HIP_GENERAL_PREAMBLE} ${HIP_BONE_DESTRUCTION_CLAUSES[boneDestruction]}`,
+    `${HIP_GENERAL_PREAMBLES[projection]}, ${HIP_BONE_DESTRUCTION_CLAUSES[boneDestruction]}`,
     hipCongruenceSentence(congruence),
     hipHeadSphericitySentence(headFindings, endoprosthesis)
   ].join(' ')

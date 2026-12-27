@@ -5,11 +5,13 @@ import {
   HIP_CONGRUENCE_OPTIONS,
   HIP_ENDOPROSTHESIS_OPTIONS,
   HIP_HEAD_SPHERICITY_OPTIONS,
+  HIP_PROJECTION_OPTIONS,
   hipGeneralDescription,
   type HipBoneDestruction,
   type HipCongruence,
   type HipEndoprosthesis,
-  type HipHeadFinding
+  type HipHeadFinding,
+  type HipProjection
 } from './description/general'
 
 interface HipGeneralModalProps {
@@ -27,12 +29,17 @@ const addButtonClassName =
   'duration-100 hover:bg-sky-800 focus-visible:ring-2 focus-visible:ring-sky-300 ' +
   'disabled:cursor-default disabled:bg-neutral-300'
 
+const DEFAULT_PROJECTION: HipProjection = 'Прямая'
 const DEFAULT_BONE_DESTRUCTION: HipBoneDestruction = 'Не выявлены'
 const DEFAULT_CONGRUENCE: HipCongruence = 'Не нарушена'
 const NO_HEAD_FINDINGS: readonly HipHeadFinding[] = []
 
+const sectionClassName = 'px-4 py-3'
+const groupRowClassName = 'flex flex-col gap-1.5'
+const groupCaptionClassName = 'text-xs font-medium text-neutral-600'
+
 const choiceButtonClassName = (isPicked: boolean): string =>
-  'min-w-0 flex-1 cursor-pointer rounded-md border px-2 py-1 text-xs leading-none whitespace-nowrap ' +
+  'max-w-full cursor-pointer rounded-md border px-3 py-1.5 text-sm leading-tight ' +
   'transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 ' +
   'focus-visible:ring-sky-300 ' +
   (isPicked
@@ -45,7 +52,7 @@ interface ChoiceGroupProps<T extends string> {
   value: T | null
   onChange: (value: T) => void
   onClear?: () => void
-  /** Five side-specific options do not fit one row: the neutral first one takes the row, the rest pair up. */
+  /** Five side-specific options pair up: the neutral first one spans the row, the rest fill the grid. */
   paired?: boolean
 }
 
@@ -60,11 +67,11 @@ function ChoiceGroup<T extends string>({
   const captionId = useId()
 
   return (
-    <div role="group" aria-labelledby={captionId} className="flex flex-col gap-1">
-      <span id={captionId} className="text-[0.62rem] leading-none text-neutral-500">
+    <div role="group" aria-labelledby={captionId} className={groupRowClassName}>
+      <span id={captionId} className={groupCaptionClassName}>
         {caption}
       </span>
-      <div className={paired ? 'grid grid-cols-2 gap-1' : 'flex gap-1'}>
+      <div className={paired ? 'grid grid-cols-2 gap-1.5' : 'flex flex-wrap gap-1.5'}>
         {options.map((option, index) => {
           const isPicked = option === value
           const spanClassName = paired && index === 0 ? ' col-span-2' : ''
@@ -111,11 +118,11 @@ function MultiChoiceGroup({
   }
 
   return (
-    <div role="group" aria-labelledby={captionId} className="flex flex-col gap-1">
-      <span id={captionId} className="text-[0.62rem] leading-none text-neutral-500">
+    <div role="group" aria-labelledby={captionId} className={groupRowClassName}>
+      <span id={captionId} className={groupCaptionClassName}>
         {caption}
       </span>
-      <div className="grid grid-cols-2 gap-1">
+      <div className="grid grid-cols-2 gap-1.5">
         <button
           type="button"
           aria-pressed={isNeutral}
@@ -147,6 +154,7 @@ export default function HipGeneralModal({
   onAddText,
   onClose
 }: HipGeneralModalProps): React.JSX.Element {
+  const [projection, setProjection] = useState<HipProjection>(DEFAULT_PROJECTION)
   const [boneDestruction, setBoneDestruction] =
     useState<HipBoneDestruction>(DEFAULT_BONE_DESTRUCTION)
   const [congruence, setCongruence] = useState<HipCongruence>(DEFAULT_CONGRUENCE)
@@ -163,6 +171,7 @@ export default function HipGeneralModal({
 
   const addDescription = (): void => {
     const phrase = hipGeneralDescription({
+      projection,
       boneDestruction,
       congruence,
       headFindings,
@@ -180,7 +189,7 @@ export default function HipGeneralModal({
       aria-label="Общее описание тазобедренных суставов"
       className="fixed inset-0 z-[60] flex items-center justify-center bg-neutral-900/40 p-4"
     >
-      <div className="flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
+      <div className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
         <header className="flex shrink-0 items-center gap-2 border-b border-neutral-100 px-4 py-2.5">
           <button
             type="button"
@@ -201,14 +210,24 @@ export default function HipGeneralModal({
           </button>
         </header>
 
-        <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-4">
-          <div className="flex w-full max-w-sm flex-col gap-2.5 rounded-lg border border-neutral-200 bg-white p-3 shadow-lg shadow-neutral-900/10">
+        <div className="no-scrollbar flex min-h-0 flex-1 flex-col divide-y divide-neutral-100 overflow-y-auto">
+          <div className={sectionClassName}>
+            <ChoiceGroup
+              caption="Проекции"
+              value={projection}
+              options={HIP_PROJECTION_OPTIONS}
+              onChange={setProjection}
+            />
+          </div>
+          <div className={sectionClassName}>
             <ChoiceGroup
               caption="Костно-деструктивные изменения"
               value={boneDestruction}
               options={HIP_BONE_DESTRUCTION_OPTIONS}
               onChange={setBoneDestruction}
             />
+          </div>
+          <div className={sectionClassName}>
             <ChoiceGroup
               caption="Конгруэнтность"
               value={congruence}
@@ -216,6 +235,8 @@ export default function HipGeneralModal({
               onChange={setCongruence}
               paired
             />
+          </div>
+          <div className={sectionClassName}>
             <MultiChoiceGroup
               caption="Сферичность головки"
               neutralLabel="Норма"
@@ -223,6 +244,8 @@ export default function HipGeneralModal({
               options={HIP_HEAD_SPHERICITY_OPTIONS}
               onChange={setHeadFindings}
             />
+          </div>
+          <div className={sectionClassName}>
             <ChoiceGroup
               caption="Эндопротез"
               value={endoprosthesis}

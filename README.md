@@ -216,12 +216,13 @@ implementation that drifts from the contract does not compile. Channels are name
   Plaques that append text without a window, as in the knee panel: «Параартикулярные ткани»,
   «Флеболиты» and «Норма» (`hip/description/normal.ts`) — the last one adds the ready-made normal
   description and fills the diagnosis line, as its knee counterpart does.
-  The general window: bone destruction, congruence (subluxation / dislocation by side), head
-  sphericity — «Норма» by default plus independent flattening (upper pole) and deformation picks
-  joined with «и» — and the prosthesis, whose pick closes the phrase with the prosthesis sentence
-  and the heading of the joint left to describe, as in the knee window. A single-side prosthesis also
-  narrows the head norm to the opposite joint («Сферичность головки правой бедренной кости не
-  нарушена» after a left one); otherwise the phrase names both hip joints.
+  The general window: «Проекции» — «Прямая» by default, «Правый в прямой» / «Левый в прямой» name
+  that hip in the preamble instead of both — then bone destruction, congruence (subluxation /
+  dislocation by side), head sphericity — «Норма» by default plus independent flattening (upper pole)
+  and deformation picks joined with «и» — and the prosthesis, whose pick closes the phrase with the
+  prosthesis sentence and the heading of the joint left to describe, as in the knee window. A
+  single-side prosthesis also narrows the head norm to the opposite joint («Сферичность головки
+  правой бедренной кости не нарушена» after a left one); otherwise the phrase names both hip joints.
   The spine has a panel of its own — `spine/SpineDescriptionPanel.tsx`, mapped to
   «Шейный отдел позвоночника», «Поясничный отдел позвоночника», «Грудной отдел позвоночника» and
   «Грудопоясничный отдел позвоночника». Its inline plaques are section-aware: «Лордоз» for the
