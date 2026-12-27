@@ -9,7 +9,11 @@ import { clipboardStudyDescription, joinStudyDescription, splitStudyDescription 
 
 interface PatientXrayStudyDetailModalProps {
   study: XrayStudyDto
-  areaLabel: string
+  /** The joint the study is of, from the body markers; null — the user has not picked it yet. */
+  areaLabel: string | null
+  /** The body-markers window is open above this one, so Escape belongs to it. */
+  areaPickerOpen: boolean
+  onPickArea: () => void
   onClose: () => void
   /** The description is in the database: the list re-reads the study so it keeps the new text. */
   onSaved: () => void
@@ -47,6 +51,8 @@ const saveButtonClassName =
 export default function PatientXrayStudyDetailModal({
   study,
   areaLabel,
+  areaPickerOpen,
+  onPickArea,
   onClose,
   onSaved
 }: PatientXrayStudyDetailModalProps): React.JSX.Element {
@@ -68,11 +74,11 @@ export default function PatientXrayStudyDetailModal({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape' && !stackedOpen && !saving) onClose()
+      if (event.key === 'Escape' && !stackedOpen && !areaPickerOpen && !saving) onClose()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [stackedOpen, saving, onClose])
+  }, [stackedOpen, areaPickerOpen, saving, onClose])
 
   const appendDescription = (text: string): void => {
     setDescription((current) => {
@@ -122,15 +128,15 @@ export default function PatientXrayStudyDetailModal({
     else setEditing(true)
   }
 
-  const JointDescriptionPanel = JOINT_DESCRIPTION_PANELS[areaLabel]
-  const JointDiagnosisModal = JOINT_DIAGNOSIS_MODALS[areaLabel]
+  const JointDescriptionPanel = areaLabel === null ? undefined : JOINT_DESCRIPTION_PANELS[areaLabel]
+  const JointDiagnosisModal = areaLabel === null ? undefined : JOINT_DIAGNOSIS_MODALS[areaLabel]
 
   return createPortal(
     <>
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={`Исследование: ${areaLabel}`}
+        aria-label={`Исследование: ${areaLabel ?? study.studyArea}`}
         className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4"
       >
         <div className="flex h-[48rem] max-h-full w-full max-w-[72rem] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
@@ -139,7 +145,7 @@ export default function PatientXrayStudyDetailModal({
               type="button"
               disabled={saving}
               onClick={handleEditAction}
-              className={`ml-auto ${editing ? saveButtonClassName : headerButtonClassName}`}
+              className={editing ? saveButtonClassName : headerButtonClassName}
             >
               {editing ? 'Сохранить' : 'Редактировать'}
             </button>
@@ -156,7 +162,7 @@ export default function PatientXrayStudyDetailModal({
               aria-label="Закрыть"
               title="Закрыть"
               onClick={onClose}
-              className={closeButtonClassName}
+              className={`ml-auto ${closeButtonClassName}`}
             >
               ✕
             </button>
@@ -192,7 +198,7 @@ export default function PatientXrayStudyDetailModal({
             </div>
 
             <div className="col-span-1 border-l border-neutral-100 p-4">
-              {JointDescriptionPanel !== undefined && (
+              {JointDescriptionPanel !== undefined ? (
                 // A read-only description cannot take phrases: the panel is dimmed and inert.
                 <div inert={!editing} className={editing ? undefined : 'opacity-50'}>
                   <JointDescriptionPanel
@@ -201,6 +207,18 @@ export default function PatientXrayStudyDetailModal({
                     onStackedOpenChange={setPanelStackedOpen}
                   />
                 </div>
+              ) : (
+                areaLabel === null && (
+                  // A saved description opens without the body markers, so the joint is still
+                  // unknown here: this button opens them to bring up the phrase panel.
+                  <button
+                    type="button"
+                    onClick={onPickArea}
+                    className={`${headerButtonClassName} w-full`}
+                  >
+                    Выбрать область
+                  </button>
+                )
               )}
             </div>
           </div>

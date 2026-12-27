@@ -178,6 +178,13 @@ export default function PatientXrayStudies({
   const [areaModalOpen, setAreaModalOpen] = useState(false)
   const [study, setStudy] = useState<XrayStudyDto | null>(null)
   const [studyArea, setStudyArea] = useState<string | null>(null)
+  // A study that already has a description opens straight away; an empty one asks the area first,
+  // because the phrase panel and «Заключение» are keyed by it.
+  const openStudy = (nextStudy: XrayStudyDto): void => {
+    setStudy(nextStudy)
+    setStudyArea(null)
+    if (nextStudy.description.trim().length === 0) setAreaModalOpen(true)
+  }
   const selectArea = (area: string): void => {
     setAreaModalOpen(false)
     setStudyArea(area)
@@ -256,33 +263,27 @@ export default function PatientXrayStudies({
           {groups.map((group) => {
             const groupKey = `${group.studies[0].patientId}:${group.studyDate}`
 
-            return (
-              <XrayStudyGroupRows
-                key={groupKey}
-                group={group}
-                onOpen={(nextStudy) => {
-                  setStudy(nextStudy)
-                  setAreaModalOpen(true)
-                }}
-              />
-            )
+            return <XrayStudyGroupRows key={groupKey} group={group} onOpen={openStudy} />
           })}
         </tbody>
       </table>
 
+      {study !== null && (studyArea !== null || study.description.trim().length > 0) && (
+        <PatientXrayStudyDetailModal
+          study={study}
+          areaLabel={studyArea}
+          areaPickerOpen={areaModalOpen}
+          onPickArea={() => setAreaModalOpen(true)}
+          onClose={closeDetail}
+          onSaved={onRefresh}
+        />
+      )}
+
+      {/* Rendered after the detail window: the body markers stay on top of what they feed. */}
       {areaModalOpen && (
         <PatientXrayStudyAreaModal
           onClose={() => setAreaModalOpen(false)}
           onAreaSelect={selectArea}
-        />
-      )}
-
-      {studyArea !== null && study !== null && (
-        <PatientXrayStudyDetailModal
-          study={study}
-          areaLabel={studyArea}
-          onClose={closeDetail}
-          onSaved={onRefresh}
         />
       )}
     </>

@@ -160,7 +160,9 @@ implementation that drifts from the contract does not compile. Channels are name
   (`xray:referred-by`), sorted with `localeCompare('ru')` — SQLite compares Cyrillic by bytes.
 - Clicking a row runs the description flow: a marker on the body figure → detail window. The areas
   are `ui/MarkerButton` circles: a click opens the window straight away, and the thoracic marker
-  covers the thoracolumbar study too; the area names are still placeholders. The window's
+  covers the thoracolumbar study too; the area names are still placeholders. A study that already
+  has a description skips the markers and opens the window itself — «Выбрать область» in its right
+  column brings them up when the phrase panel is wanted. The window's
   «Сохранить»/«Редактировать» writes the description (`описание\n\nЗаключение: вывод`, the v1
   shape, split back on open) through `xray:update-description`, «Копировать» puts the description
   and the conclusion on the clipboard. What stands beside the description
