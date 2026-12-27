@@ -8,6 +8,7 @@ export const SHOULDER_PARAARTICULAR_TISSUES_PHRASE =
 
 // The general window builds the same phrase from the picks it opens on, which is the norm.
 const SHOULDER_GENERAL_NORMAL = shoulderGeneralDescription({
+  projection: 'Прямая',
   boneDestruction: 'Не выявлены',
   osteoporosis: null,
   congruence: 'Не нарушена'
